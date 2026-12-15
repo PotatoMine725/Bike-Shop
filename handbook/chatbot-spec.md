@@ -1,6 +1,6 @@
 # Spec chatbot AI (RAG + tool calling)
 
-- **Chủ sở hữu:** TV5 (Hoang). **Trạng thái:** FROZEN v1.0 (15/12/2026, duyệt bởi Hoang). Mọi thay đổi theo quy tắc hợp đồng bên dưới.
+- **Chủ sở hữu:** TV5 (Hoang). **Trạng thái:** FROZEN v1.1 (15/12/2026, duyệt bởi Hoang; v1.1 đưa admin sửa FAQ/chính sách lên MUST). Mọi thay đổi theo quy tắc hợp đồng bên dưới.
 - **Quy trình:** spec → implementation plan (18/12) → code (từ 19/12). Đóng băng tính năng 3/1/2027.
 - **Hợp đồng:** sau khi freeze, code phải khớp spec. Muốn đổi hành vi thì **sửa spec trước** (PR riêng, ghi vào mục 17), rồi mới sửa code. PR code nào lệch spec mà không có PR sửa spec thì không được merge.
 - **Nguồn:** `handbook/design.md` mục "Chatbot AI + RAG" (khung chung), `handbook/decisions/0002-llm-provider-layer.md` (lớp provider, PR #3). Chỗ spec này khác design.md được liệt kê ở mục 17.
@@ -21,8 +21,8 @@
 
 | Nhóm | Hạng mục |
 |---|---|
-| MUST | Chat streaming (SSE); 4 tool; RAG cho product + faq + policy + guide; thẻ sản phẩm; rate limit; từ chối ngoài phạm vi; retry + fallback Gemini→Groq (PR #3); eval 30 câu; widget FE; seed KB + fixture catalog; lưu lịch sử vào DB |
-| NICE | Admin sửa FAQ/chính sách qua UI (`/admin/kb-documents`); xem lại lịch sử cho user đã đăng nhập (trang riêng); 👍/👎 từng câu trả lời; nút "Dừng" khi đang stream |
+| MUST | Chat streaming (SSE); 4 tool; RAG cho product + faq + policy + guide; thẻ sản phẩm; rate limit; từ chối ngoài phạm vi; retry + fallback Gemini→Groq (PR #3); **admin thêm/sửa/xoá/tắt FAQ và chính sách (mục 10.6, có reindex tự động)**; eval 30 câu; widget FE; seed KB + fixture catalog; lưu lịch sử vào DB |
+| NICE | Xem lại lịch sử cho user đã đăng nhập (trang riêng); 👍/👎 từng câu trả lời; nút "Dừng" khi đang stream |
 
 ## 3. Hành vi của bot
 
@@ -97,7 +97,7 @@ frontend/src/features/chat/   # ChatWidget và con
 
 | Bảng | Thay đổi so với design.md |
 |---|---|
-| `kb_documents` | `source_type` thêm giá trị `guide`; `source_id` đổi thành `VARCHAR(100)` [call] (sản phẩm lưu `str(id)`, FAQ/chính sách/hướng dẫn lưu slug); thêm `is_active BOOL`; `UNIQUE(source_type, source_id)` |
+| `kb_documents` | `source_type` thêm giá trị `guide`; `source_id` đổi thành `VARCHAR(100)` [call] (sản phẩm lưu `str(id)`, FAQ/chính sách/hướng dẫn lưu slug); thêm `is_active BOOL`, `updated_by FK users NULL`, `indexed_hash` (hash của lần reindex thành công gần nhất), `indexed_at`; `UNIQUE(source_type, source_id)`. Với `faq`/`policy`/`guide`, **DB là nguồn sự thật** sau lần seed đầu (admin sửa trực tiếp) |
 | `kb_chunks` | thêm cột `tsv tsvector` sinh từ `content` bằng `to_tsvector('simple', immutable_unaccent(content))` + GIN index. `unaccent()` mặc định không IMMUTABLE nên migration tạo wrapper `immutable_unaccent` |
 | `chat_sessions` | `id UUID PK`, `user_id FK NULL`, `created_at`, `last_active_at` |
 | `chat_messages` | `id BIGSERIAL PK`, `session_id FK`, `role` (`user`/`assistant`), `content TEXT`, `tool_calls JSONB`, `meta JSONB`, `created_at` |
@@ -115,9 +115,9 @@ frontend/src/features/chat/   # ChatWidget và con
 | source_type | Nguồn | source_id |
 |---|---|---|
 | `product` | bảng `products` (+ `categories`, `brands`) | `str(product.id)` |
-| `faq` | `kb/faq/*.md` (mỗi file 1 câu hỏi), sau này từ admin | slug file |
-| `policy` | `kb/policy/*.md` (bảo hành, đổi trả, vận chuyển, thanh toán, liên hệ) | slug |
-| `guide` | `kb/guide/*.md` (chọn xe, bảo dưỡng cơ bản, bảng size) | slug |
+| `faq` | DB (`kb_documents`); lần đầu seed từ `kb/faq/*.md` (mỗi file 1 câu hỏi); sau đó admin quản lý qua API mục 10.6 | slug |
+| `policy` | DB; lần đầu seed từ `kb/policy/*.md` (bảo hành, đổi trả, vận chuyển, thanh toán, liên hệ); sau đó admin quản lý qua API mục 10.6 | slug |
+| `guide` | `kb/guide/*.md`, seed qua CLI; chỉ đọc với admin (không sửa qua UI) [call] | slug |
 
 ### 6.2 Văn bản hoá sản phẩm
 
@@ -143,7 +143,7 @@ frontend/src/features/chat/   # ChatWidget và con
 - **CHAT-045** Hash: `content_hash = sha256(văn bản chuẩn)`. Hash không đổi thì bỏ qua (không gọi embedding).
 - **CHAT-046** Hàm công khai `enqueue_reindex(source_type: str, source_id: str | int) -> None` trong `chatbot/indexing.py`. Đẩy job Celery `reindex_document`, retry 3 lần backoff. Job: dựng văn bản → so hash → chunk → `embed()` theo batch → trong **một transaction** thay toàn bộ chunk cũ bằng chunk mới. Embed lỗi thì giữ chunk cũ.
 - **CHAT-047** TV2 gọi `enqueue_reindex("product", id)` **sau commit** khi tạo/sửa/ẩn/xoá sản phẩm hoặc đổi category/brand của sản phẩm đó. `enqueue_reindex` không được ném lỗi ra ngoài (log và nuốt) để không làm hỏng luồng CRUD.
-- **CHAT-048** CLI: `python -m app.modules.chatbot.cli seed-kb` (đọc `kb/*`, upsert document, enqueue/chạy reindex), `reindex-all` (mọi document, chạy tuần tự, in tiến độ). Không có cron.
+- **CHAT-048** CLI: `python -m app.modules.chatbot.cli seed-kb` (đọc `kb/*`; **chỉ thêm document chưa có** theo `(source_type, source_id)`, không ghi đè nội dung admin đã sửa; cờ `--force` mới ghi đè; sau đó enqueue/chạy reindex). Riêng `guide` bảng size luôn được sinh lại từ `size_chart.json`, `reindex-all` (mọi document, chạy tuần tự, in tiến độ). Không có cron.
 - **CHAT-049** Đổi model/số chiều embedding ⇒ `reindex-all` bắt buộc (ghi trong README chatbot).
 
 ### 6.5 Nội dung seed (TV5 viết)
@@ -302,6 +302,25 @@ Lỗi trước khi mở stream (404, 409, 422, 429) trả HTTP thường, JSON d
 
 - **CHAT-084** Redis không khả dụng thì rate limit **bỏ qua** (fail open) và ghi log cảnh báo [call], để chat không chết theo Redis.
 
+### 10.6 Admin quản lý FAQ và chính sách (MUST)
+
+Quyền: chỉ `role=admin` (kiểm ở BE; thiếu quyền 403 theo cơ chế chung của TV1). Chỉ thao tác trên `source_type` `faq` và `policy`; `guide` chỉ đọc; `product` không có trong API này (sản phẩm quản lý qua catalog).
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/admin/kb-documents?source_type=&q=&page=&size=` | Danh sách (lọc theo loại, tìm theo tiêu đề), mới cập nhật trước |
+| GET | `/admin/kb-documents/{id}` | Chi tiết |
+| POST | `/admin/kb-documents` | Tạo. Body `{ "source_type": "faq"\|"policy", "title", "content", "is_active": true }` |
+| PATCH | `/admin/kb-documents/{id}` | Sửa `title`, `content`, `is_active` (không đổi `source_type`/`source_id`) |
+| DELETE | `/admin/kb-documents/{id}` | Xoá document và toàn bộ chunk |
+| POST | `/admin/kb-documents/{id}/reindex` | Ép reindex (dùng khi trạng thái chỉ mục "lỗi") |
+
+- **CHAT-085** Bản ghi trả về: `id, source_type, source_id, title, content, is_active, updated_at, updated_by, indexed` (bool = `content_hash == indexed_hash`). `content` là markdown thuần (FAQ: câu hỏi ở `title`, câu trả lời ở `content`).
+- **CHAT-086** Validate: `title` 1–200 ký tự; `content` 1–20.000 ký tự; `source_type` ngoài `faq`/`policy` thì 422 `validation_error`. `source_id` do BE sinh từ `title` (bỏ dấu, kebab-case, thêm hậu tố số nếu trùng) và không đổi khi sửa `title`.
+- **CHAT-087** Sau mỗi POST/PATCH/DELETE thành công: commit DB rồi gọi `enqueue_reindex` (DELETE thì xoá chunk ngay trong cùng transaction). `is_active=false` thì chunk bị xoá và bot không còn trả lời từ document này. Phản hồi trả ngay, không chờ reindex; `indexed=false` cho tới khi job xong.
+- **CHAT-088** Document bắt buộc có: policy slug `lien-he` (nguồn của `{hotline}`, CHAT-008) không được xoá hoặc tắt; vi phạm trả 409 `protected_document`.
+- **CHAT-089** Hiệu lực với bot: sau khi `indexed=true`, lượt chat kế tiếp dùng nội dung mới (không cache ở BE). Thời gian từ lúc lưu tới `indexed=true` thường dưới 30 giây khi embedding provider bình thường (mục tiêu đo bằng log, không phải điều kiện nghiệm thu).
+
 ## 11. Thay đổi lớp provider (`chatbot/llm/`)
 
 PR #3 đã có chat, tool, embed, retry, fallback. Cần thêm:
@@ -346,9 +365,10 @@ PR #3 đã có chat, tool, embed, retry, fallback. Cần thêm:
 | TV2 | Cài `CatalogService.search/get_detail` và `OrderService.get_for_user` theo mục 8.1 | trước 24/12 (đến lúc đó dùng bản fake) |
 | TV2 | Gọi `enqueue_reindex("product", id)` sau commit khi tạo/sửa/ẩn/xoá sản phẩm (CHAT-047) | cùng CRUD sản phẩm |
 | TV3 | Mount `<ChatWidget />` trong layout; cung cấp route `/products/{slug}`; `getAccessToken()` (CHAT-110) | tuần 2 |
-| TV4 | (NICE) `/admin/kb-documents` gọi `enqueue_reindex("faq"\|"policy"\|"guide", slug)` sau khi lưu | nếu làm |
+| TV4 | (MUST, **[call]** chờ xác nhận) Trang admin "Kiến thức chatbot": bảng (tiêu đề, loại, bật/tắt, "đang cập nhật chỉ mục" khi `indexed=false`), form thêm/sửa (title + textarea markdown), xoá có xác nhận, lọc FAQ/chính sách; gọi API mục 10.6 qua client sinh từ OpenAPI | trước 28/12 |
+| TV1 | Cho phép route `/admin/kb-documents` dùng chung guard `admin` của module auth | trước 24/12 |
 
-Mọi yêu cầu ở bảng này, nếu bên kia không kịp, TV5 dùng bản fake/tạm và ghi nợ vào issue; không chặn việc của TV5.
+Mọi yêu cầu ở bảng này, nếu bên kia không kịp, TV5 dùng bản fake/tạm và ghi nợ vào issue; không chặn việc của TV5. Riêng trang admin KB (TV4): nếu đến 26/12 chưa có người làm thì TV5 tự làm bản tối thiểu (bảng + form) trong `frontend/src/features/admin-kb/`.
 
 ## 15. Đánh giá chất lượng (eval)
 
@@ -377,6 +397,7 @@ Mọi yêu cầu ở bảng này, nếu bên kia không kịp, TV5 dùng bản f
 | CHAT-147 | API | luồng event đúng thứ tự; 404/409/422/429 đúng mã; quyền session (guest, user, user khác); gắn user khi đăng nhập |
 | CHAT-148 | rate limit | 20 tin/phút/session, 60/giờ/IP guest; Redis chết thì cho qua |
 | CHAT-149 | FE (Vitest) | render markdown an toàn; trạng thái tool; thẻ; lỗi + Thử lại; khôi phục session; 404 → tạo mới |
+| CHAT-150 | admin KB API | quyền (customer/guest → 403/401); validate; sinh `source_id`; `enqueue_reindex` được gọi sau commit; tắt/xoá thì chunk biến mất; `lien-he` được bảo vệ (409); seed không ghi đè nội dung đã sửa; `indexed` phản ánh đúng |
 
 Kế hoạch E2E (Playwright) là tài liệu riêng, không thuộc spec này.
 
@@ -389,12 +410,14 @@ Các điểm spec này **thay thế** `handbook/design.md` (cập nhật design.
 3. Tin trong prompt: 8 tin gần nhất (design ghi 6–10).
 4. Fallback LLM tự động nằm trong MUST (đã có ở PR #3).
 5. Chat endpoint thêm mã lỗi 409/422 và quy tắc truy cập session.
+6. `/admin/kb-documents` (design.md chỉ ghi `CRUD`) được định nghĩa đầy đủ ở mục 10.6; chỉ `faq`/`policy` sửa được; DB là nguồn sự thật sau seed.
 
 Nhật ký thay đổi sau freeze:
 
 | Ngày | Mục | Thay đổi | PR |
 |---|---|---|---|
 | 15/12/2026 | toàn bộ | Freeze v1.0 | #4 |
+| 15/12/2026 | 2, 5, 6.1, 6.4, 10.6, 14, 16, 17 | v1.1: admin sửa FAQ/chính sách chuyển từ NICE sang MUST; thêm API admin, cột `indexed_hash`/`indexed_at`/`updated_by`, seed không ghi đè, bảo vệ policy `lien-he` | #4 |
 
 ## 18. Rủi ro đã biết
 
