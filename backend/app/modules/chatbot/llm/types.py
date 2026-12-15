@@ -46,3 +46,5 @@ class ProviderConfig(BaseModel):
     dimensions: int | None = None  # embedding size; must match the pgvector column
     send_dimensions: bool = True  # False for models that reject the `dimensions` parameter
     timeout: float = 60.0
+    max_retries: int = 2  # extra attempts on 429 / 5xx / network errors
+    retry_base_delay: float = 1.0  # seconds; doubles each attempt

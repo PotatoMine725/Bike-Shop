@@ -6,6 +6,7 @@ from app.core.config import Settings
 
 from .base import LLMError, LLMProvider
 from .fake import FakeProvider
+from .fallback import FallbackProvider
 from .gemini import GeminiProvider
 from .openai_compat import OpenAICompatibleProvider
 from .types import ProviderConfig
@@ -18,7 +19,6 @@ OPENAI_COMPATIBLE_PRESETS = {
     "groq": "https://api.groq.com/openai/v1",
     "cerebras": "https://api.cerebras.ai/v1",
     "openrouter": "https://openrouter.ai/api/v1",
-    "github": "https://models.github.ai/inference",
     "jina": "https://api.jina.ai/v1",  # embeddings only
     "openai_compatible": "",  # custom endpoint: base URL is mandatory, API key optional
 }
@@ -31,7 +31,7 @@ PROVIDER_NAMES = ["fake", "gemini", *OPENAI_COMPATIBLE_PRESETS]
 def create_chat_provider(
     settings: Settings, client: httpx.AsyncClient | None = None
 ) -> LLMProvider:
-    return _build(
+    primary = _build(
         "LLM",
         settings.llm_provider,
         model=settings.llm_model,
@@ -39,8 +39,23 @@ def create_chat_provider(
         api_key=settings.llm_api_key,
         dimensions=None,
         send_dimensions=True,
+        max_retries=settings.llm_max_retries,
         client=client,
     )
+    if not settings.llm_fallback_provider.strip():
+        return primary
+    fallback = _build(
+        "LLM_FALLBACK",
+        settings.llm_fallback_provider,
+        model=settings.llm_fallback_model,
+        base_url=settings.llm_fallback_base_url,
+        api_key=settings.llm_fallback_api_key,
+        dimensions=None,
+        send_dimensions=True,
+        max_retries=settings.llm_max_retries,
+        client=client,
+    )
+    return FallbackProvider(primary, fallback)
 
 
 def create_embedding_provider(
@@ -57,6 +72,7 @@ def create_embedding_provider(
         api_key=api_key,
         dimensions=settings.embed_dimensions,
         send_dimensions=settings.embed_send_dimensions,
+        max_retries=settings.llm_max_retries,
         client=client,
     )
 
@@ -70,6 +86,7 @@ def _build(
     api_key: str,
     dimensions: int | None,
     send_dimensions: bool,
+    max_retries: int,
     client: httpx.AsyncClient | None,
 ) -> LLMProvider:
     name = _norm(provider)
@@ -80,7 +97,7 @@ def _build(
             f"Unknown {prefix}_PROVIDER '{provider}'. Choose one of: {', '.join(PROVIDER_NAMES)}"
         )
 
-    if prefix == "LLM" and name in EMBEDDING_ONLY:
+    if prefix != "EMBED" and name in EMBEDDING_ONLY:
         raise LLMError(f"'{name}' only provides embeddings; use it as EMBED_PROVIDER")
 
     url = base_url or (GEMINI_URL if name == "gemini" else OPENAI_COMPATIBLE_PRESETS[name])
@@ -97,6 +114,7 @@ def _build(
         api_key=api_key,
         dimensions=dimensions,
         send_dimensions=send_dimensions,
+        max_retries=max_retries,
     )
     cls = GeminiProvider if name == "gemini" else OpenAICompatibleProvider
     return cls(config, client=client)

@@ -1,5 +1,6 @@
+import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 import httpx
 
@@ -7,9 +8,19 @@ from .types import ChatResponse, Message, ProviderConfig, ToolSpec
 
 
 class LLMError(Exception):
-    def __init__(self, message: str, status_code: int | None = None) -> None:
+    """`retryable` = the provider is temporarily unavailable (429, 5xx, network):
+    worth retrying, and worth falling back to another provider."""
+
+    def __init__(
+        self, message: str, status_code: int | None = None, *, retryable: bool = False
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.retryable = retryable
+
+
+MAX_RETRY_AFTER = 30.0  # never sleep longer than this inside a request
+RETRY_STATUSES = {429, 500, 502, 503, 504}
 
 
 class LLMProvider(ABC):
@@ -37,25 +48,54 @@ class HTTPProvider(LLMProvider):
 
     max_batch = 64  # max texts per embedding request
 
-    def __init__(self, config: ProviderConfig, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self,
+        config: ProviderConfig,
+        client: httpx.AsyncClient | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
         self.config = config
         self._client = client or httpx.AsyncClient(timeout=config.timeout)
+        self._sleep = sleep
 
     def _headers(self) -> dict[str, str]:
         return {}
 
     async def _post(self, path: str, payload: dict) -> dict:
         url = f"{self.config.base_url.rstrip('/')}{path}"
+        attempt = 0
+        while True:
+            try:
+                return await self._post_once(url, payload)
+            except LLMError as exc:
+                if not exc.retryable or attempt >= self.config.max_retries:
+                    raise
+                await self._sleep(self._delay(attempt, exc))
+                attempt += 1
+
+    async def _post_once(self, url: str, payload: dict) -> dict:
         try:
             res = await self._client.post(url, json=payload, headers=self._headers())
         except httpx.HTTPError as exc:
-            raise LLMError(f"LLM request failed: {exc}") from exc
+            raise LLMError(f"LLM request failed: {exc}", retryable=True) from exc
         if res.status_code >= 400:
-            raise LLMError(f"LLM error {res.status_code}: {_error_text(res)}", res.status_code)
+            err = LLMError(
+                f"LLM error {res.status_code}: {_error_text(res)}",
+                res.status_code,
+                retryable=res.status_code in RETRY_STATUSES,
+            )
+            err.retry_after = _retry_after(res)
+            raise err
         try:
             return res.json()
         except ValueError as exc:
             raise LLMError(f"LLM returned a non-JSON response: {res.text[:200]}") from exc
+
+    def _delay(self, attempt: int, exc: LLMError) -> float:
+        hinted = getattr(exc, "retry_after", None)
+        if hinted is not None:
+            return min(hinted, MAX_RETRY_AFTER)
+        return self.config.retry_base_delay * 2**attempt
 
     def _check_embeddings(self, vectors: list[list[float]], expected: int) -> list[list[float]]:
         if len(vectors) != expected:
@@ -75,6 +115,13 @@ class HTTPProvider(LLMProvider):
 
 def batched(texts: Sequence[str], size: int) -> list[list[str]]:
     return [list(texts[i : i + size]) for i in range(0, len(texts), size)]
+
+
+def _retry_after(res: httpx.Response) -> float | None:
+    try:
+        return max(0.0, float(res.headers["Retry-After"]))
+    except (KeyError, ValueError):
+        return None
 
 
 def _error_text(res: httpx.Response) -> str:

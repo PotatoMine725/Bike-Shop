@@ -4,6 +4,7 @@ from app.core.config import Settings
 from app.modules.chatbot.llm.base import LLMError
 from app.modules.chatbot.llm.factory import create_chat_provider, create_embedding_provider
 from app.modules.chatbot.llm.fake import FakeProvider
+from app.modules.chatbot.llm.fallback import FallbackProvider
 from app.modules.chatbot.llm.gemini import GeminiProvider
 from app.modules.chatbot.llm.openai_compat import OpenAICompatibleProvider
 from app.modules.chatbot.llm.types import Message
@@ -36,7 +37,6 @@ def test_gemini_provider():
         ("groq", "api.groq.com"),
         ("cerebras", "api.cerebras.ai"),
         ("openrouter", "openrouter.ai"),
-        ("github", "models.github.ai"),
         ("openai", "api.openai.com"),
     ],
 )
@@ -169,3 +169,49 @@ async def test_aclose_is_part_of_the_interface():
     await create_chat_provider(settings()).aclose()
     p = create_chat_provider(settings(llm_provider="groq", llm_model="m", llm_api_key="k"))
     await p.aclose()
+
+
+def test_github_provider_was_removed():
+    with pytest.raises(LLMError, match="Unknown"):
+        create_chat_provider(settings(llm_provider="github", llm_model="m", llm_api_key="k"))
+
+
+def test_no_fallback_by_default():
+    p = create_chat_provider(settings(llm_provider="gemini", llm_model="m", llm_api_key="k"))
+    assert isinstance(p, GeminiProvider)
+
+
+def test_fallback_wraps_primary():
+    p = create_chat_provider(
+        settings(
+            llm_provider="gemini",
+            llm_model="flash",
+            llm_api_key="gk",
+            llm_fallback_provider="groq",
+            llm_fallback_model="openai/gpt-oss-120b",
+            llm_fallback_api_key="qk",
+        )
+    )
+    assert isinstance(p, FallbackProvider)
+    assert isinstance(p.primary, GeminiProvider)
+    assert isinstance(p.fallback, OpenAICompatibleProvider)
+    assert "api.groq.com" in p.fallback.config.base_url
+    assert p.fallback.config.model == "openai/gpt-oss-120b"
+    assert p.fallback.config.api_key == "qk"
+
+
+def test_fallback_requires_its_own_model_and_key():
+    base = dict(llm_provider="gemini", llm_model="m", llm_api_key="k", llm_fallback_provider="groq")
+    with pytest.raises(LLMError, match="LLM_FALLBACK_MODEL"):
+        create_chat_provider(settings(**base, llm_fallback_api_key="q"))
+    with pytest.raises(LLMError, match="LLM_FALLBACK_API_KEY"):
+        create_chat_provider(settings(**base, llm_fallback_model="m2"))
+
+
+def test_retry_settings_reach_config():
+    p = create_chat_provider(
+        settings(llm_provider="groq", llm_model="m", llm_api_key="k", llm_max_retries=5)
+    )
+    assert p.config.max_retries == 5
+    with pytest.raises(ValueError):
+        settings(llm_max_retries=-1)

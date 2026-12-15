@@ -6,7 +6,9 @@ from app.modules.chatbot.llm.types import Message, ProviderConfig, ToolCall
 
 from .conftest import Recorder
 
-CFG = ProviderConfig(model="m1", base_url="https://api.example.com/v1/", api_key="k", dimensions=3)
+CFG = ProviderConfig(
+    model="m1", base_url="https://api.example.com/v1/", api_key="k", dimensions=3, max_retries=0
+)
 
 
 async def test_chat_sends_openai_payload_and_parses_text(make_client, stock_tool):

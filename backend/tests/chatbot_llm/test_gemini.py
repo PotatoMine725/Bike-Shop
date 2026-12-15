@@ -7,7 +7,11 @@ from app.modules.chatbot.llm.types import Message, ProviderConfig, ToolCall
 from .conftest import Recorder
 
 CFG = ProviderConfig(
-    model="gemini-flash", base_url="https://gem.example.com/v1beta", api_key="gk", dimensions=3
+    model="gemini-flash",
+    base_url="https://gem.example.com/v1beta",
+    api_key="gk",
+    dimensions=3,
+    max_retries=0,
 )
 
 

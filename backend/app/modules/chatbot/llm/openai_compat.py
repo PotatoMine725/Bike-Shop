@@ -1,4 +1,4 @@
-"""Adapter for any OpenAI-compatible API: OpenAI, Groq, Cerebras, OpenRouter, GitHub Models..."""
+"""Adapter for any OpenAI-compatible API: OpenAI, Groq, Cerebras, OpenRouter..."""
 
 import json
 from collections.abc import Sequence
