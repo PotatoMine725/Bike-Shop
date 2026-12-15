@@ -124,7 +124,7 @@ Quy ước: nhánh `main` (production) – `develop` – `feature/<tên>`; merge
 | Khác | `coupons` | code, type (`percent`/`fixed`), value, min_order, max_uses, used_count, starts_at, expires_at |  |
 | Khác | `reviews` | product_id, user_id, order_item_id, rating 1–5, comment | UNIQUE(product_id, user_id); chỉ khi đã nhận hàng |
 | Khác | `wishlists` | user_id, product_id | PK kép |
-| AI | `kb_documents` | source_type (`product`/`faq`/`policy`), source_id, title, content, content_hash, updated_at | Đổi hash → re-index |
+| AI | `kb_documents` | source_type (`product`/`faq`/`policy`/`guide`), source_id (chuỗi), is_active, title, content, content_hash, updated_at | Đổi hash → re-index |
 | AI | `kb_chunks` | document_id, chunk_index, content, embedding `vector(1024)`, metadata JSONB | HNSW index (cosine) |
 | AI | `chat_sessions`, `chat_messages` | user_id (null nếu guest); session_id, role, content, tool_calls JSONB, created_at | Lưu lịch sử + đánh giá chất lượng |
 
@@ -192,6 +192,8 @@ Token trong link chỉ lưu dạng hash, dùng 1 lần. API `forgot-password` lu
 
 ## Chatbot AI + RAG
 
+> Chi tiết và yêu cầu nghiệm thu: [`chatbot-spec.md`](chatbot-spec.md). Khi hai tài liệu khác nhau thì spec chatbot thắng.
+
 Chatbot kết hợp **RAG** (trả lời từ kiến thức của shop) và **tool calling** (tra dữ liệu sống: giá, tồn kho, đơn hàng). RAG cho nội dung văn bản; số liệu thay đổi liên tục thì lấy qua tool để không bị cũ.
 
 **Nguồn tri thức:** mô tả + thông số sản phẩm; FAQ; chính sách bảo hành, đổi trả, vận chuyển; bảng size; bài hướng dẫn chọn xe (road vs MTB vs touring…). Admin quản lý FAQ/chính sách trong trang admin.
@@ -201,13 +203,13 @@ Chatbot kết hợp **RAG** (trả lời từ kiến thức của shop) và **to
 1. Khi product/FAQ được tạo hoặc sửa → đẩy job `reindex(source_type, source_id)`.
 2. Ghép thành văn bản chuẩn (vd “Tên – Loại – Thương hiệu – Thông số – Mô tả”), tính `content_hash`; hash không đổi thì bỏ qua.
 3. Chia chunk ~400–600 token, overlap ~50; mỗi sản phẩm thường chỉ 1–2 chunk.
-4. Tạo embedding bằng model đa ngôn ngữ 1024 chiều (vd `bge-m3` chạy local, hoặc API embedding có tuỳ chọn số chiều) → lưu `kb_chunks` kèm metadata (category, brand, price, product_id).
+4. Tạo embedding bằng model đa ngôn ngữ 1024 chiều (vd `bge-m3` chạy local, hoặc API embedding có tuỳ chọn số chiều) → lưu `kb_chunks` kèm metadata (category, brand, product_id; không có price vì giá là dữ liệu sống).
 
 **Pipeline trả lời:**
 
 1. FE gửi tin nhắn tới `POST /api/chat/sessions/{id}/messages`, nhận phản hồi dạng stream (SSE).
-2. Retrieve **hybrid**: vector search (cosine, top 8) + full-text search của Postgres, gộp bằng Reciprocal Rank Fusion; lọc theo metadata nếu câu hỏi có khoảng giá / loại xe.
-3. Prompt = system prompt (vai trò tư vấn viên, chỉ dùng thông tin được cung cấp, không bịa giá) + các chunk + 6–10 tin nhắn gần nhất.
+2. Retrieve **hybrid**: vector search (cosine, top 8) + full-text search của Postgres, gộp bằng Reciprocal Rank Fusion; không lọc metadata (lọc giá/loại/hãng nằm ở tool `search_products`).
+3. Prompt = system prompt (vai trò tư vấn viên, chỉ dùng thông tin được cung cấp, không bịa giá) + các chunk + 8 tin nhắn gần nhất.
 4. LLM có thể gọi tool; BE thực thi rồi trả kết quả cho LLM viết câu trả lời cuối.
 5. Câu trả lời kèm **thẻ sản phẩm** (link, ảnh, giá) để khách bấm mua ngay.
 
