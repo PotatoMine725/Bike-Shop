@@ -83,7 +83,7 @@ bike-shop/
 └── README.md
 ```
 
-`README.md` phải có: yêu cầu cài đặt (Docker, Node 20+, Python 3.12+), lệnh chạy local (`cp .env.example .env && docker compose up -d`), cách tạo admin đầu tiên, link tới `handbook``/`.
+`README.md` phải có: yêu cầu cài đặt (Docker, Node 22+, Python 3.12+), lệnh chạy local (`cp .env.example .env && docker compose up -d`), cách tạo admin đầu tiên, link tới `handbook``/`.
 
 `CODEOWNERS` tự gắn người review theo thư mục (thay username thật):
 
@@ -479,7 +479,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -504,7 +504,7 @@ Formatter và linter là luật: CI fail thì không merge, không tranh luận 
 
 | Chủ đề | Backend (Python) | Frontend (TypeScript) |
 |---|---|---|
-| Phiên bản | Python 3.12 | Node 20, TypeScript `strict: true` |
+| Phiên bản | Python 3.12 | Node 22+, TypeScript `strict: true` |
 | Format / lint | `ruff format`, `ruff check` (dòng 100 ký tự) | Prettier, ESLint |
 | Đặt tên | `snake_case` hàm/biến, `PascalCase` class, `UPPER_CASE` hằng | `camelCase` biến/hàm, `PascalCase` component và file component, hook bắt đầu `use` |
 | Cấu trúc | Mỗi module: `router.py` → `service.py` → `repository.py`, `schemas.py`, `models.py`; router không truy vấn DB trực tiếp | Mỗi feature: `components/`, `hooks/`, `api.ts`, `types.ts`; gọi API qua TanStack Query hook, không gọi trong component |

@@ -222,7 +222,7 @@ An toàn và chi phí: rate limit 20 tin/phút mỗi session (Redis); từ chố
 
 ## API endpoints
 
-Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi theo dạng chung `{ "code": "…", "message": "…" }`. FE sinh client TypeScript từ `/openapi.json` (vd `openapi-typescript`) để hai bên luôn khớp kiểu.
+Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi theo dạng chung `{ "code": "…", "message": "…" }`. FE sinh client TypeScript từ `/api/openapi.json` (vd `openapi-typescript`) để hai bên luôn khớp kiểu.
 
 | Module | Endpoint | Quyền |
 |---|---|---|
