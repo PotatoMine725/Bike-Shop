@@ -5,7 +5,7 @@ Website thương mại điện tử bán xe đạp, linh kiện và phụ kiện
 ## Yêu cầu
 
 - Docker + Docker Compose
-- Node 20+
+- Node 22+ (vitest/jsdom bản mới yêu cầu Node ≥ 22; tài liệu thiết kế ghi Node 20+)
 - Python 3.12+
 
 ## Chạy local
