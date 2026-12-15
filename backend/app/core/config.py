@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"  # repo-root .env, independent of cwd
@@ -15,9 +16,9 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
 
     # Chat + tool calling. See handbook/decisions/0002-llm-provider-layer.md
-    llm_provider: str = (
-        "fake"  # fake | gemini | groq | cerebras | openrouter | github | openai | openai_compatible
-    )
+    # fake | gemini | groq | cerebras | openrouter | github | openai | openai_compatible
+    # (jina is embedding-only: use it as EMBED_PROVIDER)
+    llm_provider: str = "fake"
     llm_model: str = ""
     llm_base_url: str = ""  # empty = preset of the provider
     llm_api_key: str = ""
@@ -27,7 +28,8 @@ class Settings(BaseSettings):
     embed_model: str = ""
     embed_base_url: str = ""
     embed_api_key: str = ""  # empty = reuse LLM_API_KEY when EMBED_PROVIDER == LLM_PROVIDER
-    embed_dimensions: int = 1024
+    embed_dimensions: int = Field(default=1024, gt=0)  # = kb_chunks.embedding column size
+    embed_send_dimensions: bool = True  # false for models that reject `dimensions` (ada-002)
 
 
 @lru_cache

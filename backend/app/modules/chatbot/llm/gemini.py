@@ -5,29 +5,50 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from .base import HTTPProvider, LLMError
+from .base import HTTPProvider, LLMError, batched
 from .types import ChatResponse, Message, ToolCall, ToolSpec, Usage
 
 # JSON Schema keys that Gemini's OpenAPI-subset schema rejects.
 _UNSUPPORTED_SCHEMA_KEYS = {"$schema", "additionalProperties", "default", "$defs", "title"}
 
 _FINISH = {"STOP": "stop", "MAX_TOKENS": "length"}
+_BLOCKED = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY"}
 
 
 def to_gemini_schema(schema: Any) -> Any:
-    """Return a copy of a JSON Schema with keys Gemini does not accept removed."""
-    if isinstance(schema, dict):
-        return {
-            k: to_gemini_schema(v)
-            for k, v in schema.items()
-            if k not in _UNSUPPORTED_SCHEMA_KEYS or k == "properties"
-        }
-    if isinstance(schema, list):
-        return [to_gemini_schema(v) for v in schema]
-    return schema
+    """Copy a JSON Schema for Gemini: inline local $refs, drop keys Gemini rejects."""
+    defs = schema.get("$defs", {}) if isinstance(schema, dict) else {}
+    return _convert(schema, defs, ())
+
+
+def _convert(node: Any, defs: dict, stack: tuple[str, ...]) -> Any:
+    if isinstance(node, list):
+        return [_convert(v, defs, stack) for v in node]
+    if not isinstance(node, dict):
+        return node
+    ref = node.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/$defs/"):
+        name = ref.removeprefix("#/$defs/")
+        if name in stack:
+            raise LLMError(f"Tool schema has a recursive $ref '{name}'; Gemini cannot express it")
+        if name not in defs:
+            raise LLMError(f"Tool schema references unknown definition '{name}'")
+        return _convert(defs[name], defs, (*stack, name))
+    out = {}
+    for key, value in node.items():
+        if key in _UNSUPPORTED_SCHEMA_KEYS:
+            continue
+        if key == "properties" and isinstance(value, dict):
+            # keys here are user-defined field names, not schema keywords
+            out[key] = {name: _convert(sub, defs, stack) for name, sub in value.items()}
+        else:
+            out[key] = _convert(value, defs, stack)
+    return out
 
 
 class GeminiProvider(HTTPProvider):
+    max_batch = 100  # batchEmbedContents limit
+
     def _headers(self) -> dict[str, str]:
         return {"x-goog-api-key": self.config.api_key}
 
@@ -72,6 +93,8 @@ class GeminiProvider(HTTPProvider):
             reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")
             raise LLMError(f"Gemini returned no answer: {reason}")
         cand = candidates[0]
+        if cand.get("finishReason") in _BLOCKED:
+            raise LLMError(f"Gemini blocked the answer: {cand['finishReason']}")
         parts = (cand.get("content") or {}).get("parts") or []
         text = "".join(p["text"] for p in parts if "text" in p)
         calls = [
@@ -96,25 +119,25 @@ class GeminiProvider(HTTPProvider):
         )
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        if not texts:
-            return []
-        requests = []
-        for text in texts:
-            req: dict = {
-                "model": f"models/{self.config.model}",
-                "content": {"parts": [{"text": text}]},
-            }
-            if self.config.dimensions:
-                req["outputDimensionality"] = self.config.dimensions
-            requests.append(req)
-        data = await self._post(
-            f"/models/{self.config.model}:batchEmbedContents", {"requests": requests}
-        )
-        try:
-            vectors = [e["values"] for e in data["embeddings"]]
-        except (KeyError, TypeError) as exc:
-            raise LLMError(f"Unexpected embedding response: {str(data)[:300]}") from exc
-        return self._check_dimensions(vectors)
+        vectors: list[list[float]] = []
+        for batch in batched(texts, self.max_batch):
+            requests = []
+            for text in batch:
+                req: dict = {
+                    "model": f"models/{self.config.model}",
+                    "content": {"parts": [{"text": text}]},
+                }
+                if self.config.dimensions and self.config.send_dimensions:
+                    req["outputDimensionality"] = self.config.dimensions
+                requests.append(req)
+            path = f"/models/{self.config.model}:batchEmbedContents"
+            data = await self._post(path, {"requests": requests})
+            try:
+                got = [e["values"] for e in data["embeddings"]]
+            except (KeyError, TypeError) as exc:
+                raise LLMError(f"Unexpected embedding response: {str(data)[:300]}") from exc
+            vectors += self._check_embeddings(got, len(batch))
+        return vectors
 
 
 def _message_to_content(m: Message) -> dict:

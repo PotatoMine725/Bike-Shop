@@ -3,7 +3,7 @@
 import json
 from collections.abc import Sequence
 
-from .base import HTTPProvider, LLMError
+from .base import HTTPProvider, LLMError, batched
 from .types import ChatResponse, Message, ToolCall, ToolSpec, Usage
 
 
@@ -66,18 +66,19 @@ class OpenAICompatibleProvider(HTTPProvider):
         )
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        if not texts:
-            return []
-        payload: dict = {"model": self.config.model, "input": list(texts)}
-        if self.config.dimensions:
-            payload["dimensions"] = self.config.dimensions
-        data = await self._post("/embeddings", payload)
-        try:
-            rows = sorted(data["data"], key=lambda r: r.get("index", 0))
-            vectors = [r["embedding"] for r in rows]
-        except (KeyError, TypeError) as exc:
-            raise LLMError(f"Unexpected embedding response: {str(data)[:300]}") from exc
-        return self._check_dimensions(vectors)
+        vectors: list[list[float]] = []
+        for batch in batched(texts, self.max_batch):
+            payload: dict = {"model": self.config.model, "input": batch}
+            if self.config.dimensions and self.config.send_dimensions:
+                payload["dimensions"] = self.config.dimensions
+            data = await self._post("/embeddings", payload)
+            try:
+                rows = sorted(data["data"], key=lambda r: r.get("index", 0))
+                got = [r["embedding"] for r in rows]
+            except (KeyError, TypeError) as exc:
+                raise LLMError(f"Unexpected embedding response: {str(data)[:300]}") from exc
+            vectors += self._check_embeddings(got, len(batch))
+        return vectors
 
 
 def _message_to_wire(m: Message) -> dict:

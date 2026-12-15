@@ -167,3 +167,42 @@ async def test_embed_rejects_wrong_dimension(make_client):
     rec = Recorder({"embeddings": [{"values": [0.1]}]})
     with pytest.raises(LLMError, match="dimension"):
         await GeminiProvider(CFG, client=make_client(rec)).embed(["a"])
+
+
+async def test_chat_raises_when_candidate_blocked_by_safety(make_client):
+    rec = Recorder({"candidates": [{"content": {}, "finishReason": "SAFETY"}]})
+    with pytest.raises(LLMError, match="SAFETY"):
+        await GeminiProvider(CFG, client=make_client(rec)).chat([Message(role="user", content="x")])
+
+
+async def test_embed_splits_large_batches(make_client):
+    rec = Recorder({"embeddings": []})
+
+    def respond(request):
+        import json
+
+        n = len(json.loads(request.content)["requests"])
+        rec.requests.append(request)
+        import httpx
+
+        return httpx.Response(200, json={"embeddings": [{"values": [0.1, 0.2, 0.3]}] * n})
+
+    import httpx
+
+    provider = GeminiProvider(CFG, client=httpx.AsyncClient(transport=httpx.MockTransport(respond)))
+    vecs = await provider.embed([str(i) for i in range(GeminiProvider.max_batch + 1)])
+    assert len(vecs) == GeminiProvider.max_batch + 1
+    assert len(rec.requests) == 2
+
+
+async def test_embed_rejects_missing_vectors(make_client):
+    rec = Recorder({"embeddings": [{"values": [0.1, 0.2, 0.3]}]})
+    with pytest.raises(LLMError, match="2"):
+        await GeminiProvider(CFG, client=make_client(rec)).embed(["a", "b"])
+
+
+async def test_embed_can_skip_dimensions(make_client):
+    cfg = CFG.model_copy(update={"send_dimensions": False})
+    rec = Recorder({"embeddings": [{"values": [0.1, 0.2, 0.3]}]})
+    await GeminiProvider(cfg, client=make_client(rec)).embed(["a"])
+    assert "outputDimensionality" not in rec.payload["requests"][0]

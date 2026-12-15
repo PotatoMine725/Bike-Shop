@@ -28,9 +28,14 @@ class LLMProvider(ABC):
     @abstractmethod
     async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
 
+    async def aclose(self) -> None:  # noqa: B027 - optional hook, default does nothing
+        """Release network resources. Call from the app lifespan shutdown."""
+
 
 class HTTPProvider(LLMProvider):
     """Shared plumbing for adapters that talk JSON over HTTP."""
+
+    max_batch = 64  # max texts per embedding request
 
     def __init__(self, config: ProviderConfig, client: httpx.AsyncClient | None = None) -> None:
         self.config = config
@@ -47,9 +52,14 @@ class HTTPProvider(LLMProvider):
             raise LLMError(f"LLM request failed: {exc}") from exc
         if res.status_code >= 400:
             raise LLMError(f"LLM error {res.status_code}: {_error_text(res)}", res.status_code)
-        return res.json()
+        try:
+            return res.json()
+        except ValueError as exc:
+            raise LLMError(f"LLM returned a non-JSON response: {res.text[:200]}") from exc
 
-    def _check_dimensions(self, vectors: list[list[float]]) -> list[list[float]]:
+    def _check_embeddings(self, vectors: list[list[float]], expected: int) -> list[list[float]]:
+        if len(vectors) != expected:
+            raise LLMError(f"Expected {expected} embeddings, got {len(vectors)}")
         want = self.config.dimensions
         for vec in vectors:
             if want and len(vec) != want:
@@ -61,6 +71,10 @@ class HTTPProvider(LLMProvider):
 
     async def aclose(self) -> None:
         await self._client.aclose()
+
+
+def batched(texts: Sequence[str], size: int) -> list[list[str]]:
+    return [list(texts[i : i + size]) for i in range(0, len(texts), size)]
 
 
 def _error_text(res: httpx.Response) -> str:

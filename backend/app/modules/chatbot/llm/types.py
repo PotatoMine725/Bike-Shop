@@ -44,4 +44,5 @@ class ProviderConfig(BaseModel):
     base_url: str
     api_key: str = ""
     dimensions: int | None = None  # embedding size; must match the pgvector column
+    send_dimensions: bool = True  # False for models that reject the `dimensions` parameter
     timeout: float = 60.0

@@ -154,3 +154,49 @@ async def test_embed_empty_list_makes_no_request(make_client):
     rec = Recorder({})
     assert await OpenAICompatibleProvider(CFG, client=make_client(rec)).embed([]) == []
     assert rec.requests == []
+
+
+async def test_non_json_success_body_raises_llm_error():
+    import httpx
+
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>proxy</html>"))
+    )
+    with pytest.raises(LLMError, match="JSON"):
+        await OpenAICompatibleProvider(CFG, client=client).chat([Message(role="user", content="x")])
+
+
+async def test_embed_rejects_missing_vectors(make_client):
+    rec = Recorder({"data": [{"index": 0, "embedding": [0.1, 0.2, 0.3]}]})
+    with pytest.raises(LLMError, match="2"):
+        await OpenAICompatibleProvider(CFG, client=make_client(rec)).embed(["a", "b"])
+
+
+async def test_embed_can_skip_dimensions(make_client):
+    cfg = CFG.model_copy(update={"send_dimensions": False})
+    rec = Recorder({"data": [{"index": 0, "embedding": [0.1, 0.2, 0.3]}]})
+    await OpenAICompatibleProvider(cfg, client=make_client(rec)).embed(["a"])
+    assert "dimensions" not in rec.payload
+
+
+async def test_embed_splits_large_batches():
+    import json
+
+    import httpx
+
+    sizes = []
+
+    def respond(request):
+        n = len(json.loads(request.content)["input"])
+        sizes.append(n)
+        return httpx.Response(
+            200, json={"data": [{"index": i, "embedding": [0.1, 0.2, 0.3]} for i in range(n)]}
+        )
+
+    provider = OpenAICompatibleProvider(
+        CFG, client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
+    n = OpenAICompatibleProvider.max_batch * 2 + 1
+    vecs = await provider.embed([str(i) for i in range(n)])
+    assert len(vecs) == n
+    assert sizes == [OpenAICompatibleProvider.max_batch] * 2 + [1]

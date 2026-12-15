@@ -35,11 +35,12 @@ Tool định nghĩa **một lần** bằng JSON schema; adapter tự chuyển sa
 
 | Biến | Ý nghĩa |
 |---|---|
-| `LLM_PROVIDER` | `fake`, `gemini`, `groq`, `cerebras`, `openrouter`, `github`, `openai`, `openai_compatible` |
-| `LLM_MODEL`, `LLM_API_KEY` | Bắt buộc với provider thật |
+| `LLM_PROVIDER` | `fake`, `gemini`, `groq`, `cerebras`, `openrouter`, `github`, `openai`, `openai_compatible`. `jina` chỉ dùng cho `EMBED_PROVIDER` (không có chat) |
+| `LLM_MODEL`, `LLM_API_KEY` | Bắt buộc với provider thật (riêng `openai_compatible` có thể bỏ trống key nếu endpoint không cần) |
 | `LLM_BASE_URL` | Bỏ trống = URL mặc định của provider; bắt buộc với `openai_compatible` |
 | `EMBED_PROVIDER/MODEL/BASE_URL/API_KEY` | Cụm riêng cho embedding. `EMBED_API_KEY` trống thì dùng `LLM_API_KEY` nếu hai provider giống nhau |
-| `EMBED_DIMENSIONS` | Mặc định 1024, phải khớp `vector(1024)`; adapter báo lỗi nếu model trả số chiều khác |
+| `EMBED_DIMENSIONS` | Số nguyên > 0, mặc định 1024, phải khớp cột `kb_chunks.embedding`; adapter báo lỗi nếu model trả số chiều khác. Đổi số này ⇒ phải có migration đổi cột và embed lại |
+| `EMBED_SEND_DIMENSIONS` | Mặc định `true`. Đặt `false` cho model không nhận tham số `dimensions` (vd `text-embedding-ada-002`) |
 
 Ví dụ (Gemini chat + embed):
 
@@ -53,6 +54,13 @@ EMBED_DIMENSIONS=1024
 ```
 
 Dự phòng khi hết quota: đổi `LLM_PROVIDER=groq`, `LLM_MODEL=<model Groq>`, `LLM_API_KEY=<key Groq>`.
+
+## Lưu ý vận hành
+
+- Embedding tự chia batch (Gemini 100, OpenAI-compatible 64 text/request) và kiểm tra đủ số vector trả về.
+- Mọi lỗi từ provider (HTTP, body không phải JSON, Gemini chặn vì safety) đều ném `LLMError`.
+- `LLM_BASE_URL`/`EMBED_BASE_URL` do người vận hành đặt và API key được gửi tới đó: chỉ dùng `https://` cho endpoint ngoài máy/mạng nội bộ.
+- Provider tự tạo `httpx.AsyncClient`; gọi `await provider.aclose()` khi tắt app (gắn vào lifespan khi module chat dùng provider).
 
 ## Chưa làm (cố ý)
 

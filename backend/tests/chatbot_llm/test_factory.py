@@ -117,3 +117,55 @@ async def test_fake_provider_is_deterministic_and_respects_dimension():
     chat = await create_chat_provider(settings()).chat([Message(role="user", content="hi")])
     assert chat.message.role == "assistant"
     assert "hi" in chat.message.content
+
+
+def test_embed_dimensions_must_be_positive():
+    with pytest.raises(ValueError):
+        settings(embed_dimensions=0)
+    with pytest.raises(ValueError):
+        settings(embed_dimensions=-5)
+
+
+def test_provider_names_are_normalised_for_shared_key():
+    s = settings(
+        llm_provider="Gemini",
+        llm_model="m",
+        llm_api_key="shared",
+        embed_provider=" gemini ",
+        embed_model="e",
+    )
+    assert create_embedding_provider(s).config.api_key == "shared"
+
+
+def test_jina_is_embedding_only():
+    with pytest.raises(LLMError, match="embedding"):
+        create_chat_provider(settings(llm_provider="jina", llm_model="m", llm_api_key="k"))
+    p = create_embedding_provider(
+        settings(embed_provider="jina", embed_model="jina-embeddings-v3", embed_api_key="k")
+    )
+    assert isinstance(p, OpenAICompatibleProvider)
+
+
+def test_custom_endpoint_may_have_no_api_key():
+    p = create_chat_provider(
+        settings(
+            llm_provider="openai_compatible", llm_model="m", llm_base_url="http://ollama:11434/v1"
+        )
+    )
+    assert isinstance(p, OpenAICompatibleProvider)
+
+
+def test_send_dimensions_flag_reaches_config():
+    s = settings(
+        embed_provider="openai",
+        embed_model="text-embedding-ada-002",
+        embed_api_key="k",
+        embed_send_dimensions=False,
+    )
+    assert create_embedding_provider(s).config.send_dimensions is False
+
+
+async def test_aclose_is_part_of_the_interface():
+    await create_chat_provider(settings()).aclose()
+    p = create_chat_provider(settings(llm_provider="groq", llm_model="m", llm_api_key="k"))
+    await p.aclose()
