@@ -1,0 +1,20 @@
+name: "Việc kỹ thuật"
+description: "Cấu hình, dependency, CI, Docker, tài liệu"
+title: "[BE|FE|AI|INFRA|DOCS] "
+labels: ["task"]
+body:
+  - type: textarea
+    id: todo
+    attributes:
+      label: "Việc cần làm"
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: "Định nghĩa hoàn thành"
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true

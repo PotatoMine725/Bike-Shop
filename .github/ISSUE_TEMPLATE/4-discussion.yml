@@ -1,0 +1,29 @@
+name: "Thảo luận"
+description: "Câu hỏi, đề xuất, đổi hợp đồng API"
+title: "[BE|FE|AI|INFRA|DOCS] "
+labels: ["discussion"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: "Câu hỏi / đề xuất"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Bối cảnh"
+  - type: textarea
+    id: options
+    attributes:
+      label: "Các phương án"
+      description: "A/B kèm ưu nhược điểm."
+  - type: input
+    id: deadline
+    attributes:
+      label: "Cần trả lời trước (ngày)"
+  - type: input
+    id: mention
+    attributes:
+      label: "Cần ý kiến của"
+      placeholder: "@username"
