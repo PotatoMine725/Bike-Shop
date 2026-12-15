@@ -36,7 +36,7 @@ Chọn **PostgreSQL** thay vì MySQL vì có extension **pgvector**: lưu embedd
 | UI | Tailwind CSS + shadcn/ui | Component sẵn, dễ thống nhất giao diện |
 | State / data | TanStack Query + Zustand | Query cho server state; Zustand cho auth, giỏ hàng tạm |
 | Form | React Hook Form + Zod | Validate phía client |
-| Router | React Router v6 | Route guard theo role |
+| Router | React Router v7 | Route guard theo role |
 | Backend | FastAPI + Pydantic v2 | Async, OpenAPI tự sinh cho FE |
 | ORM / migration | SQLAlchemy 2.0 (async) + Alembic | Mọi thay đổi schema qua migration |
 | Database | PostgreSQL 16 + pgvector | Dữ liệu nghiệp vụ + vector RAG |
