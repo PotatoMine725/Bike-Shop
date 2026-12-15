@@ -1,6 +1,6 @@
 # Spec chatbot AI (RAG + tool calling)
 
-- **Chủ sở hữu:** TV5 (Hoang). **Trạng thái:** DRAFT, chờ review để freeze **17/12/2026**.
+- **Chủ sở hữu:** TV5 (Hoang). **Trạng thái:** FROZEN v1.0 (15/12/2026, duyệt bởi Hoang). Mọi thay đổi theo quy tắc hợp đồng bên dưới.
 - **Quy trình:** spec → implementation plan (18/12) → code (từ 19/12). Đóng băng tính năng 3/1/2027.
 - **Hợp đồng:** sau khi freeze, code phải khớp spec. Muốn đổi hành vi thì **sửa spec trước** (PR riêng, ghi vào mục 17), rồi mới sửa code. PR code nào lệch spec mà không có PR sửa spec thì không được merge.
 - **Nguồn:** `handbook/design.md` mục "Chatbot AI + RAG" (khung chung), `handbook/decisions/0002-llm-provider-layer.md` (lớp provider, PR #3). Chỗ spec này khác design.md được liệt kê ở mục 17.
@@ -394,7 +394,7 @@ Nhật ký thay đổi sau freeze:
 
 | Ngày | Mục | Thay đổi | PR |
 |---|---|---|---|
-| | | | |
+| 15/12/2026 | toàn bộ | Freeze v1.0 | #4 |
 
 ## 18. Rủi ro đã biết
 
