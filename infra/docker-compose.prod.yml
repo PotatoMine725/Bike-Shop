@@ -1,0 +1,53 @@
+# Production stack. Run from the repo root on the VPS:
+#   IMAGE_TAG=<commit sha> docker compose -f infra/docker-compose.prod.yml up -d
+# Needs a .env at the repo root. If the GHCR packages are private, run once on the VPS:
+#   echo <PAT with read:packages> | docker login ghcr.io -u <user> --password-stdin
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [api, frontend]
+
+  frontend:
+    image: ghcr.io/potatomine725/bike-shop-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/potatomine725/bike-shop-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: ../.env
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  worker:
+    image: ghcr.io/potatomine725/bike-shop-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: ../.env
+    command: celery -A app.workers.celery_app worker --loglevel=info
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file: ../.env
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:

@@ -1,0 +1,45 @@
+name: "Tính năng"
+description: "Tính năng, màn hình hoặc API mới"
+title: "[FE|BE|AI] "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Mục tiêu"
+      description: "Là <vai trò>, tôi muốn <việc> để <lợi ích>."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Phạm vi"
+      description: "Màn hình, endpoint, bảng DB liên quan. Ghi cả những gì KHÔNG làm."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Tiêu chí chấp nhận"
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: "API / dữ liệu"
+      description: "Request/response mẫu nếu có (JSON trong ```json)."
+  - type: input
+    id: deps
+    attributes:
+      label: "Phụ thuộc"
+      placeholder: "#12, #15"
+  - type: dropdown
+    id: size
+    attributes:
+      label: "Ước lượng"
+      options: ["S (≤ nửa ngày)", "M (~1 ngày)", "L (2–3 ngày)"]
+    validations:
+      required: true

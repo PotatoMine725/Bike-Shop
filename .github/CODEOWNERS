@@ -1,0 +1,10 @@
+# TODO: thay @PotatoMine725 bằng username thật của TV1–TV5 (mapping: handbook/design.md, mục Phân công)
+# TV1 = *, /backend/, /infra/, /.github/ · TV2 = /backend/ · TV3, TV4 = /frontend/ · TV4 = admin · TV5 = chatbot
+*                                   @PotatoMine725
+/backend/                           @PotatoMine725
+/backend/app/modules/chatbot/       @PotatoMine725
+/frontend/                          @PotatoMine725
+/frontend/src/features/chat/        @PotatoMine725
+/frontend/src/features/admin/       @PotatoMine725
+/infra/                             @PotatoMine725
+/.github/                           @PotatoMine725
