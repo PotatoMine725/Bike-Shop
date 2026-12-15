@@ -1,0 +1,32 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff
+        files: ^backend/
+        args: [--fix]
+      - id: ruff-format
+        files: ^backend/
+  - repo: local
+    hooks:
+      - id: block-env-files
+        name: block .env files
+        entry: scripts/check-no-env.sh
+        language: script
+        files: (^|/)\.env
+      - id: prettier
+        name: prettier
+        entry: npx --prefix frontend prettier --write
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|json|css|html)$
+      - id: eslint
+        name: eslint
+        entry: npx --prefix frontend eslint
+        language: system
+        files: ^frontend/.*\.(ts|tsx)$

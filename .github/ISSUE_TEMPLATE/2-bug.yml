@@ -1,0 +1,44 @@
+name: "Lỗi"
+description: "Báo lỗi để sửa"
+title: "[FE|BE|AI] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: "Mô tả lỗi"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Các bước tái hiện"
+      value: |
+        1. 
+        2. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Kết quả mong đợi"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Kết quả thực tế"
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: "Môi trường"
+      options: ["local", "production (VPS)"]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Log / ảnh chụp"
+      render: text
