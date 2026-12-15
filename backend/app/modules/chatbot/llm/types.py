@@ -1,0 +1,50 @@
+"""Provider-neutral data types shared by every LLM adapter."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class ToolSpec(BaseModel):
+    """A tool, defined once as JSON Schema. Adapters convert it to their own format."""
+
+    name: str
+    description: str = ""
+    parameters: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
+
+
+class ToolCall(BaseModel):
+    id: str
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class Message(BaseModel):
+    role: Literal["system", "user", "assistant", "tool"]
+    content: str = ""
+    tool_calls: list[ToolCall] = Field(default_factory=list)  # assistant only
+    tool_call_id: str | None = None  # tool only
+    name: str | None = None  # tool only: name of the tool that produced `content`
+
+
+class Usage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
+class ChatResponse(BaseModel):
+    message: Message
+    usage: Usage = Field(default_factory=Usage)
+    finish_reason: str = "stop"  # "stop" | "tool_calls" | "length" | other
+
+
+class ProviderConfig(BaseModel):
+    model: str
+    base_url: str
+    api_key: str = ""
+    dimensions: int | None = None  # embedding size; must match the pgvector column
+    send_dimensions: bool = True  # False for models that reject the `dimensions` parameter
+    timeout: float = 60.0
+    max_retries: int = 2  # extra attempts on 429 / 5xx / network errors
+    retry_base_delay: float = 1.0  # seconds; doubles each attempt

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"  # repo-root .env, independent of cwd
@@ -13,7 +14,28 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "change-me"
     frontend_url: str = "http://localhost:5173"
+
+    # Chat + tool calling. See handbook/decisions/0002-llm-provider-layer.md
+    # fake | gemini | groq | cerebras | openrouter | openai | openai_compatible
+    # (jina is embedding-only: use it as EMBED_PROVIDER)
     llm_provider: str = "fake"
+    llm_model: str = ""
+    llm_base_url: str = ""  # empty = preset of the provider
+    llm_api_key: str = ""
+    llm_max_retries: int = Field(default=2, ge=0)  # on 429 / 5xx / network errors
+    # Optional backup used when the primary is unavailable after retries (chat only).
+    llm_fallback_provider: str = ""
+    llm_fallback_model: str = ""
+    llm_fallback_base_url: str = ""
+    llm_fallback_api_key: str = ""
+
+    # Embeddings: configured separately, because vector size must match kb_chunks.embedding.
+    embed_provider: str = "fake"
+    embed_model: str = ""
+    embed_base_url: str = ""
+    embed_api_key: str = ""  # empty = reuse LLM_API_KEY when EMBED_PROVIDER == LLM_PROVIDER
+    embed_dimensions: int = Field(default=1024, gt=0)  # = kb_chunks.embedding column size
+    embed_send_dimensions: bool = True  # false for models that reject `dimensions` (ada-002)
 
 
 @lru_cache
