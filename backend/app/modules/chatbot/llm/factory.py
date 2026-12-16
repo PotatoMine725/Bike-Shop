@@ -31,6 +31,7 @@ PROVIDER_NAMES = ["fake", "gemini", *OPENAI_COMPATIBLE_PRESETS]
 def create_chat_provider(
     settings: Settings, client: httpx.AsyncClient | None = None
 ) -> LLMProvider:
+    stream_timeouts = (settings.chat_llm_first_event_timeout_s, settings.chat_llm_idle_timeout_s)
     primary = _build(
         "LLM",
         settings.llm_provider,
@@ -40,6 +41,7 @@ def create_chat_provider(
         dimensions=None,
         send_dimensions=True,
         max_retries=settings.llm_max_retries,
+        stream_timeouts=stream_timeouts,
         client=client,
     )
     if not settings.llm_fallback_provider.strip():
@@ -53,6 +55,7 @@ def create_chat_provider(
         dimensions=None,
         send_dimensions=True,
         max_retries=settings.llm_max_retries,
+        stream_timeouts=stream_timeouts,
         client=client,
     )
     return FallbackProvider(primary, fallback)
@@ -88,6 +91,7 @@ def _build(
     send_dimensions: bool,
     max_retries: int,
     client: httpx.AsyncClient | None,
+    stream_timeouts: tuple[float, float] | None = None,  # (first event, idle); chat only
 ) -> LLMProvider:
     name = _norm(provider)
     if name == "fake":
@@ -115,6 +119,11 @@ def _build(
         dimensions=dimensions,
         send_dimensions=send_dimensions,
         max_retries=max_retries,
+        **(
+            {"first_event_timeout": stream_timeouts[0], "idle_timeout": stream_timeouts[1]}
+            if stream_timeouts
+            else {}
+        ),
     )
     cls = GeminiProvider if name == "gemini" else OpenAICompatibleProvider
     return cls(config, client=client)

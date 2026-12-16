@@ -2,15 +2,42 @@
 
 import hashlib
 import math
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 
 from .base import LLMProvider
-from .types import ChatResponse, Message, ToolSpec, Usage
+from .types import ChatResponse, Message, StreamEvent, ToolSpec, Usage
 
 
 class FakeProvider(LLMProvider):
-    def __init__(self, dimensions: int = 1024) -> None:
+    def __init__(
+        self,
+        dimensions: int = 1024,
+        script: list[list[StreamEvent | Exception]] | None = None,
+    ) -> None:
         self.dimensions = dimensions
+        # One entry per `chat_stream` call; an `Exception` item is raised when reached.
+        self._script = list(script) if script is not None else None
+
+    async def chat_stream(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        if self._script is None:
+            async for event in super().chat_stream(
+                messages, tools, temperature=temperature, max_tokens=max_tokens
+            ):
+                yield event
+            return
+        if not self._script:
+            raise AssertionError("FakeProvider script exhausted: unexpected chat_stream call")
+        for item in self._script.pop(0):
+            if isinstance(item, Exception):
+                raise item
+            yield item
 
     async def chat(
         self,

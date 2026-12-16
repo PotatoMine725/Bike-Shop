@@ -1,10 +1,20 @@
 import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import AsyncExitStack
 
 import httpx
 
-from .types import ChatResponse, Message, ProviderConfig, ToolSpec
+from .types import (
+    ChatResponse,
+    Done,
+    Message,
+    ProviderConfig,
+    StreamEvent,
+    TextDelta,
+    ToolCalls,
+    ToolSpec,
+)
 
 
 class LLMError(Exception):
@@ -35,6 +45,25 @@ class LLMProvider(ABC):
         temperature: float | None = None,
         max_tokens: int | None = None,
     ) -> ChatResponse: ...
+
+    async def chat_stream(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        """Yield `TextDelta`s, then at most one `ToolCalls`, then exactly one `Done`.
+
+        `ToolCalls` only comes right before `Done`, so a failure can never happen between
+        them. Default: one non-streaming `chat()` replayed as events; adapters override it."""
+        res = await self.chat(messages, tools, temperature=temperature, max_tokens=max_tokens)
+        if res.message.content:
+            yield TextDelta(text=res.message.content)
+        if res.message.tool_calls:
+            yield ToolCalls(calls=res.message.tool_calls)
+        yield Done(usage=res.usage, finish_reason=res.finish_reason)
 
     @abstractmethod
     async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
@@ -90,6 +119,77 @@ class HTTPProvider(LLMProvider):
             return res.json()
         except ValueError as exc:
             raise LLMError(f"LLM returned a non-JSON response: {res.text[:200]}") from exc
+
+    async def _stream_lines(self, path: str, payload: dict) -> AsyncIterator[str]:
+        """POST and yield the payload of each SSE `data:` line, and the literal `[DONE]` marker
+        if the provider sends one (so adapters can tell a finished stream from a cut one).
+
+        Failures are `LLMError`s: 429/5xx/network/timeouts are retryable. The first-event
+        deadline starts before the response headers and is not extended by keepalive or
+        comment lines; only a data line starts the idle window."""
+        url = f"{self.config.base_url.rstrip('/')}{path}"
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.config.first_event_timeout
+        try:
+            async with AsyncExitStack() as stack:
+                try:
+                    res = await asyncio.wait_for(
+                        stack.enter_async_context(
+                            self._client.stream("POST", url, json=payload, headers=self._headers())
+                        ),
+                        self.config.first_event_timeout,
+                    )
+                except TimeoutError as exc:
+                    raise LLMError("LLM did not answer in time", retryable=True) from exc
+                if res.status_code >= 300:  # errors, and redirects (never followed)
+                    await res.aread()
+                    err = LLMError(
+                        f"LLM error {res.status_code}: {_error_text(res)}",
+                        res.status_code,
+                        retryable=res.status_code in RETRY_STATUSES,
+                    )
+                    err.retry_after = _retry_after(res)
+                    raise err
+                lines = res.aiter_lines().__aiter__()
+                while True:
+                    try:
+                        line = await asyncio.wait_for(
+                            lines.__anext__(), max(deadline - loop.time(), 0.001)
+                        )
+                    except StopAsyncIteration:
+                        return
+                    except TimeoutError as exc:
+                        raise LLMError("LLM stream timed out", retryable=True) from exc
+                    if not line.startswith("data:"):
+                        continue  # comments and keepalives do not count as progress
+                    deadline = loop.time() + self.config.idle_timeout
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        yield data
+                        return
+                    if data:
+                        yield data
+        except httpx.HTTPError as exc:
+            raise LLMError(f"LLM request failed: {exc}", retryable=True) from exc
+
+    async def _retrying_stream(
+        self, make: Callable[[], AsyncIterator[StreamEvent]]
+    ) -> AsyncIterator[StreamEvent]:
+        """Run `make()`; retry a retryable failure only while nothing has been yielded yet."""
+        attempt = 0
+        while True:
+            started = False
+            try:
+                async for event in make():
+                    if isinstance(event, TextDelta | ToolCalls):
+                        started = True  # the consumer has seen output: no retry from here
+                    yield event
+                return
+            except LLMError as exc:
+                if started or not exc.retryable or attempt >= self.config.max_retries:
+                    raise
+                await self._sleep(self._delay(attempt, exc))
+                attempt += 1
 
     def _delay(self, attempt: int, exc: LLMError) -> float:
         hinted = getattr(exc, "retry_after", None)
