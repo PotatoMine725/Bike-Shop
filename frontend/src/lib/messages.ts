@@ -8,4 +8,9 @@ export const messages = {
   productDetail: 'Chi tiết sản phẩm',
   cart: 'Giỏ hàng',
   checkout: 'Thanh toán',
+  login: 'Đăng nhập',
+  register: 'Đăng ký',
+  forgotPassword: 'Quên mật khẩu',
+  resetPassword: 'Đặt lại mật khẩu',
+  authCallback: 'Đang xử lý đăng nhập',
 }

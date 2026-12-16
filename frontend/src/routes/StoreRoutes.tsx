@@ -9,6 +9,11 @@ const placeholders = [
   ['products/:slug', messages.productDetail],
   ['cart', messages.cart],
   ['checkout', messages.checkout],
+  ['login', messages.login],
+  ['register', messages.register],
+  ['forgot-password', messages.forgotPassword],
+  ['reset-password', messages.resetPassword],
+  ['auth/callback', messages.authCallback],
 ] as const
 
 function HomePage() {

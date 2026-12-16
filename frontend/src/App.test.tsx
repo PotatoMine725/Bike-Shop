@@ -24,15 +24,32 @@ test('renders the home page in a single storefront layout', () => {
   expect(screen.getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('href', '/')
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 test.each([
   ['/products', 'Danh sách sản phẩm'],
   ['/products?q=xe', 'Danh sách sản phẩm'],
   ['/products/xe-dap-mau', 'Chi tiết sản phẩm'],
   ['/cart', 'Giỏ hàng'],
   ['/checkout', 'Thanh toán'],
+  ['/login', 'Đăng nhập'],
+  ['/register', 'Đăng ký'],
+  ['/forgot-password', 'Quên mật khẩu'],
+  ['/reset-password', 'Đặt lại mật khẩu'],
+  ['/reset-password?token=test-value', 'Đặt lại mật khẩu'],
+  ['/auth/callback', 'Đang xử lý đăng nhập'],
+  ['/auth/callback?code=test-value', 'Đang xử lý đăng nhập'],
 ])('shows the correct page at %s', (path, title) => {
+  const fetchRequest = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Unexpected fetch'))
+  const xhrSend = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {})
+
   renderPage(path)
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  expect(screen.getByRole('main')).not.toHaveTextContent('test-value')
+  expect(fetchRequest).not.toHaveBeenCalled()
+  expect(xhrSend).not.toHaveBeenCalled()
 })
 
 function HistoryControls() {
