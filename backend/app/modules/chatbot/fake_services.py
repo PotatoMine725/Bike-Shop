@@ -167,8 +167,8 @@ def _order(
         total=total,
         items=[OrderItemView(product_name=n, variant_label=v, quantity=q) for n, v, q in items],
         history=[
-            OrderEvent(to_status=s, created_at=datetime(2026, 12, d, 10, 0, tzinfo=UTC))
-            for s, d in history
+            OrderEvent(to_status=s, created_at=datetime(2026, 12, d, 10, n, tzinfo=UTC))
+            for n, (s, d) in enumerate(history)
         ],
     )
 
