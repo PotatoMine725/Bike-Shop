@@ -2,10 +2,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
+from app.modules.chatbot.admin_router import router as admin_kb_router
+from app.modules.chatbot.errors import ApiError, api_error_handler
 from app.modules.chatbot.llm.factory import create_chat_provider, create_embedding_provider
 from app.modules.chatbot.pipeline import ChatPipeline
 from app.modules.chatbot.ratelimit import RateLimiter, SessionLock
@@ -48,6 +53,22 @@ app = FastAPI(
     title="Bike Shop API", openapi_url="/api/openapi.json", docs_url="/api/docs", lifespan=lifespan
 )
 
+app.add_exception_handler(ApiError, api_error_handler)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    """Chatbot endpoints use the API's common `{code, message}` error shape (CHAT-086)."""
+    if request.url.path.startswith(("/api/admin/kb-documents", "/api/chat")):
+        first = exc.errors()[0] if exc.errors() else {}
+        field = ".".join(str(p) for p in first.get("loc", ())[1:])
+        return JSONResponse(
+            status_code=422,
+            content={"code": "validation_error", "message": f"{field}: {first.get('msg', '')}"},
+        )
+    return await request_validation_exception_handler(request, exc)
+
+
 api = APIRouter(prefix="/api")
 
 
@@ -57,4 +78,5 @@ async def health() -> dict[str, str]:
 
 
 api.include_router(chat_router)
+api.include_router(admin_kb_router)
 app.include_router(api)

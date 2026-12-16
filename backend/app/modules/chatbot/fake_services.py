@@ -2,7 +2,6 @@
 TV2's real services exist. Task 24 swaps the dependency functions in `services.py`."""
 
 import json
-import unicodedata
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -17,15 +16,10 @@ from .services import (
     ProductSummary,
     VariantView,
 )
+from .textutil import fold
 
 CATALOG_PATH = Path(__file__).resolve().parents[3] / "seed" / "catalog.json"
 FIXTURE_UPDATED_AT = datetime(2026, 12, 1, tzinfo=UTC)
-
-
-def fold(text: str) -> str:
-    """Lowercase and strip accents so 'Bảo' matches 'bao'."""
-    text = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D").lower())
-    return "".join(c for c in text if unicodedata.category(c) != "Mn")
 
 
 class FakeCatalog:
