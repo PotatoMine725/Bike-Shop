@@ -7,6 +7,8 @@ import { messages } from '@/lib/messages'
 const placeholders = [
   ['products', messages.productList],
   ['products/:slug', messages.productDetail],
+  ['cart', messages.cart],
+  ['checkout', messages.checkout],
 ] as const
 
 function HomePage() {

@@ -6,4 +6,6 @@ export const messages = {
   products: 'Sản phẩm',
   productList: 'Danh sách sản phẩm',
   productDetail: 'Chi tiết sản phẩm',
+  cart: 'Giỏ hàng',
+  checkout: 'Thanh toán',
 }

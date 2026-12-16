@@ -26,6 +26,12 @@ export function StoreLayout() {
           </svg>
           {messages.home}
         </NavLink>
+        <NavLink to="/products" className={linkStyle}>
+          {messages.products}
+        </NavLink>
+        <NavLink to="/cart" className={linkStyle}>
+          {messages.cart}
+        </NavLink>
       </nav>
       <main className="py-12 sm:py-20">
         <Outlet />
