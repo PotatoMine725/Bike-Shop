@@ -3,7 +3,7 @@
 import json
 from collections.abc import AsyncIterator, Sequence
 
-from .base import HTTPProvider, LLMError, batched
+from .base import RETRY_STATUSES, HTTPProvider, LLMError, batched
 from .types import (
     ChatResponse,
     Done,
@@ -103,11 +103,17 @@ class OpenAICompatibleProvider(HTTPProvider):
         pending: dict[int, dict[str, str]] = {}
         usage = Usage()
         finish = "stop"
+        complete = False  # saw `[DONE]` or a finish_reason; EOF before that is a cut stream
         async for raw in self._stream_lines("/chat/completions", payload):
+            if raw == "[DONE]":
+                complete = True
+                continue
             try:
                 chunk = json.loads(raw)
             except ValueError as exc:
                 raise LLMError(f"Unexpected stream chunk: {raw[:200]}") from exc
+            if chunk.get("error"):
+                raise _frame_error(chunk["error"])
             if chunk.get("usage"):
                 u = chunk["usage"]
                 usage = Usage(
@@ -119,6 +125,8 @@ class OpenAICompatibleProvider(HTTPProvider):
                 delta = choice.get("delta") or {}
                 if delta.get("content"):
                     yield TextDelta(text=delta["content"])
+                if delta.get("refusal"):  # the model's own explanation of why it declined
+                    yield TextDelta(text=delta["refusal"])
                 for part in delta.get("tool_calls") or []:
                     slot = pending.setdefault(
                         part.get("index", 0), {"id": "", "name": "", "args": ""}
@@ -129,6 +137,9 @@ class OpenAICompatibleProvider(HTTPProvider):
                     slot["args"] += fn.get("arguments") or ""
                 if choice.get("finish_reason"):
                     finish = choice["finish_reason"]
+                    complete = True
+        if not complete:
+            raise LLMError("LLM stream ended before it was complete", retryable=True)
         try:
             calls = [
                 ToolCall(
@@ -158,6 +169,17 @@ class OpenAICompatibleProvider(HTTPProvider):
                 raise LLMError(f"Unexpected embedding response: {str(data)[:300]}") from exc
             vectors += self._check_embeddings(got, len(batch))
         return vectors
+
+
+def _frame_error(error: object) -> LLMError:
+    """An error object inside a 200 SSE frame (some gateways report failures this way)."""
+    info = error if isinstance(error, dict) else {"message": str(error)}
+    code = info.get("code")
+    status = code if isinstance(code, int) else None
+    transient = status in RETRY_STATUSES or str(code) in {"rate_limit_exceeded", "server_error"}
+    return LLMError(
+        f"LLM stream error: {info.get('message', info)}", status, retryable=bool(transient)
+    )
 
 
 def _message_to_wire(m: Message) -> dict:

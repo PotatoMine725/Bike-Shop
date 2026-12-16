@@ -25,6 +25,7 @@ CFG = ProviderConfig(
     first_event_timeout=0.2,
     idle_timeout=0.2,
 )
+NO_RETRY = CFG.model_copy(update={"max_retries": 0})
 USER = [Message(role="user", content="hi")]
 
 
@@ -146,10 +147,121 @@ async def test_stalled_stream_raises_retryable_timeout():
 
 
 async def test_non_retryable_http_error_raises_immediately():
-    provider = OpenAICompatibleProvider(
-        CFG, client=stream_client(lambda r: httpx.Response(400, json={"error": {"message": "bad"}}))
-    )
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(400, json={"error": {"message": "bad"}})
+
+    provider = OpenAICompatibleProvider(CFG, client=stream_client(handler))
     with pytest.raises(LLMError) as err:
         await run(provider)
     assert not err.value.retryable
     assert err.value.status_code == 400
+    assert calls == 1  # never retried
+
+
+async def test_stream_cut_before_completion_is_a_retryable_error():
+    body = sse(delta("Xin "))  # no finish_reason and no [DONE]: the connection just ended
+    provider = OpenAICompatibleProvider(
+        CFG.model_copy(update={"max_retries": 0}),
+        client=stream_client(lambda r: sse_response(body)),
+    )
+    seen = []
+    with pytest.raises(LLMError) as err:
+        async for event in provider.chat_stream(USER):
+            seen.append(event)
+    assert err.value.retryable and "complete" in str(err.value)
+    assert Done not in {type(e) for e in seen}
+
+
+async def test_done_marker_alone_completes_the_stream():
+    body = sse(delta("ok"), "[DONE]")
+    provider = OpenAICompatibleProvider(CFG, client=stream_client(lambda r: sse_response(body)))
+    assert [type(e) for e in await run(provider)] == [TextDelta, Done]
+
+
+async def test_error_object_in_a_200_frame_raises_instead_of_empty_answer():
+    body = sse({"error": {"message": "overloaded", "code": 503}}, "[DONE]")
+    provider = OpenAICompatibleProvider(
+        CFG.model_copy(update={"max_retries": 0}),
+        client=stream_client(lambda r: sse_response(body)),
+    )
+    with pytest.raises(LLMError) as err:
+        await run(provider)
+    assert err.value.retryable and err.value.status_code == 503 and "overloaded" in str(err.value)
+    body = sse({"error": {"message": "bad key", "code": 401}})
+    provider = OpenAICompatibleProvider(CFG, client=stream_client(lambda r: sse_response(body)))
+    with pytest.raises(LLMError) as err:
+        await run(provider)
+    assert not err.value.retryable
+
+
+async def test_keepalive_lines_do_not_extend_the_idle_deadline():
+    class Chatty(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            import asyncio
+
+            for _ in range(100):  # a comment every 20 ms, but never any data
+                yield b": keepalive\n\n"
+                await asyncio.sleep(0.02)
+
+    provider = OpenAICompatibleProvider(
+        CFG.model_copy(update={"max_retries": 0, "first_event_timeout": 0.1}),
+        client=stream_client(lambda r: httpx.Response(200, stream=Chatty())),
+    )
+    with pytest.raises(LLMError) as err:
+        await run(provider)
+    assert err.value.retryable and "timed out" in str(err.value)
+
+
+async def test_slow_response_headers_hit_the_first_event_timeout():
+    import asyncio
+
+    async def slow(request):
+        await asyncio.sleep(1)
+        return sse_response(sse(delta("late", finish="stop")))
+
+    provider = OpenAICompatibleProvider(
+        CFG.model_copy(update={"max_retries": 0, "first_event_timeout": 0.05}),
+        client=httpx.AsyncClient(transport=httpx.MockTransport(slow)),
+    )
+    with pytest.raises(LLMError) as err:
+        await asyncio.wait_for(run(provider), 0.5)
+    assert err.value.retryable
+
+
+async def test_redirect_is_an_error_not_an_empty_answer():
+    provider = OpenAICompatibleProvider(
+        CFG,
+        client=stream_client(lambda r: httpx.Response(301, headers={"Location": "http://x/y"})),
+    )
+    with pytest.raises(LLMError) as err:
+        await run(provider)
+    assert err.value.status_code == 301 and not err.value.retryable
+
+
+async def test_refusal_text_is_streamed():
+    body = sse(
+        {"choices": [{"delta": {"refusal": "Mình không thể giúp."}, "finish_reason": "stop"}]}
+    )
+    provider = OpenAICompatibleProvider(CFG, client=stream_client(lambda r: sse_response(body)))
+    events = await run(provider)
+    assert events[0] == TextDelta(text="Mình không thể giúp.")
+
+
+async def test_error_after_tool_calls_event_is_not_retried():
+    calls = 0
+
+    class Seen(OpenAICompatibleProvider):
+        async def _stream_events(self, payload):
+            nonlocal calls
+            calls += 1
+            yield ToolCalls(calls=[ToolCall(id="c", name="t", arguments={})])
+            raise LLMError("reset", retryable=True)
+
+    provider = Seen(CFG, client=stream_client(lambda r: sse_response(b"")))
+    with pytest.raises(LLMError):
+        await run(provider)
+    assert calls == 1

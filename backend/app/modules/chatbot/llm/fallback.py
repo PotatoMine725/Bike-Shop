@@ -2,7 +2,7 @@ import logging
 from collections.abc import AsyncIterator, Sequence
 
 from .base import LLMError, LLMProvider
-from .types import ChatResponse, Message, StreamEvent, TextDelta, ToolSpec
+from .types import ChatResponse, Message, StreamEvent, TextDelta, ToolCalls, ToolSpec
 
 log = logging.getLogger(__name__)
 
@@ -47,19 +47,20 @@ class FallbackProvider(LLMProvider):
         temperature: float | None = None,
         max_tokens: int | None = None,
     ) -> AsyncIterator[StreamEvent]:
-        """Fall back only while nothing has reached the client yet: once a `TextDelta` was
-        yielded, switching model would splice two answers together, so the error propagates."""
-        sent_text = False
+        """Fall back only while nothing has reached the consumer yet: once text or tool calls
+        were yielded, switching model would splice two answers together (or run a tool twice),
+        so the error propagates."""
+        sent_output = False
         try:
             async for event in self.primary.chat_stream(
                 messages, tools, temperature=temperature, max_tokens=max_tokens
             ):
-                if isinstance(event, TextDelta):
-                    sent_text = True
+                if isinstance(event, TextDelta | ToolCalls):
+                    sent_output = True
                 yield event
             return
         except LLMError as exc:
-            if sent_text or not exc.retryable:
+            if sent_output or not exc.retryable:
                 raise
             log.warning("Primary LLM stream unavailable (%s); using fallback provider", exc)
             primary_exc = exc

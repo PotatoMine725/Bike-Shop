@@ -5,7 +5,7 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
-from .base import HTTPProvider, LLMError, batched
+from .base import RETRY_STATUSES, HTTPProvider, LLMError, batched
 from .types import (
     ChatResponse,
     Done,
@@ -155,11 +155,22 @@ class GeminiProvider(HTTPProvider):
         calls: list[ToolCall] = []
         usage = Usage()
         finish = "stop"
+        complete = False  # a chunk carried a finishReason; EOF before that is a cut stream
         async for raw in self._stream_lines(path, payload):
+            if raw == "[DONE]":
+                continue
             try:
                 data = json.loads(raw)
             except ValueError as exc:
                 raise LLMError(f"Unexpected stream chunk: {raw[:200]}") from exc
+            if data.get("error"):
+                err = data["error"] if isinstance(data["error"], dict) else {}
+                code = err.get("code") if isinstance(err.get("code"), int) else None
+                raise LLMError(
+                    f"Gemini stream error: {err.get('message', data['error'])}",
+                    code,
+                    retryable=code in RETRY_STATUSES,
+                )
             candidates = data.get("candidates") or []
             if not candidates:
                 reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")
@@ -172,15 +183,17 @@ class GeminiProvider(HTTPProvider):
                     yield TextDelta(text=part["text"])
                 if "functionCall" in part:
                     fc = part["functionCall"]
+                    args = fc.get("args") or {}
+                    if not isinstance(args, dict) or not fc.get("name"):
+                        raise LLMError("Gemini returned a malformed function call")
                     calls.append(
                         ToolCall(
-                            id=f"call_{uuid.uuid4().hex[:12]}",
-                            name=fc["name"],
-                            arguments=fc.get("args") or {},
+                            id=f"call_{uuid.uuid4().hex[:12]}", name=fc["name"], arguments=args
                         )
                     )
             if cand.get("finishReason"):
                 finish = _FINISH.get(cand["finishReason"], "other")
+                complete = True
             meta = data.get("usageMetadata")
             if meta:
                 usage = Usage(
@@ -188,6 +201,8 @@ class GeminiProvider(HTTPProvider):
                     completion_tokens=meta.get("candidatesTokenCount", 0),
                     total_tokens=meta.get("totalTokenCount", 0),
                 )
+        if not complete:
+            raise LLMError("Gemini stream ended before it was complete", retryable=True)
         if calls:
             yield ToolCalls(calls=calls)
             finish = "tool_calls"

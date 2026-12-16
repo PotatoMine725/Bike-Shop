@@ -31,7 +31,7 @@ PROVIDER_NAMES = ["fake", "gemini", *OPENAI_COMPATIBLE_PRESETS]
 def create_chat_provider(
     settings: Settings, client: httpx.AsyncClient | None = None
 ) -> LLMProvider:
-    stream_timeouts = (settings.llm_first_event_timeout_s, settings.llm_idle_timeout_s)
+    stream_timeouts = (settings.chat_llm_first_event_timeout_s, settings.chat_llm_idle_timeout_s)
     primary = _build(
         "LLM",
         settings.llm_provider,

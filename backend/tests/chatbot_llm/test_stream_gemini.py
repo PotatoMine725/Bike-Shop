@@ -18,6 +18,7 @@ CFG = ProviderConfig(
     first_event_timeout=0.2,
     idle_timeout=0.2,
 )
+NO_RETRY = CFG.model_copy(update={"max_retries": 0})
 USER = [Message(role="system", content="rules"), Message(role="user", content="hi")]
 
 
@@ -111,3 +112,35 @@ async def test_503_before_first_delta_retried():
     events = await run(GeminiProvider(CFG, client=stream_client(handler)))
     assert events[0] == TextDelta(text="ok")
     assert calls == 2
+
+
+async def test_stream_cut_before_finish_reason_is_a_retryable_error():
+    body = sse(chunk({"text": "Xin "}))  # never reports a finishReason
+    provider = GeminiProvider(
+        CFG.model_copy(update={"max_retries": 0}),
+        client=stream_client(lambda r: sse_response(body)),
+    )
+    seen = []
+    with pytest.raises(LLMError) as err:
+        async for event in provider.chat_stream(USER):
+            seen.append(event)
+    assert err.value.retryable and seen == [TextDelta(text="Xin ")]
+
+
+async def test_error_frame_raises_llm_error():
+    body = sse({"error": {"code": 503, "message": "overloaded"}})
+    provider = GeminiProvider(
+        CFG.model_copy(update={"max_retries": 0}),
+        client=stream_client(lambda r: sse_response(body)),
+    )
+    with pytest.raises(LLMError) as err:
+        await run(provider)
+    assert err.value.retryable and err.value.status_code == 503
+
+
+@pytest.mark.parametrize("args", ["text", [1, 2], 5])
+async def test_non_object_function_args_become_llm_error(args):
+    body = sse(chunk({"functionCall": {"name": "search_products", "args": args}}, finish="STOP"))
+    provider = GeminiProvider(CFG, client=stream_client(lambda r: sse_response(body)))
+    with pytest.raises(LLMError):
+        await run(provider)

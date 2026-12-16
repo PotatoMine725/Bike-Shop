@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""  # empty = preset of the provider
     llm_api_key: str = ""
     llm_max_retries: int = Field(default=2, ge=0)  # on 429 / 5xx / network errors
-    llm_first_event_timeout_s: float = Field(default=30, gt=0)  # wait for first stream event
-    llm_idle_timeout_s: float = Field(default=20, gt=0)  # max silence between stream events
+    chat_llm_first_event_timeout_s: float = Field(default=30, gt=0)  # wait for first stream event
+    chat_llm_idle_timeout_s: float = Field(default=20, gt=0)  # max silence between stream events
     # Optional backup used when the primary is unavailable after retries (chat only).
     llm_fallback_provider: str = ""
     llm_fallback_model: str = ""
