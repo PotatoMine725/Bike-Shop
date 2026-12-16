@@ -45,6 +45,7 @@ async def test_search_returns_expected_shape():
                 "category": "Xe đạp road",
                 "min_price": 38_500_000,
                 "in_stock": True,
+                "image_url": "/placeholder/products/1-1.jpg",
                 "url": "/products/aerion-r7-carbon",
             }
         ]

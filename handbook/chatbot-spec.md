@@ -189,8 +189,8 @@ class OrderService(Protocol):
 
 | Tool | Tham số | Quyền | Kết quả (JSON gửi LLM) |
 |---|---|---|---|
-| `search_products` | `query?` str, `category?` slug, `brand?` slug, `min_price?` int VND, `max_price?` int VND, `size?` str, `limit?` int 1–5 (mặc định 5) | Mọi người | `{"items":[{product_id, name, brand, category, min_price, in_stock, url}]}` |
-| `get_product_detail` | `product_id` int | Mọi người | `{product_id, name, brand, category, description (≤ 600 ký tự), specs, rating, variants:[{variant_id, attributes, price, compare_at_price, stock}], url}` |
+| `search_products` | `query?` str, `category?` slug, `brand?` slug, `min_price?` int VND, `max_price?` int VND, `size?` str, `limit?` int 1–5 (mặc định 5) | Mọi người | `{"items":[{product_id, name, brand, category, min_price, in_stock, image_url, url}]}` |
+| `get_product_detail` | `product_id` int | Mọi người | `{product_id, name, brand, category, description (≤ 600 ký tự), specs, rating, image_url, variants:[{variant_id, attributes, price, compare_at_price, stock}], url}` |
 | `recommend_frame_size` | `height_cm` int 80–210 (khoảng thật theo từng `bike_type` lấy từ `size_chart.json`, ngoài khoảng đó trả `out_of_range`), `bike_type` enum `road`/`mtb`/`touring`/`hybrid`/`kids` | Mọi người | `{size, height_range_cm, note}`; ngoài khoảng bảng: `error.code = "out_of_range"` |
 | `get_order_status` | `order_code` str | Chỉ user đã đăng nhập | `{code, status, status_label, created_at, total, items:[...], history:[{status, status_label, at}]}`; lỗi: `login_required`, `not_found` |
 
@@ -435,6 +435,7 @@ Nhật ký thay đổi sau freeze:
 
 | Ngày | Mục | Thay đổi | PR |
 |---|---|---|---|
+| 16/12/2026 | 8.2 | v1.3.1: kết quả `search_products` và `get_product_detail` thêm `image_url` (CHAT-077 cần ảnh trong ảnh chụp thẻ nhưng bảng 8.2 thiếu); không đổi hành vi nào khác | PR D |
 | 15/12/2026 | toàn bộ | Freeze v1.0 | #4 |
 | 15/12/2026 | 5, 6.4, 7, 8, 9, 10, 11, 12, 13, 14, 16 | v1.3: xử lý 23 góp ý review bot: hạn thời gian (CHAT-074), lưu trước phát (CHAT-079), claim nguyên tử (CHAT-082), giới hạn theo principal + Redis nguyên tử + fallback in-process (CHAT-084/094/097), idempotency (CHAT-095), che dữ liệu nhạy cảm (CHAT-126), không log session id (CHAT-127), thoát thẻ điều khiển (CHAT-057), liên hệ luôn có (CHAT-055), `is_active` + unaccent truy vấn (CHAT-052), đối soát reindex + khoá + `embed_model` (CHAT-045/046/056), kiểm số chiều lúc khởi động (CHAT-031/049), ảnh chụp thẻ (CHAT-077/083), sắp xếp lịch sử đơn (CHAT-068), `kids` < 120 cm (mục 8.2), sửa trùng tin trong prompt và ranh giới retry (CHAT-072/092) | #4 |
 | 15/12/2026 | 2, 6.1, 6.4, 10.6, 14, 16, 17 | v1.2: admin sửa được cả `guide`, trừ `bang-size` (sinh từ `size_chart.json`, khoá sửa, 409 `managed_document`) | #4 |

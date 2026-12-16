@@ -155,6 +155,7 @@ async def _search_products(args: SearchProductsArgs, ctx: ToolContext) -> dict[s
                 "category": p.category,
                 "min_price": p.min_price,
                 "in_stock": p.in_stock,
+                "image_url": p.image_url,
                 "url": _product_url(p.slug),
             }
             for p in found[: args.limit]
@@ -177,6 +178,7 @@ async def _get_product_detail(args: ProductDetailArgs, ctx: ToolContext) -> dict
         "description": description,
         "specs": detail.specs,
         "rating": detail.avg_rating,
+        "image_url": detail.image_url,
         "variants": [
             {
                 "variant_id": v.id,
