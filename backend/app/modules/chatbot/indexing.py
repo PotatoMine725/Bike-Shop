@@ -153,3 +153,65 @@ async def reindex_document(
         doc.indexed_at = datetime.now(UTC)
         doc.embed_model = embed_model
     return "indexed"
+
+
+async def find_stale_documents(
+    session_factory: SessionFactory,
+    source: ProductIndexSource,
+    *,
+    embed_model: str,
+    limit: int = 200,
+) -> list[tuple[str, str]]:
+    """CHAT-056: documents whose index is behind. Cheap queries only, no embedding."""
+    async with session_factory() as session:
+        rows = (
+            await session.execute(
+                select(
+                    KbDocument.source_type,
+                    KbDocument.source_id,
+                    KbDocument.is_active,
+                    KbDocument.content_hash,
+                    KbDocument.indexed_hash,
+                    KbDocument.embed_model,
+                    KbDocument.indexed_at,
+                ).order_by(KbDocument.id)
+            )
+        ).all()
+
+    stale: list[tuple[str, str]] = []
+    product_docs: dict[str, datetime | None] = {}
+    for stype, sid, active, chash, ihash, model, indexed_at in rows:
+        if stype == "product":
+            product_docs[sid] = indexed_at
+        elif active:
+            if ihash != chash or model != embed_model:
+                stale.append((stype, sid))
+        elif ihash is not None:  # switched off but chunks still searchable
+            stale.append((stype, sid))
+
+    active_ids = set(await source.list_active_ids())
+    updated = dict(await source.list_changed_since(None))
+    for pid in sorted(active_ids):
+        indexed_at = product_docs.get(str(pid), None)
+        if str(pid) not in product_docs or indexed_at is None:
+            stale.append(("product", str(pid)))
+        elif updated.get(pid, indexed_at) > indexed_at:
+            stale.append(("product", str(pid)))
+    stale += [("product", sid) for sid in product_docs if int(sid) not in active_ids]
+    return stale[:limit]
+
+
+async def reconcile_kb(
+    session_factory: SessionFactory,
+    source: ProductIndexSource,
+    *,
+    embed_model: str,
+    enqueue: Callable[[str, str], None] = enqueue_reindex,
+    limit: int = 200,
+) -> int:
+    found = await find_stale_documents(
+        session_factory, source, embed_model=embed_model, limit=limit
+    )
+    for source_type, source_id in found:
+        enqueue(source_type, source_id)
+    return len(found)

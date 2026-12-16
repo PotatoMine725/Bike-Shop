@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
-from app.modules.chatbot.indexing import TASK_NAME, reindex_document
+from app.modules.chatbot.indexing import TASK_NAME, reconcile_kb, reindex_document
 from app.modules.chatbot.llm.factory import create_embedding_provider
 from app.modules.chatbot.services import get_product_index_source
 from app.workers.celery_app import celery_app
@@ -44,3 +44,21 @@ def reindex_document_task(self, source_type: str, source_id: str) -> str:
     except Exception as exc:
         log.warning("reindex %s:%s failed: %s", source_type, source_id, exc)
         raise self.retry(exc=exc, countdown=10 * 2**self.request.retries) from exc
+
+
+async def _reconcile() -> int:
+    settings = get_settings()
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    try:
+        return await reconcile_kb(
+            async_sessionmaker(engine, expire_on_commit=False),
+            get_product_index_source(),
+            embed_model=embed_model_name(),
+        )
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="chatbot.reconcile_kb")
+def reconcile_kb_task() -> int:
+    return asyncio.run(_reconcile())
