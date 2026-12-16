@@ -14,6 +14,8 @@ const placeholders = [
   ['forgot-password', messages.forgotPassword],
   ['reset-password', messages.resetPassword],
   ['auth/callback', messages.authCallback],
+  ['account', messages.account],
+  ['account/orders', messages.orders],
 ] as const
 
 function HomePage() {

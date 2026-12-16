@@ -29,6 +29,7 @@ afterEach(() => {
 })
 
 test.each([
+  ['/', 'Bike Shop'],
   ['/products', 'Danh sách sản phẩm'],
   ['/products?q=xe', 'Danh sách sản phẩm'],
   ['/products/xe-dap-mau', 'Chi tiết sản phẩm'],
@@ -41,12 +42,17 @@ test.each([
   ['/reset-password?token=test-value', 'Đặt lại mật khẩu'],
   ['/auth/callback', 'Đang xử lý đăng nhập'],
   ['/auth/callback?code=test-value', 'Đang xử lý đăng nhập'],
+  ['/account', 'Tài khoản cá nhân'],
+  ['/account/orders', 'Đơn hàng của tôi'],
 ])('shows the correct page at %s', (path, title) => {
   const fetchRequest = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Unexpected fetch'))
   const xhrSend = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {})
 
   renderPage(path)
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Mở trợ lý chat' })).not.toBeInTheDocument()
   expect(screen.getByRole('main')).not.toHaveTextContent('test-value')
   expect(fetchRequest).not.toHaveBeenCalled()
   expect(xhrSend).not.toHaveBeenCalled()

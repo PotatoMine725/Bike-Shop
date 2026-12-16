@@ -13,4 +13,6 @@ export const messages = {
   forgotPassword: 'Quên mật khẩu',
   resetPassword: 'Đặt lại mật khẩu',
   authCallback: 'Đang xử lý đăng nhập',
+  account: 'Tài khoản cá nhân',
+  orders: 'Đơn hàng của tôi',
 }
