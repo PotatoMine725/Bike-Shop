@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { ChatApiError, createSession, getSession, sendMessage } from './api'
+import { clearStoredChatSession, storedSessionId, storeSessionId } from './session'
+import { TOOL_LABELS, type ChatMessage } from './types'
+
+export type UiMessage = ChatMessage & { pending?: boolean }
+export type ChatStatus = 'idle' | 'streaming' | 'error'
+export interface ChatError {
+  code: string
+  message: string
+  retryAfter?: number
+}
+
+const DEFAULT_ERROR = 'Trợ lý đang bận, bạn thử lại sau ít phút nhé.'
+const ERROR_COPY: Record<string, string> = {
+  rate_limited: 'Bạn nhắn hơi nhanh, đợi một chút rồi gửi lại nhé.',
+  session_busy: 'Mình đang trả lời, bạn đợi chút nhé',
+  validation_error: 'Tin nhắn không hợp lệ (tối đa 500 ký tự).',
+  network_error: 'Không kết nối được tới trợ lý. Bạn kiểm tra mạng rồi thử lại nhé.',
+  session_not_found: 'Phiên chat đã hết hạn, bạn bấm thử lại để mở phiên mới nhé.',
+}
+const copyFor = (code: string) => ERROR_COPY[code] ?? DEFAULT_ERROR
+
+interface Turn {
+  text: string
+  key: string
+}
+
+export function useChat() {
+  const [messages, setMessages] = useState<UiMessage[]>([])
+  const [status, setStatus] = useState<ChatStatus>('idle')
+  const [toolLabel, setToolLabel] = useState<string | null>(null)
+  const [error, setError] = useState<ChatError | null>(null)
+  const [open, setOpen] = useState(false)
+  const [lockSeconds, setLockSeconds] = useState(0)
+
+  const sessionRef = useRef<Promise<string> | null>(null)
+  const lastTurn = useRef<Turn | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const busy = useRef(false)
+
+  /** Resolve the session id: restore the stored one (CHAT-107) or create a new one. */
+  const ensureSession = useCallback((): Promise<string> => {
+    if (!sessionRef.current) {
+      sessionRef.current = (async () => {
+        const stored = storedSessionId()
+        if (stored) {
+          const existing = await getSession(stored)
+          if (existing) {
+            setMessages((prev) => (prev.length ? prev : existing.messages))
+            return stored
+          }
+        }
+        const { id } = await createSession()
+        storeSessionId(id)
+        return id
+      })().catch((e) => {
+        sessionRef.current = null
+        throw e
+      })
+    }
+    return sessionRef.current
+  }, [])
+
+  useEffect(() => {
+    if (open) ensureSession().catch(() => undefined) // a failure resurfaces on send
+  }, [open, ensureSession])
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return
+    const timer = setInterval(() => setLockSeconds((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(timer)
+  }, [lockSeconds > 0]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  const run = useCallback(
+    async (turn: Turn, addUserBubble: boolean) => {
+      const ac = new AbortController()
+      abortRef.current = ac
+      busy.current = true
+      setStatus('streaming')
+      setError(null)
+      setToolLabel(null)
+      const now = () => new Date().toISOString()
+      const assistantId = `a-${turn.key}`
+      if (addUserBubble) {
+        setMessages((m) => [
+          ...m,
+          { id: `u-${turn.key}`, role: 'user', content: turn.text, cards: [], created_at: now() },
+        ])
+      }
+      const dropPartial = () => setMessages((m) => m.filter((x) => x.id !== assistantId))
+      const fail = (err: ChatError) => {
+        dropPartial() // CHAT-108: never leave a half answer on screen
+        setToolLabel(null)
+        setStatus('error')
+        setError(err)
+      }
+      let started = false
+      let finished = false
+      try {
+        const sid = await ensureSession()
+        for await (const ev of sendMessage(sid, turn.text, {
+          idempotencyKey: turn.key,
+          signal: ac.signal,
+        })) {
+          if (ev.event === 'tool') {
+            if (!started) setToolLabel(TOOL_LABELS[ev.data.name] ?? 'Đang xử lý…')
+          } else if (ev.event === 'token') {
+            setToolLabel(null)
+            const text = ev.data.text
+            if (!started) {
+              started = true
+              setMessages((m) => [
+                ...m,
+                {
+                  id: assistantId,
+                  role: 'assistant',
+                  content: text,
+                  cards: [],
+                  created_at: now(),
+                  pending: true,
+                },
+              ])
+            } else {
+              setMessages((m) =>
+                m.map((x) => (x.id === assistantId ? { ...x, content: x.content + text } : x)),
+              )
+            }
+          } else if (ev.event === 'cards') {
+            setMessages((m) =>
+              m.map((x) => (x.id === assistantId ? { ...x, cards: ev.data.items } : x)),
+            )
+          } else if (ev.event === 'done') {
+            finished = true
+            setMessages((m) =>
+              m.map((x) =>
+                x.id === assistantId ? { ...x, id: ev.data.message_id, pending: false } : x,
+              ),
+            )
+            setToolLabel(null)
+            setStatus('idle')
+          } else if (ev.event === 'error') {
+            finished = true
+            fail({ code: ev.data.code, message: copyFor(ev.data.code) })
+            break
+          }
+        }
+        if (!finished) fail({ code: 'stream_interrupted', message: copyFor('stream_interrupted') })
+      } catch (e) {
+        if (ac.signal.aborted) return
+        if (e instanceof ChatApiError) {
+          if (e.code === 'session_not_found') {
+            sessionRef.current = null
+            clearStoredChatSession()
+          }
+          if (e.status === 429) setLockSeconds(e.retryAfter ?? 5)
+          fail({ code: e.code, message: copyFor(e.code), retryAfter: e.retryAfter })
+        } else {
+          fail({ code: 'network_error', message: copyFor('network_error') })
+        }
+      } finally {
+        busy.current = false
+      }
+    },
+    [ensureSession],
+  )
+
+  const send = useCallback(
+    async (raw: string) => {
+      const text = raw.trim()
+      if (!text || busy.current || lockSeconds > 0) return
+      const turn = { text, key: crypto.randomUUID() }
+      lastTurn.current = turn
+      await run(turn, true)
+    },
+    [run, lockSeconds],
+  )
+
+  /** Re-send the last user message with the SAME Idempotency-Key (CHAT-095/108). */
+  const retry = useCallback(async () => {
+    const turn = lastTurn.current
+    if (!turn || busy.current || lockSeconds > 0) return
+    await run(turn, false)
+  }, [run, lockSeconds])
+
+  const reset = useCallback(() => {
+    abortRef.current?.abort()
+    busy.current = false
+    sessionRef.current = null
+    lastTurn.current = null
+    clearStoredChatSession()
+    setMessages([])
+    setStatus('idle')
+    setToolLabel(null)
+    setError(null)
+    setLockSeconds(0)
+  }, [])
+
+  return { messages, status, toolLabel, error, send, retry, open, setOpen, reset, lockSeconds }
+}
