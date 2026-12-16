@@ -2,11 +2,21 @@
 
 import json
 import uuid
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from .base import HTTPProvider, LLMError, batched
-from .types import ChatResponse, Message, ToolCall, ToolSpec, Usage
+from .types import (
+    ChatResponse,
+    Done,
+    Message,
+    StreamEvent,
+    TextDelta,
+    ToolCall,
+    ToolCalls,
+    ToolSpec,
+    Usage,
+)
 
 # JSON Schema keys that Gemini's OpenAPI-subset schema rejects.
 _UNSUPPORTED_SCHEMA_KEYS = {"$schema", "additionalProperties", "default", "$defs", "title"}
@@ -52,14 +62,13 @@ class GeminiProvider(HTTPProvider):
     def _headers(self) -> dict[str, str]:
         return {"x-goog-api-key": self.config.api_key}
 
-    async def chat(
+    def _chat_payload(
         self,
         messages: Sequence[Message],
-        tools: Sequence[ToolSpec] | None = None,
-        *,
-        temperature: float | None = None,
-        max_tokens: int | None = None,
-    ) -> ChatResponse:
+        tools: Sequence[ToolSpec] | None,
+        temperature: float | None,
+        max_tokens: int | None,
+    ) -> dict:
         system = [m.content for m in messages if m.role == "system"]
         payload: dict = {
             "contents": [_message_to_content(m) for m in messages if m.role != "system"]
@@ -86,6 +95,17 @@ class GeminiProvider(HTTPProvider):
             gen["maxOutputTokens"] = max_tokens
         if gen:
             payload["generationConfig"] = gen
+        return payload
+
+    async def chat(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> ChatResponse:
+        payload = self._chat_payload(messages, tools, temperature, max_tokens)
 
         data = await self._post(f"/models/{self.config.model}:generateContent", payload)
         candidates = data.get("candidates") or []
@@ -117,6 +137,61 @@ class GeminiProvider(HTTPProvider):
             ),
             finish_reason=finish,
         )
+
+    async def chat_stream(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        payload = self._chat_payload(messages, tools, temperature, max_tokens)
+        path = f"/models/{self.config.model}:streamGenerateContent?alt=sse"
+        async for event in self._retrying_stream(lambda: self._stream_events(path, payload)):
+            yield event
+
+    async def _stream_events(self, path: str, payload: dict) -> AsyncIterator[StreamEvent]:
+        calls: list[ToolCall] = []
+        usage = Usage()
+        finish = "stop"
+        async for raw in self._stream_lines(path, payload):
+            try:
+                data = json.loads(raw)
+            except ValueError as exc:
+                raise LLMError(f"Unexpected stream chunk: {raw[:200]}") from exc
+            candidates = data.get("candidates") or []
+            if not candidates:
+                reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")
+                raise LLMError(f"Gemini returned no answer: {reason}")
+            cand = candidates[0]
+            if cand.get("finishReason") in _BLOCKED:
+                raise LLMError(f"Gemini blocked the answer: {cand['finishReason']}")
+            for part in (cand.get("content") or {}).get("parts") or []:
+                if part.get("text"):
+                    yield TextDelta(text=part["text"])
+                if "functionCall" in part:
+                    fc = part["functionCall"]
+                    calls.append(
+                        ToolCall(
+                            id=f"call_{uuid.uuid4().hex[:12]}",
+                            name=fc["name"],
+                            arguments=fc.get("args") or {},
+                        )
+                    )
+            if cand.get("finishReason"):
+                finish = _FINISH.get(cand["finishReason"], "other")
+            meta = data.get("usageMetadata")
+            if meta:
+                usage = Usage(
+                    prompt_tokens=meta.get("promptTokenCount", 0),
+                    completion_tokens=meta.get("candidatesTokenCount", 0),
+                    total_tokens=meta.get("totalTokenCount", 0),
+                )
+        if calls:
+            yield ToolCalls(calls=calls)
+            finish = "tool_calls"
+        yield Done(usage=usage, finish_reason=finish)
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
