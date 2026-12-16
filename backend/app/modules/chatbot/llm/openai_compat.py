@@ -1,24 +1,33 @@
 """Adapter for any OpenAI-compatible API: OpenAI, Groq, Cerebras, OpenRouter..."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 
 from .base import HTTPProvider, LLMError, batched
-from .types import ChatResponse, Message, ToolCall, ToolSpec, Usage
+from .types import (
+    ChatResponse,
+    Done,
+    Message,
+    StreamEvent,
+    TextDelta,
+    ToolCall,
+    ToolCalls,
+    ToolSpec,
+    Usage,
+)
 
 
 class OpenAICompatibleProvider(HTTPProvider):
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.config.api_key}"} if self.config.api_key else {}
 
-    async def chat(
+    def _chat_payload(
         self,
         messages: Sequence[Message],
-        tools: Sequence[ToolSpec] | None = None,
-        *,
-        temperature: float | None = None,
-        max_tokens: int | None = None,
-    ) -> ChatResponse:
+        tools: Sequence[ToolSpec] | None,
+        temperature: float | None,
+        max_tokens: int | None,
+    ) -> dict:
         payload: dict = {
             "model": self.config.model,
             "messages": [_message_to_wire(m) for m in messages],
@@ -39,6 +48,17 @@ class OpenAICompatibleProvider(HTTPProvider):
             payload["temperature"] = temperature
         if max_tokens is not None:
             payload["max_tokens"] = max_tokens
+        return payload
+
+    async def chat(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> ChatResponse:
+        payload = self._chat_payload(messages, tools, temperature, max_tokens)
 
         data = await self._post("/chat/completions", payload)
         try:
@@ -64,6 +84,65 @@ class OpenAICompatibleProvider(HTTPProvider):
             ),
             finish_reason=choice.get("finish_reason") or "stop",
         )
+
+    async def chat_stream(
+        self,
+        messages: Sequence[Message],
+        tools: Sequence[ToolSpec] | None = None,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> AsyncIterator[StreamEvent]:
+        payload = self._chat_payload(messages, tools, temperature, max_tokens)
+        payload["stream"] = True
+        payload["stream_options"] = {"include_usage": True}
+        async for event in self._retrying_stream(lambda: self._stream_events(payload)):
+            yield event
+
+    async def _stream_events(self, payload: dict) -> AsyncIterator[StreamEvent]:
+        pending: dict[int, dict[str, str]] = {}
+        usage = Usage()
+        finish = "stop"
+        async for raw in self._stream_lines("/chat/completions", payload):
+            try:
+                chunk = json.loads(raw)
+            except ValueError as exc:
+                raise LLMError(f"Unexpected stream chunk: {raw[:200]}") from exc
+            if chunk.get("usage"):
+                u = chunk["usage"]
+                usage = Usage(
+                    prompt_tokens=u.get("prompt_tokens", 0),
+                    completion_tokens=u.get("completion_tokens", 0),
+                    total_tokens=u.get("total_tokens", 0),
+                )
+            for choice in chunk.get("choices") or []:
+                delta = choice.get("delta") or {}
+                if delta.get("content"):
+                    yield TextDelta(text=delta["content"])
+                for part in delta.get("tool_calls") or []:
+                    slot = pending.setdefault(
+                        part.get("index", 0), {"id": "", "name": "", "args": ""}
+                    )
+                    fn = part.get("function") or {}
+                    slot["id"] = part.get("id") or slot["id"]
+                    slot["name"] = fn.get("name") or slot["name"]
+                    slot["args"] += fn.get("arguments") or ""
+                if choice.get("finish_reason"):
+                    finish = choice["finish_reason"]
+        try:
+            calls = [
+                ToolCall(
+                    id=slot["id"] or f"call_{index}",
+                    name=slot["name"],
+                    arguments=json.loads(slot["args"] or "{}"),
+                )
+                for index, slot in sorted(pending.items())
+            ]
+        except ValueError as exc:
+            raise LLMError("Model returned invalid tool-call arguments") from exc
+        if calls:
+            yield ToolCalls(calls=calls)
+        yield Done(usage=usage, finish_reason=finish)
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         vectors: list[list[float]] = []

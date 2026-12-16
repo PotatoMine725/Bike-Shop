@@ -119,6 +119,45 @@ class HTTPProvider(LLMProvider):
         except ValueError as exc:
             raise LLMError(f"LLM returned a non-JSON response: {res.text[:200]}") from exc
 
+    async def _stream_lines(self, path: str, payload: dict) -> AsyncIterator[str]:
+        """POST and yield the payload of each SSE `data:` line (without `[DONE]`).
+
+        429/5xx/network failures and silence longer than `first_event_timeout` (before the
+        first line) or `idle_timeout` (between lines) raise a retryable `LLMError`."""
+        url = f"{self.config.base_url.rstrip('/')}{path}"
+        try:
+            async with self._client.stream(
+                "POST", url, json=payload, headers=self._headers()
+            ) as res:
+                if res.status_code >= 400:
+                    await res.aread()
+                    err = LLMError(
+                        f"LLM error {res.status_code}: {_error_text(res)}",
+                        res.status_code,
+                        retryable=res.status_code in RETRY_STATUSES,
+                    )
+                    err.retry_after = _retry_after(res)
+                    raise err
+                lines = res.aiter_lines().__aiter__()
+                wait = self.config.first_event_timeout
+                while True:
+                    try:
+                        line = await asyncio.wait_for(lines.__anext__(), wait)
+                    except StopAsyncIteration:
+                        return
+                    except TimeoutError as exc:
+                        raise LLMError("LLM stream timed out", retryable=True) from exc
+                    wait = self.config.idle_timeout
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        return
+                    if data:
+                        yield data
+        except httpx.HTTPError as exc:
+            raise LLMError(f"LLM request failed: {exc}", retryable=True) from exc
+
     async def _retrying_stream(
         self, make: Callable[[], AsyncIterator[StreamEvent]]
     ) -> AsyncIterator[StreamEvent]:
