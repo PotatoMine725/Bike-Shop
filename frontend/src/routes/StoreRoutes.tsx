@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { StoreLayout } from '@/layouts/StoreLayout'
@@ -27,6 +27,20 @@ function HomePage() {
   )
 }
 
+function NotFoundPage() {
+  return (
+    <>
+      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{messages.notFound}</h1>
+      <Link
+        className="mt-4 inline-block font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
+        to="/"
+      >
+        {messages.backHome}
+      </Link>
+    </>
+  )
+}
+
 export function StoreRoutes() {
   return (
     <Routes>
@@ -35,6 +49,7 @@ export function StoreRoutes() {
         {placeholders.map(([path, title]) => (
           <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
         ))}
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   )

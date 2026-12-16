@@ -95,3 +95,16 @@ test('keeps navigation, page content and history in sync', async () => {
   await user.click(screen.getByRole('link', { name: 'Trang chủ' }))
   expectPage('/', 'Bike Shop')
 })
+
+test.each(['/khong-ton-tai', '/products/xe-dap-mau/khac'])(
+  'offers a way home from the 404 page at %s',
+  async (path) => {
+    const user = userEvent.setup()
+    renderPage(path)
+    expect(screen.getByRole('heading', { name: '404 — Không tìm thấy trang' })).toBeInTheDocument()
+    const homeLink = screen.getByRole('link', { name: 'Về trang chủ' })
+    expect(homeLink).toHaveAttribute('href', '/')
+    await user.click(homeLink)
+    expect(screen.getByRole('heading', { name: 'Bike Shop' })).toBeInTheDocument()
+  },
+)

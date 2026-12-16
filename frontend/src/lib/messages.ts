@@ -15,4 +15,6 @@ export const messages = {
   authCallback: 'Đang xử lý đăng nhập',
   account: 'Tài khoản cá nhân',
   orders: 'Đơn hàng của tôi',
+  notFound: '404 — Không tìm thấy trang',
+  backHome: 'Về trang chủ',
 }
