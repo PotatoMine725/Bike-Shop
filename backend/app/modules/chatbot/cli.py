@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import json
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,8 @@ from .size_chart import (
     load_size_chart,
     render_size_guide,
 )
+
+EVAL_CASES = Path(__file__).resolve().parents[3] / "tests" / "chatbot_eval" / "cases.yaml"
 
 
 async def reindex_all(
@@ -132,6 +135,29 @@ async def _main(args: argparse.Namespace) -> None:
                     factory, embedder, get_product_index_source(), embed_model=embed_model_name()
                 )
             )
+        elif args.command == "eval":
+            from .evaluation import load_cases, run_eval
+            from .fake_services import default_catalog, default_orders
+            from .llm.factory import create_chat_provider
+
+            llm = create_chat_provider(settings)
+            try:
+                summary = await run_eval(
+                    load_cases(EVAL_CASES),
+                    session_factory=factory,
+                    llm=llm,
+                    embedder=embedder,
+                    catalog=default_catalog(),
+                    orders=default_orders(),
+                    settings=settings,
+                    out_path=Path(args.out),
+                )
+            finally:
+                await llm.aclose()
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            print(f"Report written to {args.out}")
+            if not summary["passed"]:
+                raise SystemExit(1)
         elif args.command == "seed-kb":
             print(await seed_kb(factory, KB_DIR, force=args.force))
     finally:
@@ -143,6 +169,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.modules.chatbot.cli")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("reindex-all", help="re-embed every KB document and active product")
+    ev = sub.add_parser("eval", help="run the 30-case evaluation against the configured LLM")
+    ev.add_argument("--out", default="eval-report.json", help="where to write the JSON report")
     seed = sub.add_parser("seed-kb", help="add FAQ/policy/guide documents from kb/*")
     seed.add_argument("--force", action="store_true", help="overwrite documents already in DB")
     asyncio.run(_main(parser.parse_args()))

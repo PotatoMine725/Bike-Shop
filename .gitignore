@@ -28,3 +28,4 @@ coverage/
 
 # DB backups
 backups/
+eval-report*.json

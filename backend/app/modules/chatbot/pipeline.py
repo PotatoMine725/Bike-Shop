@@ -69,7 +69,12 @@ class ChatPipeline:
         catalog: CatalogService,
         orders: OrderService,
         settings: Settings,
+        on_tool_result: Callable[[str, dict[str, Any]], None] | None = None,
+        on_chunks: Callable[[list[Chunk]], None] | None = None,
     ) -> None:
+        # The two callbacks exist for the eval harness, which must see what the model saw.
+        self.on_tool_result = on_tool_result
+        self.on_chunks = on_chunks
         self.session_factory = session_factory
         self.llm = llm
         self.embedder = embedder
@@ -221,6 +226,8 @@ class ChatPipeline:
                     )
                     for c, result in zip(calls, results, strict=True):
                         collect_snapshots(c.name, result, snapshots)
+                        if self.on_tool_result:
+                            self.on_tool_result(c.name, result)
                         error = result.get("error")
                         stats["tools"].append(
                             {
