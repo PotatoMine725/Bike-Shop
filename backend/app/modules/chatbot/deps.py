@@ -2,11 +2,14 @@
 TV1's auth module exists, then Task 24 swaps it for theirs."""
 
 from dataclasses import dataclass
+from typing import Annotated
 
 import jwt
-from fastapi import Request
+from fastapi import Depends, Request
 
 from app.core.config import get_settings
+
+from .errors import ApiError
 
 
 @dataclass
@@ -39,3 +42,12 @@ async def get_principal(request: Request) -> Principal:
         return Principal(user_id=int(claims["sub"]), ip=ip, role=claims.get("role"))
     except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         return Principal(user_id=None, ip=ip)
+
+
+async def require_admin(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
+    """401 without a valid token, 403 for a non-admin. Seam: replaced by TV1's guard later."""
+    if principal.user_id is None:
+        raise ApiError(401, "unauthorized", "Cần đăng nhập.")
+    if principal.role != "admin":
+        raise ApiError(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.")
+    return principal
