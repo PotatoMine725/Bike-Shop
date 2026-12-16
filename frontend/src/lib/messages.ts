@@ -3,4 +3,7 @@ export const messages = {
   appName: 'Bike Shop',
   tagline: 'Xe đạp, linh kiện và phụ kiện',
   home: 'Trang chủ',
+  products: 'Sản phẩm',
+  productList: 'Danh sách sản phẩm',
+  productDetail: 'Chi tiết sản phẩm',
 }

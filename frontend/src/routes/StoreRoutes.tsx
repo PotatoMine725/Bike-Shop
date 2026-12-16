@@ -1,7 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
 
+import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
+
+const placeholders = [
+  ['products', messages.productList],
+  ['products/:slug', messages.productDetail],
+] as const
 
 function HomePage() {
   return (
@@ -17,6 +23,9 @@ export function StoreRoutes() {
     <Routes>
       <Route element={<StoreLayout />}>
         <Route index element={<HomePage />} />
+        {placeholders.map(([path, title]) => (
+          <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
+        ))}
       </Route>
     </Routes>
   )
