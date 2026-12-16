@@ -2,4 +2,5 @@
 export const messages = {
   appName: 'Bike Shop',
   tagline: 'Xe đạp, linh kiện và phụ kiện',
+  home: 'Trang chủ',
 }
