@@ -39,6 +39,20 @@ class Settings(BaseSettings):
     embed_dimensions: int = Field(default=1024, gt=0)  # = kb_chunks.embedding column size
     embed_send_dimensions: bool = True  # false for models that reject `dimensions` (ada-002)
 
+    # Chatbot limits and retrieval. See handbook/chatbot-spec.md (section 12).
+    chat_max_input_chars: int = Field(default=500, gt=0)
+    chat_history_messages: int = Field(default=8, gt=0)  # past messages sent to the model
+    chat_max_output_tokens: int = Field(default=600, gt=0)
+    chat_max_tool_rounds: int = Field(default=3, gt=0)
+    chat_rate_per_min: int = Field(default=20, gt=0)  # per session
+    chat_rate_per_hour: int = Field(default=60, gt=0)  # per principal (user id, or IP for guests)
+    chat_sessions_per_hour: int = Field(default=10, gt=0)  # new sessions per principal
+    chat_embed_timeout_s: float = Field(default=10, gt=0)  # query embedding
+    chat_turn_timeout_s: float = Field(default=90, gt=0)  # whole turn
+    rag_top_k: int = Field(default=8, gt=0)  # per retrieval branch
+    rag_context_chunks: int = Field(default=5, gt=0)  # chunks put into the prompt
+    rag_min_sim: float = Field(default=0.30, ge=0, le=1)  # cosine similarity floor
+
 
 @lru_cache
 def get_settings() -> Settings:

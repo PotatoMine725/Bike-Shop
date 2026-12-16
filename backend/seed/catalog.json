@@ -1,0 +1,2472 @@
+[
+  {
+    "id": 1,
+    "slug": "aerion-r7-carbon",
+    "name": "Aerion R7 Carbon",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Aerion",
+      "slug": "aerion"
+    },
+    "description": "Xe road khung carbon nhẹ, hình học thiên về tốc độ, phù hợp tập luyện và thi đấu phong trào.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Carbon",
+      "Phuộc": "Carbon",
+      "Bộ truyền động": "Shimano 105 2x11",
+      "Phanh": "Phanh đĩa dầu",
+      "Trọng lượng": "8.4 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 1,
+        "sku": "ROAD-001-XS-DEN",
+        "attributes": {
+          "size": "XS",
+          "color": "Đen"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 2,
+        "sku": "ROAD-001-XS-DO",
+        "attributes": {
+          "size": "XS",
+          "color": "Đỏ"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 3,
+        "sku": "ROAD-001-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 4,
+        "sku": "ROAD-001-S-DO",
+        "attributes": {
+          "size": "S",
+          "color": "Đỏ"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 5,
+        "sku": "ROAD-001-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 6,
+        "sku": "ROAD-001-M-DO",
+        "attributes": {
+          "size": "M",
+          "color": "Đỏ"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 7,
+        "sku": "ROAD-001-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 8,
+        "sku": "ROAD-001-L-DO",
+        "attributes": {
+          "size": "L",
+          "color": "Đỏ"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 9,
+        "sku": "ROAD-001-XL-DEN",
+        "attributes": {
+          "size": "XL",
+          "color": "Đen"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 10,
+        "sku": "ROAD-001-XL-DO",
+        "attributes": {
+          "size": "XL",
+          "color": "Đỏ"
+        },
+        "price": 38500000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/1-1.jpg",
+      "/placeholder/products/1-2.jpg"
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "aerion-r5-alloy",
+    "name": "Aerion R5 Alloy",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Aerion",
+      "slug": "aerion"
+    },
+    "description": "Road khung nhôm giá dễ tiếp cận, bền bỉ cho người mới tập đạp đường dài.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Nhôm 6061",
+      "Phuộc": "Carbon",
+      "Bộ truyền động": "Shimano Tiagra 2x10",
+      "Phanh": "Phanh đĩa cơ",
+      "Trọng lượng": "9.6 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 11,
+        "sku": "ROAD-002-S-XAM",
+        "attributes": {
+          "size": "S",
+          "color": "Xám"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 12,
+        "sku": "ROAD-002-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 13,
+        "sku": "ROAD-002-M-XAM",
+        "attributes": {
+          "size": "M",
+          "color": "Xám"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 14,
+        "sku": "ROAD-002-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 15,
+        "sku": "ROAD-002-L-XAM",
+        "attributes": {
+          "size": "L",
+          "color": "Xám"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 16,
+        "sku": "ROAD-002-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 17,
+        "sku": "ROAD-002-XL-XAM",
+        "attributes": {
+          "size": "XL",
+          "color": "Xám"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 18,
+        "sku": "ROAD-002-XL-XANH",
+        "attributes": {
+          "size": "XL",
+          "color": "Xanh"
+        },
+        "price": 21900000,
+        "compare_at_price": null,
+        "stock": 3
+      }
+    ],
+    "images": [
+      "/placeholder/products/2-1.jpg",
+      "/placeholder/products/2-2.jpg"
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "terrano-sprint-3",
+    "name": "Terrano Sprint 3",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "Road nhập môn, bộ truyền động 16 tốc độ, thích hợp đi làm quãng dài và tập thể dục.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Claris 2x8",
+      "Phanh": "Phanh vành",
+      "Trọng lượng": "10.2 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 19,
+        "sku": "ROAD-003-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 15900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 20,
+        "sku": "ROAD-003-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 15900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 21,
+        "sku": "ROAD-003-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 15900000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/3-1.jpg",
+      "/placeholder/products/3-2.jpg"
+    ]
+  },
+  {
+    "id": 4,
+    "slug": "nordway-gravel-gx",
+    "name": "Nordway Gravel GX",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "Gravel đi được cả đường nhựa và đường đất, lốp lớn êm, nhiều điểm gắn baga.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Nhôm hydroformed",
+      "Phuộc": "Carbon",
+      "Bộ truyền động": "Shimano GRX 1x11",
+      "Phanh": "Phanh đĩa dầu",
+      "Trọng lượng": "9.9 kg",
+      "Lốp": "700x40c"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 22,
+        "sku": "ROAD-004-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh rêu"
+        },
+        "price": 27900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 23,
+        "sku": "ROAD-004-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh rêu"
+        },
+        "price": 27900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 24,
+        "sku": "ROAD-004-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh rêu"
+        },
+        "price": 27900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 25,
+        "sku": "ROAD-004-XL-XANH",
+        "attributes": {
+          "size": "XL",
+          "color": "Xanh rêu"
+        },
+        "price": 27900000,
+        "compare_at_price": null,
+        "stock": 3
+      }
+    ],
+    "images": [
+      "/placeholder/products/4-1.jpg",
+      "/placeholder/products/4-2.jpg"
+    ]
+  },
+  {
+    "id": 5,
+    "slug": "cyclova-speed-200",
+    "name": "Cyclova Speed 200",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Cyclova",
+      "slug": "cyclova"
+    },
+    "description": "Road khung thép chrome-moly êm, phong cách cổ điển, dễ sửa chữa.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Thép chrome-moly",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Sora 2x9",
+      "Phanh": "Phanh vành",
+      "Trọng lượng": "11.5 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 26,
+        "sku": "ROAD-005-S-KEM",
+        "attributes": {
+          "size": "S",
+          "color": "Kem"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 10
+      },
+      {
+        "id": 27,
+        "sku": "ROAD-005-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 6
+      },
+      {
+        "id": 28,
+        "sku": "ROAD-005-M-KEM",
+        "attributes": {
+          "size": "M",
+          "color": "Kem"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 4
+      },
+      {
+        "id": 29,
+        "sku": "ROAD-005-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 9
+      },
+      {
+        "id": 30,
+        "sku": "ROAD-005-L-KEM",
+        "attributes": {
+          "size": "L",
+          "color": "Kem"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 7
+      },
+      {
+        "id": 31,
+        "sku": "ROAD-005-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 9900000,
+        "compare_at_price": 11080000,
+        "stock": 3
+      }
+    ],
+    "images": [
+      "/placeholder/products/5-1.jpg",
+      "/placeholder/products/5-2.jpg"
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "aerion-r3-fixie",
+    "name": "Aerion R3 Fixie",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp road",
+      "slug": "road"
+    },
+    "brand": {
+      "name": "Aerion",
+      "slug": "aerion"
+    },
+    "description": "Xe fixed-gear một tốc độ nhẹ nhàng cho đi phố, ít bảo dưỡng.",
+    "specs": {
+      "Loại xe": "road",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ, líp trơn",
+      "Phanh": "Phanh trước",
+      "Trọng lượng": "9.8 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 32,
+        "sku": "ROAD-006-S-TRAN",
+        "attributes": {
+          "size": "S",
+          "color": "Trắng"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 33,
+        "sku": "ROAD-006-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 34,
+        "sku": "ROAD-006-M-TRAN",
+        "attributes": {
+          "size": "M",
+          "color": "Trắng"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 35,
+        "sku": "ROAD-006-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 36,
+        "sku": "ROAD-006-L-TRAN",
+        "attributes": {
+          "size": "L",
+          "color": "Trắng"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 37,
+        "sku": "ROAD-006-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 7500000,
+        "compare_at_price": null,
+        "stock": 10
+      }
+    ],
+    "images": [
+      "/placeholder/products/6-1.jpg",
+      "/placeholder/products/6-2.jpg"
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "terrano-x9-trail",
+    "name": "Terrano X9 Trail",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "MTB trail bánh 29 inch, phuộc hơi 120 mm, leo dốc và xuống dốc đều tự tin.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Nhôm 6061",
+      "Phuộc": "Phuộc hơi 120 mm",
+      "Bộ truyền động": "Shimano Deore 1x12",
+      "Phanh": "Phanh đĩa dầu",
+      "Bánh": "29 inch",
+      "Trọng lượng": "13.4 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 38,
+        "sku": "MTB-007-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 39,
+        "sku": "MTB-007-S-CAM",
+        "attributes": {
+          "size": "S",
+          "color": "Cam"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 40,
+        "sku": "MTB-007-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 41,
+        "sku": "MTB-007-M-CAM",
+        "attributes": {
+          "size": "M",
+          "color": "Cam"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 42,
+        "sku": "MTB-007-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 43,
+        "sku": "MTB-007-L-CAM",
+        "attributes": {
+          "size": "L",
+          "color": "Cam"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 44,
+        "sku": "MTB-007-XL-DEN",
+        "attributes": {
+          "size": "XL",
+          "color": "Đen"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 45,
+        "sku": "MTB-007-XL-CAM",
+        "attributes": {
+          "size": "XL",
+          "color": "Cam"
+        },
+        "price": 24500000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/7-1.jpg",
+      "/placeholder/products/7-2.jpg"
+    ]
+  },
+  {
+    "id": 8,
+    "slug": "terrano-x7-sport",
+    "name": "Terrano X7 Sport",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "MTB phổ thông, phuộc 100 mm, phù hợp đường đất nhẹ và đi phố.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Nhôm",
+      "Phuộc": "Phuộc lò xo 100 mm",
+      "Bộ truyền động": "Shimano Altus 3x8",
+      "Phanh": "Phanh đĩa dầu",
+      "Bánh": "27.5 inch",
+      "Trọng lượng": "14.2 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 46,
+        "sku": "MTB-008-XS-XANH",
+        "attributes": {
+          "size": "XS",
+          "color": "Xanh"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 47,
+        "sku": "MTB-008-XS-DO",
+        "attributes": {
+          "size": "XS",
+          "color": "Đỏ"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 48,
+        "sku": "MTB-008-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 49,
+        "sku": "MTB-008-S-DO",
+        "attributes": {
+          "size": "S",
+          "color": "Đỏ"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 50,
+        "sku": "MTB-008-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 51,
+        "sku": "MTB-008-M-DO",
+        "attributes": {
+          "size": "M",
+          "color": "Đỏ"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 52,
+        "sku": "MTB-008-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 53,
+        "sku": "MTB-008-L-DO",
+        "attributes": {
+          "size": "L",
+          "color": "Đỏ"
+        },
+        "price": 14900000,
+        "compare_at_price": null,
+        "stock": 9
+      }
+    ],
+    "images": [
+      "/placeholder/products/8-1.jpg",
+      "/placeholder/products/8-2.jpg"
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "nordway-peak-29",
+    "name": "Nordway Peak 29",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "MTB cross-country khoá được phuộc, đạp hiệu quả trên đường dài.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Nhôm",
+      "Phuộc": "Phuộc hơi 100 mm khoá được",
+      "Bộ truyền động": "Shimano Deore 1x10",
+      "Phanh": "Phanh đĩa dầu",
+      "Bánh": "29 inch",
+      "Trọng lượng": "13.9 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 54,
+        "sku": "MTB-009-S-XAM",
+        "attributes": {
+          "size": "S",
+          "color": "Xám"
+        },
+        "price": 18900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 55,
+        "sku": "MTB-009-M-XAM",
+        "attributes": {
+          "size": "M",
+          "color": "Xám"
+        },
+        "price": 18900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 56,
+        "sku": "MTB-009-L-XAM",
+        "attributes": {
+          "size": "L",
+          "color": "Xám"
+        },
+        "price": 18900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 57,
+        "sku": "MTB-009-XL-XAM",
+        "attributes": {
+          "size": "XL",
+          "color": "Xám"
+        },
+        "price": 18900000,
+        "compare_at_price": null,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/9-1.jpg",
+      "/placeholder/products/9-2.jpg"
+    ]
+  },
+  {
+    "id": 10,
+    "slug": "cyclova-rock-26",
+    "name": "Cyclova Rock 26",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Cyclova",
+      "slug": "cyclova"
+    },
+    "description": "MTB giá rẻ cho người mới, khung thép bền, phù hợp đường xấu.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Thép",
+      "Phuộc": "Phuộc lò xo",
+      "Bộ truyền động": "Shimano Tourney 3x7",
+      "Phanh": "Phanh vành",
+      "Bánh": "26 inch",
+      "Trọng lượng": "15.8 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 58,
+        "sku": "MTB-010-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 9
+      },
+      {
+        "id": 59,
+        "sku": "MTB-010-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 5
+      },
+      {
+        "id": 60,
+        "sku": "MTB-010-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 3
+      },
+      {
+        "id": 61,
+        "sku": "MTB-010-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 8
+      },
+      {
+        "id": 62,
+        "sku": "MTB-010-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 6
+      },
+      {
+        "id": 63,
+        "sku": "MTB-010-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 5900000,
+        "compare_at_price": 6600000,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/10-1.jpg",
+      "/placeholder/products/10-2.jpg"
+    ]
+  },
+  {
+    "id": 11,
+    "slug": "terrano-fat-bike-f1",
+    "name": "Terrano Fat Bike F1",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "Fat bike lốp to đi cát, bùn, đường trơn. Nặng nhưng bám đường rất tốt.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Nhôm",
+      "Phuộc": "Cứng",
+      "Bộ truyền động": "Shimano Acera 1x9",
+      "Phanh": "Phanh đĩa cơ",
+      "Bánh": "26 inch, lốp 4.0",
+      "Trọng lượng": "16.5 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 64,
+        "sku": "MTB-011-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh rêu"
+        },
+        "price": 16900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 65,
+        "sku": "MTB-011-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh rêu"
+        },
+        "price": 16900000,
+        "compare_at_price": null,
+        "stock": 10
+      }
+    ],
+    "images": [
+      "/placeholder/products/11-1.jpg",
+      "/placeholder/products/11-2.jpg"
+    ]
+  },
+  {
+    "id": 12,
+    "slug": "nordway-enduro-e2",
+    "name": "Nordway Enduro E2",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp MTB",
+      "slug": "mtb"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "MTB enduro hành trình dài cho đường xuống dốc kỹ thuật.",
+    "specs": {
+      "Loại xe": "MTB",
+      "Khung": "Nhôm",
+      "Phuộc": "Phuộc hơi 150 mm",
+      "Bộ truyền động": "Shimano SLX 1x12",
+      "Phanh": "Phanh đĩa dầu 4 piston",
+      "Bánh": "29 inch",
+      "Trọng lượng": "14.8 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 66,
+        "sku": "MTB-012-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 67,
+        "sku": "MTB-012-M-DO",
+        "attributes": {
+          "size": "M",
+          "color": "Đỏ"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 68,
+        "sku": "MTB-012-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 69,
+        "sku": "MTB-012-L-DO",
+        "attributes": {
+          "size": "L",
+          "color": "Đỏ"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 70,
+        "sku": "MTB-012-XL-DEN",
+        "attributes": {
+          "size": "XL",
+          "color": "Đen"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 71,
+        "sku": "MTB-012-XL-DO",
+        "attributes": {
+          "size": "XL",
+          "color": "Đỏ"
+        },
+        "price": 42900000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/12-1.jpg",
+      "/placeholder/products/12-2.jpg"
+    ]
+  },
+  {
+    "id": 13,
+    "slug": "nordway-voyager-700",
+    "name": "Nordway Voyager 700",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp touring",
+      "slug": "touring"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "Touring khung thép bền, sẵn baga trước sau, đi phượt dài ngày chở đồ.",
+    "specs": {
+      "Loại xe": "touring",
+      "Khung": "Thép chrome-moly",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Deore 3x10",
+      "Phanh": "Phanh đĩa cơ",
+      "Bánh": "700c",
+      "Tải trọng": "Baga trước sau, 25 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 72,
+        "sku": "TOURING-013-S-NAU",
+        "attributes": {
+          "size": "S",
+          "color": "Nâu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 73,
+        "sku": "TOURING-013-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh rêu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 74,
+        "sku": "TOURING-013-M-NAU",
+        "attributes": {
+          "size": "M",
+          "color": "Nâu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 75,
+        "sku": "TOURING-013-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh rêu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 76,
+        "sku": "TOURING-013-L-NAU",
+        "attributes": {
+          "size": "L",
+          "color": "Nâu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 77,
+        "sku": "TOURING-013-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh rêu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 78,
+        "sku": "TOURING-013-XL-NAU",
+        "attributes": {
+          "size": "XL",
+          "color": "Nâu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 79,
+        "sku": "TOURING-013-XL-XANH",
+        "attributes": {
+          "size": "XL",
+          "color": "Xanh rêu"
+        },
+        "price": 19900000,
+        "compare_at_price": null,
+        "stock": 8
+      }
+    ],
+    "images": [
+      "/placeholder/products/13-1.jpg",
+      "/placeholder/products/13-2.jpg"
+    ]
+  },
+  {
+    "id": 14,
+    "slug": "cyclova-trek-lite",
+    "name": "Cyclova Trek Lite",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp touring",
+      "slug": "touring"
+    },
+    "brand": {
+      "name": "Cyclova",
+      "slug": "cyclova"
+    },
+    "description": "Touring nhôm nhẹ hơn, phù hợp du lịch cuối tuần.",
+    "specs": {
+      "Loại xe": "touring",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Acera 3x8",
+      "Phanh": "Phanh đĩa cơ",
+      "Bánh": "700c",
+      "Tải trọng": "Baga sau, 20 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 80,
+        "sku": "TOURING-014-S-XAM",
+        "attributes": {
+          "size": "S",
+          "color": "Xám"
+        },
+        "price": 12500000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 81,
+        "sku": "TOURING-014-M-XAM",
+        "attributes": {
+          "size": "M",
+          "color": "Xám"
+        },
+        "price": 12500000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 82,
+        "sku": "TOURING-014-L-XAM",
+        "attributes": {
+          "size": "L",
+          "color": "Xám"
+        },
+        "price": 12500000,
+        "compare_at_price": null,
+        "stock": 7
+      }
+    ],
+    "images": [
+      "/placeholder/products/14-1.jpg",
+      "/placeholder/products/14-2.jpg"
+    ]
+  },
+  {
+    "id": 15,
+    "slug": "nordway-expedition",
+    "name": "Nordway Expedition",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp touring",
+      "slug": "touring"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "Touring cao cấp hộp số trong, ít bảo dưỡng, cho hành trình xuyên quốc gia.",
+    "specs": {
+      "Loại xe": "touring",
+      "Khung": "Thép chrome-moly",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Rohloff 14 tốc độ (hộp số trong)",
+      "Phanh": "Phanh đĩa dầu",
+      "Bánh": "26 inch",
+      "Tải trọng": "Baga trước sau, 35 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 83,
+        "sku": "TOURING-015-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 31900000,
+        "compare_at_price": 35720000,
+        "stock": 8
+      },
+      {
+        "id": 84,
+        "sku": "TOURING-015-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 31900000,
+        "compare_at_price": 35720000,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/15-1.jpg",
+      "/placeholder/products/15-2.jpg"
+    ]
+  },
+  {
+    "id": 16,
+    "slug": "terrano-traveler",
+    "name": "Terrano Traveler",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp touring",
+      "slug": "touring"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "Touring phổ thông có phuộc giảm xóc, đi đường xấu thoải mái.",
+    "specs": {
+      "Loại xe": "touring",
+      "Khung": "Nhôm",
+      "Phuộc": "Phuộc lò xo",
+      "Bộ truyền động": "Shimano Altus 3x8",
+      "Phanh": "Phanh vành V",
+      "Bánh": "700c",
+      "Tải trọng": "Baga sau, 20 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 85,
+        "sku": "TOURING-016-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 86,
+        "sku": "TOURING-016-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 87,
+        "sku": "TOURING-016-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 88,
+        "sku": "TOURING-016-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 89,
+        "sku": "TOURING-016-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 90,
+        "sku": "TOURING-016-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 10900000,
+        "compare_at_price": null,
+        "stock": 8
+      }
+    ],
+    "images": [
+      "/placeholder/products/16-1.jpg",
+      "/placeholder/products/16-2.jpg"
+    ]
+  },
+  {
+    "id": 17,
+    "slug": "cyclova-city-3",
+    "name": "Cyclova City 3",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp hybrid",
+      "slug": "hybrid"
+    },
+    "brand": {
+      "name": "Cyclova",
+      "slug": "cyclova"
+    },
+    "description": "Hybrid đi phố tư thế ngồi thẳng, chắn bùn và baga, phù hợp đi làm hằng ngày.",
+    "specs": {
+      "Loại xe": "hybrid",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Tourney 7 tốc độ",
+      "Phanh": "Phanh vành V",
+      "Bánh": "700c",
+      "Trọng lượng": "12.6 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 91,
+        "sku": "HYBRID-017-S-TRAN",
+        "attributes": {
+          "size": "S",
+          "color": "Trắng"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 92,
+        "sku": "HYBRID-017-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 93,
+        "sku": "HYBRID-017-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 94,
+        "sku": "HYBRID-017-M-TRAN",
+        "attributes": {
+          "size": "M",
+          "color": "Trắng"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 95,
+        "sku": "HYBRID-017-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 96,
+        "sku": "HYBRID-017-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 97,
+        "sku": "HYBRID-017-L-TRAN",
+        "attributes": {
+          "size": "L",
+          "color": "Trắng"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 98,
+        "sku": "HYBRID-017-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 99,
+        "sku": "HYBRID-017-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 6900000,
+        "compare_at_price": null,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/17-1.jpg",
+      "/placeholder/products/17-2.jpg"
+    ]
+  },
+  {
+    "id": 18,
+    "slug": "aerion-urban-5",
+    "name": "Aerion Urban 5",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp hybrid",
+      "slug": "hybrid"
+    },
+    "brand": {
+      "name": "Aerion",
+      "slug": "aerion"
+    },
+    "description": "Hybrid có phuộc giảm xóc, đi phố và đường xấu êm ái.",
+    "specs": {
+      "Loại xe": "hybrid",
+      "Khung": "Nhôm",
+      "Phuộc": "Phuộc lò xo 63 mm",
+      "Bộ truyền động": "Shimano Altus 3x8",
+      "Phanh": "Phanh đĩa cơ",
+      "Bánh": "700c",
+      "Trọng lượng": "12.1 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 100,
+        "sku": "HYBRID-018-XS-XAM",
+        "attributes": {
+          "size": "XS",
+          "color": "Xám"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 101,
+        "sku": "HYBRID-018-XS-DO",
+        "attributes": {
+          "size": "XS",
+          "color": "Đỏ"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 102,
+        "sku": "HYBRID-018-S-XAM",
+        "attributes": {
+          "size": "S",
+          "color": "Xám"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 103,
+        "sku": "HYBRID-018-S-DO",
+        "attributes": {
+          "size": "S",
+          "color": "Đỏ"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 104,
+        "sku": "HYBRID-018-M-XAM",
+        "attributes": {
+          "size": "M",
+          "color": "Xám"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 105,
+        "sku": "HYBRID-018-M-DO",
+        "attributes": {
+          "size": "M",
+          "color": "Đỏ"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 106,
+        "sku": "HYBRID-018-L-XAM",
+        "attributes": {
+          "size": "L",
+          "color": "Xám"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 107,
+        "sku": "HYBRID-018-L-DO",
+        "attributes": {
+          "size": "L",
+          "color": "Đỏ"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 7
+      },
+      {
+        "id": 108,
+        "sku": "HYBRID-018-XL-XAM",
+        "attributes": {
+          "size": "XL",
+          "color": "Xám"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 109,
+        "sku": "HYBRID-018-XL-DO",
+        "attributes": {
+          "size": "XL",
+          "color": "Đỏ"
+        },
+        "price": 11900000,
+        "compare_at_price": null,
+        "stock": 10
+      }
+    ],
+    "images": [
+      "/placeholder/products/18-1.jpg",
+      "/placeholder/products/18-2.jpg"
+    ]
+  },
+  {
+    "id": 19,
+    "slug": "terrano-commuter-e",
+    "name": "Terrano Commuter E",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp hybrid",
+      "slug": "hybrid"
+    },
+    "brand": {
+      "name": "Terrano",
+      "slug": "terrano"
+    },
+    "description": "Hybrid đi làm nhẹ, đèn và chắn bùn tích hợp, khung cho tư thế thoải mái.",
+    "specs": {
+      "Loại xe": "hybrid",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Acera 1x9",
+      "Phanh": "Phanh đĩa dầu",
+      "Bánh": "700c",
+      "Trọng lượng": "11.3 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 110,
+        "sku": "HYBRID-019-S-DEN",
+        "attributes": {
+          "size": "S",
+          "color": "Đen"
+        },
+        "price": 13900000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 111,
+        "sku": "HYBRID-019-M-DEN",
+        "attributes": {
+          "size": "M",
+          "color": "Đen"
+        },
+        "price": 13900000,
+        "compare_at_price": null,
+        "stock": 3
+      },
+      {
+        "id": 112,
+        "sku": "HYBRID-019-L-DEN",
+        "attributes": {
+          "size": "L",
+          "color": "Đen"
+        },
+        "price": 13900000,
+        "compare_at_price": null,
+        "stock": 6
+      }
+    ],
+    "images": [
+      "/placeholder/products/19-1.jpg",
+      "/placeholder/products/19-2.jpg"
+    ]
+  },
+  {
+    "id": 20,
+    "slug": "nordway-flex-2",
+    "name": "Nordway Flex 2",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp hybrid",
+      "slug": "hybrid"
+    },
+    "brand": {
+      "name": "Nordway",
+      "slug": "nordway"
+    },
+    "description": "Hybrid giá tốt cho người mới, bền và dễ bảo dưỡng.",
+    "specs": {
+      "Loại xe": "hybrid",
+      "Khung": "Nhôm",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Shimano Tourney 3x7",
+      "Phanh": "Phanh vành",
+      "Bánh": "700c",
+      "Trọng lượng": "12.9 kg"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 113,
+        "sku": "HYBRID-020-S-XANH",
+        "attributes": {
+          "size": "S",
+          "color": "Xanh"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 7
+      },
+      {
+        "id": 114,
+        "sku": "HYBRID-020-S-CAM",
+        "attributes": {
+          "size": "S",
+          "color": "Cam"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 3
+      },
+      {
+        "id": 115,
+        "sku": "HYBRID-020-M-XANH",
+        "attributes": {
+          "size": "M",
+          "color": "Xanh"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 10
+      },
+      {
+        "id": 116,
+        "sku": "HYBRID-020-M-CAM",
+        "attributes": {
+          "size": "M",
+          "color": "Cam"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 6
+      },
+      {
+        "id": 117,
+        "sku": "HYBRID-020-L-XANH",
+        "attributes": {
+          "size": "L",
+          "color": "Xanh"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 4
+      },
+      {
+        "id": 118,
+        "sku": "HYBRID-020-L-CAM",
+        "attributes": {
+          "size": "L",
+          "color": "Cam"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 9
+      },
+      {
+        "id": 119,
+        "sku": "HYBRID-020-XL-XANH",
+        "attributes": {
+          "size": "XL",
+          "color": "Xanh"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 0
+      },
+      {
+        "id": 120,
+        "sku": "HYBRID-020-XL-CAM",
+        "attributes": {
+          "size": "XL",
+          "color": "Cam"
+        },
+        "price": 8900000,
+        "compare_at_price": 9960000,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/20-1.jpg",
+      "/placeholder/products/20-2.jpg"
+    ]
+  },
+  {
+    "id": 21,
+    "slug": "bambino-mini-12",
+    "name": "Bambino Mini 12",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp trẻ em",
+      "slug": "kids"
+    },
+    "brand": {
+      "name": "Bambino",
+      "slug": "bambino"
+    },
+    "description": "Xe thăng bằng và xe đạp đầu đời, có bánh phụ tháo được.",
+    "specs": {
+      "Loại xe": "trẻ em",
+      "Khung": "Thép",
+      "Cỡ bánh": "12 inch",
+      "Phanh": "Phanh vành",
+      "Bánh phụ": "Có, tháo được",
+      "Độ tuổi": "2–3 tuổi"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 121,
+        "sku": "KIDS-021-12-INCH-HONG",
+        "attributes": {
+          "size": "12 inch",
+          "color": "Hồng"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 5
+      },
+      {
+        "id": 122,
+        "sku": "KIDS-021-12-INCH-XANH",
+        "attributes": {
+          "size": "12 inch",
+          "color": "Xanh"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 10
+      }
+    ],
+    "images": [
+      "/placeholder/products/21-1.jpg",
+      "/placeholder/products/21-2.jpg"
+    ]
+  },
+  {
+    "id": 22,
+    "slug": "bambino-joy-14",
+    "name": "Bambino Joy 14",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp trẻ em",
+      "slug": "kids"
+    },
+    "brand": {
+      "name": "Bambino",
+      "slug": "bambino"
+    },
+    "description": "Xe đạp trẻ em 14 inch màu sắc vui nhộn, yên và tay lái chỉnh được.",
+    "specs": {
+      "Loại xe": "trẻ em",
+      "Khung": "Thép",
+      "Cỡ bánh": "14 inch",
+      "Phanh": "Phanh vành",
+      "Bánh phụ": "Có, tháo được",
+      "Độ tuổi": "3–4 tuổi"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 123,
+        "sku": "KIDS-022-14-INCH-DO",
+        "attributes": {
+          "size": "14 inch",
+          "color": "Đỏ"
+        },
+        "price": 2250000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 124,
+        "sku": "KIDS-022-14-INCH-XANH",
+        "attributes": {
+          "size": "14 inch",
+          "color": "Xanh"
+        },
+        "price": 2250000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/22-1.jpg",
+      "/placeholder/products/22-2.jpg"
+    ]
+  },
+  {
+    "id": 23,
+    "slug": "bambino-rider-16",
+    "name": "Bambino Rider 16",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp trẻ em",
+      "slug": "kids"
+    },
+    "brand": {
+      "name": "Bambino",
+      "slug": "bambino"
+    },
+    "description": "Xe 16 inch khung nhôm nhẹ, bé dễ điều khiển.",
+    "specs": {
+      "Loại xe": "trẻ em",
+      "Khung": "Nhôm",
+      "Cỡ bánh": "16 inch",
+      "Phanh": "Phanh vành",
+      "Bánh phụ": "Có, tháo được",
+      "Độ tuổi": "4–6 tuổi"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 125,
+        "sku": "KIDS-023-16-INCH-HONG",
+        "attributes": {
+          "size": "16 inch",
+          "color": "Hồng"
+        },
+        "price": 2650000,
+        "compare_at_price": null,
+        "stock": 10
+      },
+      {
+        "id": 126,
+        "sku": "KIDS-023-16-INCH-XANH",
+        "attributes": {
+          "size": "16 inch",
+          "color": "Xanh"
+        },
+        "price": 2650000,
+        "compare_at_price": null,
+        "stock": 6
+      },
+      {
+        "id": 127,
+        "sku": "KIDS-023-16-INCH-VANG",
+        "attributes": {
+          "size": "16 inch",
+          "color": "Vàng"
+        },
+        "price": 2650000,
+        "compare_at_price": null,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/23-1.jpg",
+      "/placeholder/products/23-2.jpg"
+    ]
+  },
+  {
+    "id": 24,
+    "slug": "bambino-racer-20",
+    "name": "Bambino Racer 20",
+    "type": "bike",
+    "category": {
+      "name": "Xe đạp trẻ em",
+      "slug": "kids"
+    },
+    "brand": {
+      "name": "Bambino",
+      "slug": "bambino"
+    },
+    "description": "Xe 20 inch có số, cho bé bắt đầu đạp xa và leo dốc nhẹ.",
+    "specs": {
+      "Loại xe": "trẻ em",
+      "Khung": "Nhôm",
+      "Cỡ bánh": "20 inch",
+      "Phanh": "Phanh vành V",
+      "Bộ truyền động": "Shimano 6 tốc độ",
+      "Độ tuổi": "6–9 tuổi"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 128,
+        "sku": "KIDS-024-20-INCH-DEN",
+        "attributes": {
+          "size": "20 inch",
+          "color": "Đen"
+        },
+        "price": 3950000,
+        "compare_at_price": null,
+        "stock": 8
+      },
+      {
+        "id": 129,
+        "sku": "KIDS-024-20-INCH-CAM",
+        "attributes": {
+          "size": "20 inch",
+          "color": "Cam"
+        },
+        "price": 3950000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 130,
+        "sku": "KIDS-024-24-INCH-DEN",
+        "attributes": {
+          "size": "24 inch",
+          "color": "Đen"
+        },
+        "price": 3950000,
+        "compare_at_price": null,
+        "stock": 2
+      },
+      {
+        "id": 131,
+        "sku": "KIDS-024-24-INCH-CAM",
+        "attributes": {
+          "size": "24 inch",
+          "color": "Cam"
+        },
+        "price": 3950000,
+        "compare_at_price": null,
+        "stock": 7
+      }
+    ],
+    "images": [
+      "/placeholder/products/24-1.jpg",
+      "/placeholder/products/24-2.jpg"
+    ]
+  },
+  {
+    "id": 25,
+    "slug": "mu-safeguard-urban",
+    "name": "Mũ Safeguard Urban",
+    "type": "accessory",
+    "category": {
+      "name": "Mũ bảo hiểm",
+      "slug": "helmet"
+    },
+    "brand": {
+      "name": "Safeguard",
+      "slug": "safeguard"
+    },
+    "description": "Mũ bảo hiểm đi phố nhẹ, có lưới chống côn trùng và đèn hậu nhỏ.",
+    "specs": {
+      "Chất liệu": "Vỏ PC, xốp EPS",
+      "Chuẩn an toàn": "CPSC",
+      "Trọng lượng": "280 g"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 132,
+        "sku": "HELMET-025-S-M-DEN",
+        "attributes": {
+          "size": "S/M",
+          "color": "Đen"
+        },
+        "price": 650000,
+        "compare_at_price": 720000,
+        "stock": 6
+      },
+      {
+        "id": 133,
+        "sku": "HELMET-025-S-M-TRAN",
+        "attributes": {
+          "size": "S/M",
+          "color": "Trắng"
+        },
+        "price": 650000,
+        "compare_at_price": 720000,
+        "stock": 2
+      },
+      {
+        "id": 134,
+        "sku": "HELMET-025-L-XL-DEN",
+        "attributes": {
+          "size": "L/XL",
+          "color": "Đen"
+        },
+        "price": 650000,
+        "compare_at_price": 720000,
+        "stock": 9
+      },
+      {
+        "id": 135,
+        "sku": "HELMET-025-L-XL-TRAN",
+        "attributes": {
+          "size": "L/XL",
+          "color": "Trắng"
+        },
+        "price": 650000,
+        "compare_at_price": 720000,
+        "stock": 5
+      }
+    ],
+    "images": [
+      "/placeholder/products/25-1.jpg",
+      "/placeholder/products/25-2.jpg"
+    ]
+  },
+  {
+    "id": 26,
+    "slug": "mu-safeguard-pro-road",
+    "name": "Mũ Safeguard Pro Road",
+    "type": "accessory",
+    "category": {
+      "name": "Mũ bảo hiểm",
+      "slug": "helmet"
+    },
+    "brand": {
+      "name": "Safeguard",
+      "slug": "safeguard"
+    },
+    "description": "Mũ road thông gió nhiều cửa, nhẹ, dành cho đạp tốc độ.",
+    "specs": {
+      "Chất liệu": "Vỏ in-mold, xốp EPS",
+      "Chuẩn an toàn": "CPSC, EN1078",
+      "Trọng lượng": "240 g"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 136,
+        "sku": "HELMET-026-S-M-DO",
+        "attributes": {
+          "size": "S/M",
+          "color": "Đỏ"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 4
+      },
+      {
+        "id": 137,
+        "sku": "HELMET-026-S-M-DEN",
+        "attributes": {
+          "size": "S/M",
+          "color": "Đen"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 9
+      },
+      {
+        "id": 138,
+        "sku": "HELMET-026-L-XL-DO",
+        "attributes": {
+          "size": "L/XL",
+          "color": "Đỏ"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 0
+      },
+      {
+        "id": 139,
+        "sku": "HELMET-026-L-XL-DEN",
+        "attributes": {
+          "size": "L/XL",
+          "color": "Đen"
+        },
+        "price": 1850000,
+        "compare_at_price": null,
+        "stock": 0
+      }
+    ],
+    "images": [
+      "/placeholder/products/26-1.jpg",
+      "/placeholder/products/26-2.jpg"
+    ]
+  },
+  {
+    "id": 27,
+    "slug": "den-lumio-front-800",
+    "name": "Đèn Lumio Front 800",
+    "type": "accessory",
+    "category": {
+      "name": "Đèn xe đạp",
+      "slug": "light"
+    },
+    "brand": {
+      "name": "Lumio",
+      "slug": "lumio"
+    },
+    "description": "Đèn trước 800 lumen, nhiều chế độ, sạc USB-C.",
+    "specs": {
+      "Độ sáng": "800 lumen",
+      "Pin": "Sạc USB-C, 6 giờ",
+      "Chống nước": "IPX6"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 140,
+        "sku": "LIGHT-027-MOT-CO-DEN",
+        "attributes": {
+          "size": "Một cỡ",
+          "color": "Đen"
+        },
+        "price": 890000,
+        "compare_at_price": null,
+        "stock": 2
+      }
+    ],
+    "images": [
+      "/placeholder/products/27-1.jpg",
+      "/placeholder/products/27-2.jpg"
+    ]
+  },
+  {
+    "id": 28,
+    "slug": "khoa-chu-u-safeguard",
+    "name": "Khoá chữ U Safeguard",
+    "type": "accessory",
+    "category": {
+      "name": "Khoá xe",
+      "slug": "lock"
+    },
+    "brand": {
+      "name": "Safeguard",
+      "slug": "safeguard"
+    },
+    "description": "Khoá chữ U chắc chắn, chống cắt, kèm giá gắn lên khung.",
+    "specs": {
+      "Chất liệu": "Thép cứng",
+      "Chiều dài": "230 mm",
+      "Số chìa": "2"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 141,
+        "sku": "LOCK-028-MOT-CO-DEN",
+        "attributes": {
+          "size": "Một cỡ",
+          "color": "Đen"
+        },
+        "price": 720000,
+        "compare_at_price": null,
+        "stock": 9
+      }
+    ],
+    "images": [
+      "/placeholder/products/28-1.jpg",
+      "/placeholder/products/28-2.jpg"
+    ]
+  },
+  {
+    "id": 29,
+    "slug": "bom-san-cyclova-160-psi",
+    "name": "Bơm sàn Cyclova 160 PSI",
+    "type": "accessory",
+    "category": {
+      "name": "Bơm xe",
+      "slug": "pump"
+    },
+    "brand": {
+      "name": "Cyclova",
+      "slug": "cyclova"
+    },
+    "description": "Bơm sàn có đồng hồ, đầu bơm tự nhận van, dùng cho mọi loại xe.",
+    "specs": {
+      "Áp suất tối đa": "160 PSI",
+      "Đầu bơm": "Presta và Schrader",
+      "Đồng hồ": "Có"
+    },
+    "is_active": true,
+    "variants": [
+      {
+        "id": 142,
+        "sku": "PUMP-029-MOT-CO-DEN",
+        "attributes": {
+          "size": "Một cỡ",
+          "color": "Đen"
+        },
+        "price": 450000,
+        "compare_at_price": null,
+        "stock": 7
+      }
+    ],
+    "images": [
+      "/placeholder/products/29-1.jpg",
+      "/placeholder/products/29-2.jpg"
+    ]
+  },
+  {
+    "id": 30,
+    "slug": "den-hau-lumio-tail-ngung-ban",
+    "name": "Đèn hậu Lumio Tail (ngừng bán)",
+    "type": "accessory",
+    "category": {
+      "name": "Đèn xe đạp",
+      "slug": "light"
+    },
+    "brand": {
+      "name": "Lumio",
+      "slug": "lumio"
+    },
+    "description": "Đèn hậu pin AAA đã ngừng kinh doanh, thay thế bằng dòng sạc USB.",
+    "specs": {
+      "Độ sáng": "50 lumen",
+      "Pin": "Pin AAA",
+      "Chống nước": "IPX4"
+    },
+    "is_active": false,
+    "variants": [
+      {
+        "id": 143,
+        "sku": "LIGHT-030-MOT-CO-DEN",
+        "attributes": {
+          "size": "Một cỡ",
+          "color": "Đen"
+        },
+        "price": 290000,
+        "compare_at_price": 320000,
+        "stock": 5
+      }
+    ],
+    "images": [
+      "/placeholder/products/30-1.jpg",
+      "/placeholder/products/30-2.jpg"
+    ]
+  }
+]
