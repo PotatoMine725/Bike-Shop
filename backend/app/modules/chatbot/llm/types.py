@@ -39,6 +39,26 @@ class ChatResponse(BaseModel):
     finish_reason: str = "stop"  # "stop" | "tool_calls" | "length" | other
 
 
+class TextDelta(BaseModel):
+    """A piece of the answer text."""
+
+    text: str
+
+
+class ToolCalls(BaseModel):
+    """All tool calls of this response, arguments complete. Always yielded right before `Done`."""
+
+    calls: list[ToolCall]
+
+
+class Done(BaseModel):
+    usage: Usage = Field(default_factory=Usage)
+    finish_reason: str = "stop"
+
+
+StreamEvent = TextDelta | ToolCalls | Done
+
+
 class ProviderConfig(BaseModel):
     model: str
     base_url: str
@@ -48,3 +68,5 @@ class ProviderConfig(BaseModel):
     timeout: float = 60.0
     max_retries: int = 2  # extra attempts on 429 / 5xx / network errors
     retry_base_delay: float = 1.0  # seconds; doubles each attempt
+    first_event_timeout: float = 30.0  # streaming: max wait for the first byte
+    idle_timeout: float = 20.0  # streaming: max silence between two chunks
