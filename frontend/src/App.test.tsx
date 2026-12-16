@@ -1,8 +1,110 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import App from './App'
 
+function renderPage(path = '/') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
 test('renders app name', () => {
-  render(<App />)
+  renderPage()
   expect(screen.getByRole('heading', { name: 'Bike Shop' })).toBeInTheDocument()
 })
+
+test('renders the home page in a single storefront layout', () => {
+  renderPage()
+  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  expect(screen.getByRole('main')).toHaveTextContent('Xe đạp, linh kiện và phụ kiện')
+  expect(screen.getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('href', '/')
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+test.each([
+  ['/', 'Bike Shop'],
+  ['/products', 'Danh sách sản phẩm'],
+  ['/products?q=xe', 'Danh sách sản phẩm'],
+  ['/products/xe-dap-mau', 'Chi tiết sản phẩm'],
+  ['/cart', 'Giỏ hàng'],
+  ['/checkout', 'Thanh toán'],
+  ['/login', 'Đăng nhập'],
+  ['/register', 'Đăng ký'],
+  ['/forgot-password', 'Quên mật khẩu'],
+  ['/reset-password', 'Đặt lại mật khẩu'],
+  ['/reset-password?token=test-value', 'Đặt lại mật khẩu'],
+  ['/auth/callback', 'Đang xử lý đăng nhập'],
+  ['/auth/callback?code=test-value', 'Đang xử lý đăng nhập'],
+  ['/account', 'Tài khoản cá nhân'],
+  ['/account/orders', 'Đơn hàng của tôi'],
+])('shows the correct page at %s', (path, title) => {
+  const fetchRequest = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Unexpected fetch'))
+  const xhrSend = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {})
+
+  renderPage(path)
+  expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(screen.getByRole('navigation')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Mở trợ lý chat' })).not.toBeInTheDocument()
+  expect(screen.getByRole('main')).not.toHaveTextContent('test-value')
+  expect(fetchRequest).not.toHaveBeenCalled()
+  expect(xhrSend).not.toHaveBeenCalled()
+})
+
+function HistoryControls() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  return (
+    <>
+      <output>{pathname}</output>
+      <button onClick={() => navigate(-1)}>Back</button>
+    </>
+  )
+}
+
+test('keeps navigation, page content and history in sync', async () => {
+  const user = userEvent.setup()
+  render(
+    <MemoryRouter>
+      <App />
+      <HistoryControls />
+    </MemoryRouter>,
+  )
+
+  function expectPage(path: string, title: string) {
+    expect(screen.getByRole('status').textContent).toBe(path)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', path)
+  }
+
+  expectPage('/', 'Bike Shop')
+  await user.click(screen.getByRole('link', { name: 'Sản phẩm' }))
+  expectPage('/products', 'Danh sách sản phẩm')
+  await user.click(screen.getByRole('link', { name: 'Giỏ hàng' }))
+  expectPage('/cart', 'Giỏ hàng')
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  expectPage('/products', 'Danh sách sản phẩm')
+  await user.click(screen.getByRole('link', { name: 'Trang chủ' }))
+  expectPage('/', 'Bike Shop')
+})
+
+test.each(['/khong-ton-tai', '/products/xe-dap-mau/khac'])(
+  'offers a way home from the 404 page at %s',
+  async (path) => {
+    const user = userEvent.setup()
+    renderPage(path)
+    expect(screen.getByRole('heading', { name: '404 — Không tìm thấy trang' })).toBeInTheDocument()
+    const homeLink = screen.getByRole('link', { name: 'Về trang chủ' })
+    expect(homeLink).toHaveAttribute('href', '/')
+    await user.click(homeLink)
+    expect(screen.getByRole('heading', { name: 'Bike Shop' })).toBeInTheDocument()
+  },
+)

@@ -1,0 +1,56 @@
+import { Link, Route, Routes } from 'react-router-dom'
+
+import { PlaceholderPage } from '@/components/PlaceholderPage'
+import { StoreLayout } from '@/layouts/StoreLayout'
+import { messages } from '@/lib/messages'
+
+const placeholders = [
+  ['products', messages.productList],
+  ['products/:slug', messages.productDetail],
+  ['cart', messages.cart],
+  ['checkout', messages.checkout],
+  ['login', messages.login],
+  ['register', messages.register],
+  ['forgot-password', messages.forgotPassword],
+  ['reset-password', messages.resetPassword],
+  ['auth/callback', messages.authCallback],
+  ['account', messages.account],
+  ['account/orders', messages.orders],
+] as const
+
+function HomePage() {
+  return (
+    <>
+      <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">{messages.appName}</h1>
+      <p className="mt-3 text-lg text-slate-600">{messages.tagline}</p>
+    </>
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <>
+      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{messages.notFound}</h1>
+      <Link
+        className="mt-4 inline-block font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
+        to="/"
+      >
+        {messages.backHome}
+      </Link>
+    </>
+  )
+}
+
+export function StoreRoutes() {
+  return (
+    <Routes>
+      <Route element={<StoreLayout />}>
+        <Route index element={<HomePage />} />
+        {placeholders.map(([path, title]) => (
+          <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
+        ))}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
