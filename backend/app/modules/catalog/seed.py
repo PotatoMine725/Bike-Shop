@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -197,6 +197,7 @@ async def seed_catalog(
     """
     data = load_catalog(path)
     async with session_factory() as session, session.begin():
+        await _require_tables(session)
         category_ids = await _upsert_categories(session, data.categories)
         brand_ids = await _upsert_brands(session, data.brands)
         await _upsert_products(session, data.products, category_ids, brand_ids)
@@ -205,6 +206,13 @@ async def seed_catalog(
             table.__tablename__: await session.scalar(select(func.count()).select_from(table))
             for table in (Category, Brand, Product, ProductVariant, ProductImage)
         }
+
+
+async def _require_tables(session: AsyncSession) -> None:
+    for table in (Category, Brand, Product, ProductVariant, ProductImage):
+        name = table.__tablename__
+        if await session.scalar(text("SELECT to_regclass(:name)"), {"name": name}) is None:
+            raise SeedError(f"Table {name!r} does not exist: run `alembic upgrade head` first")
 
 
 async def _upsert_categories(session: AsyncSession, categories) -> dict[str, int]:
@@ -253,10 +261,16 @@ async def _upsert_products(
         for p in products
     ]
     stmt = insert(Product).values(product_rows)
+    changing = [c for c in product_rows[0] if c not in ("id", "slug")]
     await session.execute(
         stmt.on_conflict_do_update(
             index_elements=["slug"],
-            set_={c: stmt.excluded[c] for c in product_rows[0] if c not in ("id", "slug")},
+            set_={c: stmt.excluded[c] for c in changing},
+            # An UPDATE moves updated_at (trigger), and the chatbot reindexes products by it:
+            # skip rows that already hold the same values.
+            where=or_(
+                *(Product.__table__.c[c].is_distinct_from(stmt.excluded[c]) for c in changing)
+            ),
         )
     )
 

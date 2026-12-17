@@ -3,10 +3,14 @@
 
 import json
 
+import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.modules.catalog.models import Brand, Category, Product, ProductImage, ProductVariant
-from app.modules.catalog.seed import DEFAULT_SEED_PATH, seed_catalog
+from app.modules.catalog.seed import DEFAULT_SEED_PATH, SeedError, seed_catalog
+
+from .conftest import CATALOG_TABLES, alembic
 
 
 def raw_products() -> list[dict]:
@@ -104,3 +108,80 @@ async def test_insert_after_seed_does_not_clash_on_ids(session_factory):
         s.add(variant)
         await s.flush()  # a stale sequence would raise a duplicate-key error here
         assert product.id > 30 and variant.id > 143
+
+
+async def row_counts(factory) -> dict[str, int]:
+    return {
+        m.__tablename__: await count(factory, m)
+        for m in (Category, Brand, Product, ProductVariant, ProductImage)
+    }
+
+
+async def updated_at_by_id(factory) -> dict[int, object]:
+    async with factory() as s:
+        return {p.id: p.updated_at for p in await s.scalars(select(Product))}
+
+
+async def test_seed_twice_keeps_row_counts_and_ids(session_factory):
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    first_counts = await row_counts(session_factory)
+    async with session_factory() as s:
+        first_ids = sorted(await s.scalars(select(ProductVariant.id)))
+
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+
+    assert await row_counts(session_factory) == first_counts
+    async with session_factory() as s:
+        assert sorted(await s.scalars(select(ProductVariant.id))) == first_ids
+
+
+async def test_reseeding_unchanged_file_keeps_updated_at(session_factory):
+    """The chatbot reindexes products whose updated_at moved; a no-op reseed must not
+    make it reindex the whole catalog."""
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    before = await updated_at_by_id(session_factory)
+
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+
+    assert await updated_at_by_id(session_factory) == before
+
+
+async def test_reseeding_changed_product_bumps_only_that_product(session_factory, tmp_path):
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    before = await updated_at_by_id(session_factory)
+
+    changed = raw_products()
+    changed[0]["name"] = changed[0]["name"] + " (đổi tên)"
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(changed, ensure_ascii=False), encoding="utf-8")
+    await seed_catalog(session_factory, path)
+
+    after = await updated_at_by_id(session_factory)
+    assert after[changed[0]["id"]] > before[changed[0]["id"]]
+    assert {i: t for i, t in after.items() if i != changed[0]["id"]} == {
+        i: t for i, t in before.items() if i != changed[0]["id"]
+    }
+
+
+async def test_bad_row_loads_nothing(session_factory, tmp_path):
+    """One product breaks a database constraint: the whole seed must roll back."""
+    products = raw_products()[:3]
+    products[2]["variants"][0]["stock"] = -1  # violates CHECK stock >= 0
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(products, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(IntegrityError):
+        await seed_catalog(session_factory, path)
+
+    assert set((await row_counts(session_factory)).values()) == {0}
+
+
+async def test_seed_asks_for_migration_when_tables_are_missing(session_factory):
+    try:
+        alembic("downgrade", "a1c3d5e7f901")
+        with pytest.raises(SeedError) as err:
+            await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+        assert "alembic upgrade head" in str(err.value)
+    finally:
+        alembic("upgrade", "head")
+    assert len(CATALOG_TABLES) == 5  # tables are back for the fixture's cleanup
