@@ -68,6 +68,15 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=False,
         ),
+        sa.Column(
+            "search_vector",
+            postgresql.TSVECTOR(),
+            sa.Computed(
+                "to_tsvector('simple', immutable_unaccent("
+                "coalesce(name, '') || ' ' || coalesce(description, '')))",
+                persisted=True,
+            ),
+        ),
         sa.CheckConstraint("type IN ('bike', 'part', 'accessory')", name="ck_products_type"),
         sa.ForeignKeyConstraint(["brand_id"], ["brands.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["category_id"], ["categories.id"], ondelete="RESTRICT"),
@@ -79,6 +88,13 @@ def upgrade() -> None:
     )
     op.create_index(
         "ix_products_specs", "products", ["specs"], unique=False, postgresql_using="gin"
+    )
+    op.create_index(
+        "ix_products_search_vector",
+        "products",
+        ["search_vector"],
+        unique=False,
+        postgresql_using="gin",
     )
     op.create_table(
         "product_variants",
@@ -128,6 +144,7 @@ def downgrade() -> None:
     op.drop_table("product_images")
     op.drop_index("ix_product_variants_product_id", table_name="product_variants")
     op.drop_table("product_variants")
+    op.drop_index("ix_products_search_vector", table_name="products", postgresql_using="gin")
     op.drop_index("ix_products_specs", table_name="products", postgresql_using="gin")
     op.drop_index("ix_products_category_id_is_active", table_name="products")
     op.drop_table("products")

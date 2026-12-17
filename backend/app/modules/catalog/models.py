@@ -6,6 +6,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
@@ -16,7 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -52,6 +53,7 @@ class Product(Base):
         CheckConstraint("type IN ('bike', 'part', 'accessory')", name="ck_products_type"),
         Index("ix_products_category_id_is_active", "category_id", "is_active"),
         Index("ix_products_specs", "specs", postgresql_using="gin"),
+        Index("ix_products_search_vector", "search_vector", postgresql_using="gin"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -67,6 +69,16 @@ class Product(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Unaccented full-text vector of name + description; `immutable_unaccent` comes from the
+    # chatbot migration (a generated column needs an IMMUTABLE function).
+    search_vector: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('simple', immutable_unaccent("
+            "coalesce(name, '') || ' ' || coalesce(description, '')))",
+            persisted=True,
+        ),
+    )
 
 
 class ProductVariant(Base):
