@@ -39,3 +39,8 @@ async def test_downgrade_to_chatbot_head_and_back(engine):
     finally:
         alembic("upgrade", "head")
     assert await _existing_tables(engine) == set(CATALOG_TABLES)
+
+
+def test_models_match_migration(migrated_db):
+    """`alembic check` fails when a model has a column, index or constraint the migration lacks."""
+    alembic("check")

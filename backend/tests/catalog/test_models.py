@@ -23,15 +23,16 @@ async def test_category_parent_child(db_session):
     child = category("road", "Xe đạp road", parent_id=root.id)
     db_session.add(child)
     await db_session.flush()
+    root_id, child_id = root.id, child.id
     db_session.expire_all()
 
-    got_root = await db_session.scalar(select(Category).where(Category.id == root.id))
-    got_child = await db_session.scalar(select(Category).where(Category.id == child.id))
+    got_root = await db_session.scalar(select(Category).where(Category.id == root_id))
+    got_child = await db_session.scalar(select(Category).where(Category.id == child_id))
     assert (got_root.name, got_root.slug, got_root.parent_id) == ("Xe đạp", "test-xe-dap", None)
     assert (got_child.name, got_child.slug, got_child.parent_id) == (
         "Xe đạp road",
         "test-road",
-        root.id,
+        root_id,
     )
 
 
@@ -109,9 +110,10 @@ async def test_full_catalog_roundtrip(db_session):
         ]
     )
     await db_session.flush()
+    product_id, v2_id = product.id, v2.id
     db_session.expire_all()
 
-    got = await db_session.get(Product, product.id)
+    got = await db_session.get(Product, product_id)
     assert got.name == "Aerion R7 Carbon"
     assert got.type == "bike"
     assert got.min_price == 38_500_000
@@ -138,7 +140,7 @@ async def test_full_catalog_roundtrip(db_session):
     images = list(await db_session.scalars(select(ProductImage).order_by(ProductImage.sort_order)))
     assert [(i.url, i.variant_id) for i in images] == [
         ("/img/1.jpg", None),
-        ("/img/2.jpg", v2.id),
+        ("/img/2.jpg", v2_id),
     ]
 
 
@@ -197,8 +199,8 @@ async def _count(session, table: str, where: str, **params) -> int:
 async def test_delete_category_or_brand_with_products_is_rejected(db_session):
     product = await make_product(db_session, "keep")
     for table, column in (("categories", "category_id"), ("brands", "brand_id")):
-        async with db_session.begin_nested():  # a failed statement must not poison the test
-            with pytest.raises(IntegrityError):
+        with pytest.raises(IntegrityError):
+            async with db_session.begin_nested():  # roll back to the savepoint on failure
                 await db_session.execute(
                     text(
                         f"DELETE FROM {table} "
