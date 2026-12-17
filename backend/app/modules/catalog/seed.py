@@ -100,6 +100,8 @@ def load_catalog(path: Path = DEFAULT_SEED_PATH) -> CatalogSeed:
         raise SeedError(f"Seed file {path} is not valid JSON: {exc}") from exc
     if not isinstance(raw, list):
         raise SeedError(f"Seed file {path} must contain a list of products")
+    if not raw:
+        raise SeedError(f"Seed file {path} has no products")
 
     leaves: dict[str, CategorySeed] = {}
     brands: dict[str, BrandSeed] = {}

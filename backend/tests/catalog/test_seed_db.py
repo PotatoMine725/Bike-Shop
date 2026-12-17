@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.modules.catalog.models import Brand, Category, Product, ProductImage, ProductVariant
@@ -187,7 +187,9 @@ async def test_seed_asks_for_migration_when_tables_are_missing(session_factory):
         assert "alembic upgrade head" in str(err.value)
     finally:
         alembic("upgrade", "head")
-    assert len(CATALOG_TABLES) == 5  # tables are back for the fixture's cleanup
+    async with session_factory() as s:  # the schema is back, so the fixture can clean up
+        for table in CATALOG_TABLES:
+            assert await s.scalar(text("SELECT to_regclass(:t)"), {"t": table}) is not None
 
 
 def run_seed_command(*args: str) -> subprocess.CompletedProcess[str]:

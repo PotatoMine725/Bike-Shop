@@ -92,3 +92,9 @@ def test_product_missing_slug_is_a_seed_error_not_a_crash(tmp_path):
     with pytest.raises(SeedError) as err:
         load_catalog(write_seed(tmp_path, products))
     assert "slug" in str(err.value)
+
+
+def test_file_without_products_is_rejected(tmp_path):
+    with pytest.raises(SeedError) as err:
+        load_catalog(write_seed(tmp_path, []))
+    assert "no products" in str(err.value)
