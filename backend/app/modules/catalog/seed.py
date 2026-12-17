@@ -1,13 +1,19 @@
 """Load `seed/catalog.json` into the catalog tables.
 
-This module first parses and validates the file (`load_catalog`, pure Python); writing to the
-database comes on top of it.
+`load_catalog` parses and validates the file (pure Python). `seed_catalog` writes it to the
+database in a single transaction.
 """
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from .models import Brand, Category, Product, ProductImage, ProductVariant
 
 DEFAULT_SEED_PATH = Path(__file__).resolve().parents[3] / "seed" / "catalog.json"
 
@@ -180,3 +186,121 @@ def _with_parents(leaves: dict[str, CategorySeed]) -> tuple[CategorySeed, ...]:
     parent_slugs = list(dict.fromkeys(c.parent_slug for c in leaves.values() if c.parent_slug))
     parents = [CategorySeed(slug, PARENT_NAMES[slug], None) for slug in parent_slugs]
     return (*parents, *leaves.values())
+
+
+async def seed_catalog(
+    session_factory: async_sessionmaker[AsyncSession], path: Path = DEFAULT_SEED_PATH
+) -> dict[str, int]:
+    """Upsert the seed file into the database and return the row count of each table.
+
+    The file is validated before any write; all writes share one transaction.
+    """
+    data = load_catalog(path)
+    async with session_factory() as session, session.begin():
+        category_ids = await _upsert_categories(session, data.categories)
+        brand_ids = await _upsert_brands(session, data.brands)
+        await _upsert_products(session, data.products, category_ids, brand_ids)
+        await _reset_id_sequences(session)
+        return {
+            table.__tablename__: await session.scalar(select(func.count()).select_from(table))
+            for table in (Category, Brand, Product, ProductVariant, ProductImage)
+        }
+
+
+async def _upsert_categories(session: AsyncSession, categories) -> dict[str, int]:
+    ids: dict[str, int] = {}
+    for category in categories:  # parents come first, so their ids are known
+        stmt = insert(Category).values(
+            slug=category.slug,
+            name=category.name,
+            parent_id=ids.get(category.parent_slug) if category.parent_slug else None,
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["slug"],
+            set_={"name": stmt.excluded.name, "parent_id": stmt.excluded.parent_id},
+        ).returning(Category.id)
+        ids[category.slug] = await session.scalar(stmt)
+    return ids
+
+
+async def _upsert_brands(session: AsyncSession, brands) -> dict[str, int]:
+    ids: dict[str, int] = {}
+    for brand in brands:
+        stmt = insert(Brand).values(slug=brand.slug, name=brand.name)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["slug"], set_={"name": stmt.excluded.name}
+        ).returning(Brand.id)
+        ids[brand.slug] = await session.scalar(stmt)
+    return ids
+
+
+async def _upsert_products(
+    session: AsyncSession, products, category_ids: dict[str, int], brand_ids: dict[str, int]
+) -> None:
+    product_rows = [
+        {
+            "id": p.id,
+            "category_id": category_ids[p.category_slug],
+            "brand_id": brand_ids[p.brand_slug],
+            "name": p.name,
+            "slug": p.slug,
+            "type": p.type,
+            "description": p.description,
+            "specs": p.specs,
+            "min_price": p.min_price,
+            "is_active": p.is_active,
+        }
+        for p in products
+    ]
+    stmt = insert(Product).values(product_rows)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["slug"],
+            set_={c: stmt.excluded[c] for c in product_rows[0] if c not in ("id", "slug")},
+        )
+    )
+
+    variant_rows = [
+        {
+            "id": v.id,
+            "product_id": p.id,
+            "sku": v.sku,
+            "attributes": v.attributes,
+            "price": v.price,
+            "compare_at_price": v.compare_at_price,
+            "stock": v.stock,
+            "weight_g": v.weight_g,
+        }
+        for p in products
+        for v in p.variants
+    ]
+    stmt = insert(ProductVariant).values(variant_rows)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["sku"],
+            set_={c: stmt.excluded[c] for c in variant_rows[0] if c not in ("id", "sku")},
+        )
+    )
+
+    # Images have no natural key: replace the whole set of each seeded product.
+    await session.execute(
+        ProductImage.__table__.delete().where(ProductImage.product_id.in_([p.id for p in products]))
+    )
+    image_rows = [
+        {"product_id": p.id, "url": url, "sort_order": order}
+        for p in products
+        for order, url in enumerate(p.images)
+    ]
+    if image_rows:
+        await session.execute(insert(ProductImage).values(image_rows))
+
+
+async def _reset_id_sequences(session: AsyncSession) -> None:
+    """Rows were inserted with explicit ids, so move the sequences past them."""
+    for table in ("products", "product_variants"):
+        await session.execute(
+            text(
+                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                f"(SELECT max(id) FROM {table}))"
+            )
+        )
