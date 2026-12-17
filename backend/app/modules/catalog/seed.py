@@ -4,14 +4,21 @@
 database in a single transaction.
 """
 
+import argparse
+import asyncio
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.core.config import get_settings
 
 from .models import Brand, Category, Product, ProductImage, ProductVariant
 
@@ -318,3 +325,31 @@ async def _reset_id_sequences(session: AsyncSession) -> None:
                 f"(SELECT max(id) FROM {table}))"
             )
         )
+
+
+async def _run(path: Path) -> dict[str, int]:
+    engine = create_async_engine(get_settings().database_url, poolclass=NullPool)
+    try:
+        return await seed_catalog(async_sessionmaker(engine, expire_on_commit=False), path)
+    finally:
+        await engine.dispose()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.modules.catalog.seed", description="Load seed/catalog.json."
+    )
+    parser.add_argument("--path", type=Path, default=DEFAULT_SEED_PATH, help="seed file to load")
+    args = parser.parse_args()
+    try:
+        counts = asyncio.run(_run(args.path))
+    except SeedError as exc:
+        sys.exit(f"Seed failed: {exc}")
+    except DBAPIError as exc:  # e.g. a CHECK violation; the transaction was rolled back
+        sys.exit(f"Seed failed, nothing was written: {exc.orig}")
+    for table, total in counts.items():
+        print(f"{table}: {total}")
+
+
+if __name__ == "__main__":
+    main()

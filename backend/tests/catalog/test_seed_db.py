@@ -2,6 +2,9 @@
 `session_factory` fixture empties the catalog tables before and after each test."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from sqlalchemy import func, select
@@ -10,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from app.modules.catalog.models import Brand, Category, Product, ProductImage, ProductVariant
 from app.modules.catalog.seed import DEFAULT_SEED_PATH, SeedError, seed_catalog
 
-from .conftest import CATALOG_TABLES, alembic
+from .conftest import BACKEND, CATALOG_TABLES, alembic
 
 
 def raw_products() -> list[dict]:
@@ -185,3 +188,50 @@ async def test_seed_asks_for_migration_when_tables_are_missing(session_factory):
     finally:
         alembic("upgrade", "head")
     assert len(CATALOG_TABLES) == 5  # tables are back for the fixture's cleanup
+
+
+def run_seed_command(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "app.modules.catalog.seed", *args],
+        cwd=BACKEND,
+        env={**os.environ},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+
+async def test_command_seeds_catalog_and_prints_counts(session_factory):
+    result = run_seed_command()
+
+    assert result.returncode == 0, result.stderr
+    assert await count(session_factory, Product) == 30
+    assert await count(session_factory, ProductVariant) == 143
+    assert "products" in result.stdout and "30" in result.stdout
+
+
+async def test_command_reports_bad_file_without_traceback(session_factory, tmp_path):
+    products = raw_products()[:2]
+    del products[1]["variants"][0]["sku"]
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(products, ensure_ascii=False), encoding="utf-8")
+
+    result = run_seed_command("--path", str(path))
+
+    assert result.returncode == 1
+    assert products[1]["slug"] in result.stderr and "sku" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert await count(session_factory, Product) == 0
+
+
+async def test_command_reports_database_rejection_without_traceback(session_factory, tmp_path):
+    products = raw_products()[:2]
+    products[1]["variants"][0]["stock"] = -1
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(products, ensure_ascii=False), encoding="utf-8")
+
+    result = run_seed_command("--path", str(path))
+
+    assert result.returncode == 1
+    assert "stock" in result.stderr and "Traceback" not in result.stderr
+    assert await count(session_factory, Product) == 0
