@@ -138,8 +138,22 @@ def upgrade() -> None:
         unique=False,
     )
 
+    # The chatbot reindexes products by `updated_at`, so every UPDATE must bump it, including raw
+    # SQL and upserts that bypass the ORM. clock_timestamp(), not now(): now() is frozen for the
+    # whole transaction, so an update inside the same transaction would not move the value.
+    op.execute(
+        "CREATE FUNCTION products_set_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$ "
+        "BEGIN NEW.updated_at := clock_timestamp(); RETURN NEW; END $$"
+    )
+    op.execute(
+        "CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON products "
+        "FOR EACH ROW EXECUTE FUNCTION products_set_updated_at()"
+    )
+
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_products_updated_at ON products")
+    op.execute("DROP FUNCTION IF EXISTS products_set_updated_at()")
     op.drop_index("ix_product_images_product_id_sort_order", table_name="product_images")
     op.drop_table("product_images")
     op.drop_index("ix_product_variants_product_id", table_name="product_variants")

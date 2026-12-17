@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     Computed,
     DateTime,
+    FetchedValue,
     ForeignKey,
     Index,
     Integer,
@@ -68,7 +69,11 @@ class Product(Base):
     avg_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Bumped by the trg_products_updated_at trigger on every UPDATE; FetchedValue tells the ORM
+    # to re-read it after a flush.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), server_onupdate=FetchedValue()
+    )
     # Unaccented full-text vector of name + description; `immutable_unaccent` comes from the
     # chatbot migration (a generated column needs an IMMUTABLE function).
     search_vector: Mapped[Any] = mapped_column(

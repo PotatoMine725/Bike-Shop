@@ -239,3 +239,35 @@ async def test_delete_variant_nulls_image_variant_id(db_session):
         )
     ).one()
     assert row.variant_id is None  # the image itself survives
+
+
+async def _timestamps(session, product_id: int):
+    return (
+        await session.execute(
+            text("SELECT created_at, updated_at FROM products WHERE id = :p"), {"p": product_id}
+        )
+    ).one()
+
+
+async def test_updated_at_bumps_on_raw_sql_update(db_session):
+    product = await make_product(db_session)
+    before = await _timestamps(db_session, product.id)
+
+    await db_session.execute(
+        text("UPDATE products SET name = 'Đổi tên' WHERE id = :p"), {"p": product.id}
+    )
+    after = await _timestamps(db_session, product.id)
+
+    assert after.updated_at > before.updated_at
+    assert after.created_at == before.created_at
+
+
+async def test_updated_at_bumps_on_orm_update(db_session):
+    product = await make_product(db_session)
+    before = await _timestamps(db_session, product.id)
+
+    product.description = "Mô tả mới"
+    await db_session.flush()
+    after = await _timestamps(db_session, product.id)
+
+    assert after.updated_at > before.updated_at
