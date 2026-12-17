@@ -44,3 +44,34 @@ async def test_downgrade_to_chatbot_head_and_back(engine):
 def test_models_match_migration(migrated_db):
     """`alembic check` fails when a model has a column, index or constraint the migration lacks."""
     alembic("check")
+
+
+async def test_expected_indexes_exist(engine):
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            text("SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public'")
+        )
+        defs = {r.indexname: r.indexdef for r in rows}
+
+    plain = [
+        "ix_products_category_id_is_active",
+        "ix_product_variants_product_id",
+        "ix_product_images_product_id_sort_order",
+    ]
+    gin = ["ix_products_specs", "ix_products_search_vector"]
+    for name in plain:
+        assert name in defs, f"missing index {name}"
+    for name in gin:
+        assert name in defs and "USING gin" in defs[name], f"missing GIN index {name}"
+
+    unique_columns = {
+        "categories": "slug",
+        "brands": "slug",
+        "products": "slug",
+        "product_variants": "sku",
+    }
+    for table, column in unique_columns.items():
+        assert any(
+            f"ON public.{table} " in d and "UNIQUE" in d and f"({column})" in d
+            for d in defs.values()
+        ), f"missing UNIQUE index on {table}({column})"
