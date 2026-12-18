@@ -20,11 +20,13 @@ def verify_password(plain_password: str, hashed_password: str | None) -> bool:
         return False
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(user_id: str, username: str) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload = {
         "sub": user_id,
+        "user_id": user_id,
+        "username": username,
         "jti": str(uuid.uuid4()),
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_expire_minutes),

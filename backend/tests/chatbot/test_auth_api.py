@@ -12,6 +12,7 @@ from app.core.security import hash_password, verify_password
 from app.db.session import get_session
 from app.main import app
 from app.modules.auth import service as auth_service
+from app.modules.auth.facebook import FacebookIdentity, FacebookTokenError
 from app.modules.auth.google import GoogleIdentity, GoogleTokenError
 from app.modules.auth.models import InvalidatedToken, User
 
@@ -60,7 +61,9 @@ def test_openapi_declares_bearer_only_for_protected_auth_routes():
     assert paths["/api/auth/logout"]["post"]["security"] == [{"HTTPBearer": []}]
     assert paths["/api/auth/change-password"]["post"]["security"] == [{"HTTPBearer": []}]
     assert "/api/auth/google" in paths
+    assert "/api/auth/facebook" in paths
     assert "security" not in paths["/api/auth/google"]["post"]
+    assert "security" not in paths["/api/auth/facebook"]["post"]
     assert "security" not in paths["/api/auth/register"]["post"]
     assert "security" not in paths["/api/auth/login"]["post"]
 
@@ -95,6 +98,10 @@ async def test_register_login_me_and_password_hash(auth_client, session_factory)
     )
     assert login.status_code == 200
     token = login.json()["data"]["access_token"]
+    claims = jwt.decode(token, options={"verify_signature": False})
+    assert claims["sub"] == data["id"]
+    assert claims["user_id"] == data["id"]
+    assert claims["username"] == data["username"]
 
     me = await auth_client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
@@ -347,6 +354,8 @@ async def test_google_login_creates_google_only_user_and_internal_jwt(
     assert client_ids == ["test-google-client-id"]
     claims = jwt.decode(result["data"]["access_token"], options={"verify_signature": False})
     assert claims["sub"] == result["data"]["user"]["id"]
+    assert claims["user_id"] == result["data"]["user"]["id"]
+    assert claims["username"] == result["data"]["user"]["username"]
     assert claims["jti"]
 
     async with session_factory() as session:
@@ -469,6 +478,163 @@ async def test_google_login_rejects_invalid_or_unverified_identity(auth_client, 
     response = await auth_client.post("/api/auth/google", json={"id_token": "mock-google-id-token"})
 
     assert response.status_code == 401
+
+
+def mock_facebook_verification(
+    monkeypatch, identity: FacebookIdentity
+) -> list[tuple[str, str, str]]:
+    config = type(
+        "TestSettings",
+        (),
+        {
+            "facebook_app_id": "test-facebook-app-id",
+            "facebook_app_secret": "test-facebook-app-secret",
+        },
+    )()
+    calls: list[tuple[str, str, str]] = []
+
+    async def verify(token: str, app_id: str, app_secret: str) -> FacebookIdentity:
+        calls.append((token, app_id, app_secret))
+        return identity
+
+    monkeypatch.setattr(auth_service, "get_settings", lambda: config)
+    monkeypatch.setattr(auth_service, "verify_facebook_access_token", verify)
+    return calls
+
+
+async def test_facebook_login_creates_user_and_internal_jwt(
+    auth_client, session_factory, monkeypatch
+):
+    calls = mock_facebook_verification(
+        monkeypatch,
+        FacebookIdentity(
+            subject="facebook-user-123",
+            email="Bao@Example.com",
+            first_name="Thai",
+            last_name="Bao Pham",
+        ),
+    )
+    response = await auth_client.post(
+        "/api/auth/facebook", json={"access_token": "mock-facebook-access-token"}
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    user_data = result["data"]["user"]
+    assert result["message"] == "Facebook login successfully"
+    assert user_data["email"] == "bao@example.com"
+    assert calls == [
+        (
+            "mock-facebook-access-token",
+            "test-facebook-app-id",
+            "test-facebook-app-secret",
+        )
+    ]
+    claims = jwt.decode(result["data"]["access_token"], options={"verify_signature": False})
+    assert claims["sub"] == user_data["id"]
+    assert claims["user_id"] == user_data["id"]
+    assert claims["username"] == user_data["username"]
+    assert claims["jti"]
+
+    async with session_factory() as session:
+        user = await session.get(User, claims["sub"])
+        assert user is not None
+        assert user.facebook_id == "facebook-user-123"
+        assert user.password is None
+        assert verify_password("anything", user.password) is False
+
+    me = await auth_client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {result['data']['access_token']}"},
+    )
+    assert me.status_code == 200
+    assert me.json()["id"] == user_data["id"]
+
+
+async def test_facebook_login_reuses_existing_linked_user(
+    auth_client, session_factory, monkeypatch
+):
+    mock_facebook_verification(
+        monkeypatch,
+        FacebookIdentity("facebook-repeat", "repeat@example.com", "Repeat", "User"),
+    )
+    payload = {"access_token": "mock-facebook-access-token"}
+
+    first = await auth_client.post("/api/auth/facebook", json=payload)
+    second = await auth_client.post("/api/auth/facebook", json=payload)
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["data"]["user"]["id"] == second.json()["data"]["user"]["id"]
+    async with session_factory() as session:
+        users = list(await session.scalars(select(User)))
+        assert len(users) == 1
+
+
+async def test_facebook_login_allows_missing_email(auth_client, session_factory, monkeypatch):
+    mock_facebook_verification(
+        monkeypatch,
+        FacebookIdentity("facebook-no-email", None, "No", "Email"),
+    )
+    response = await auth_client.post(
+        "/api/auth/facebook", json={"access_token": "mock-facebook-access-token"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["user"]["email"] is None
+    async with session_factory() as session:
+        user = await session.get(User, response.json()["data"]["user"]["id"])
+        assert user is not None
+        assert user.facebook_id == "facebook-no-email"
+        assert user.email is None
+
+
+async def test_facebook_login_does_not_auto_link_existing_email(
+    auth_client, session_factory, monkeypatch
+):
+    existing = User(
+        id=str(uuid.uuid4()),
+        username="existing-facebook-email",
+        email="existing@example.com",
+        password=hash_password("ExistingPassword123!"),
+    )
+    async with session_factory() as session:
+        session.add(existing)
+        await session.commit()
+
+    mock_facebook_verification(
+        monkeypatch,
+        FacebookIdentity("facebook-unlinked", "existing@example.com", "Facebook", "User"),
+    )
+    response = await auth_client.post(
+        "/api/auth/facebook", json={"access_token": "mock-facebook-access-token"}
+    )
+
+    assert response.status_code == 409
+    async with session_factory() as session:
+        user = await session.get(User, existing.id)
+        assert user is not None
+        assert user.facebook_id is None
+
+
+async def test_facebook_login_returns_unauthorized_for_invalid_token(auth_client, monkeypatch):
+    mock_facebook_verification(
+        monkeypatch,
+        FacebookIdentity("unused", None, None, None),
+    )
+
+    async def reject_token(token: str, app_id: str, app_secret: str) -> FacebookIdentity:
+        raise FacebookTokenError
+
+    monkeypatch.setattr(auth_service, "verify_facebook_access_token", reject_token)
+    response = await auth_client.post(
+        "/api/auth/facebook", json={"access_token": "invalid-facebook-access-token"}
+    )
+
+    assert response.status_code == 401
+
+
+async def test_facebook_login_requires_access_token(auth_client):
+    assert (await auth_client.post("/api/auth/facebook", json={})).status_code == 422
 
 
 async def test_google_token_verifier_uses_client_id_and_requires_verified_claims(monkeypatch):

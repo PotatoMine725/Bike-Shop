@@ -11,6 +11,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.modules.auth.facebook import verify_facebook_access_token
 from app.modules.auth.google import GoogleIdentity, verify_google_id_token
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
@@ -30,6 +31,10 @@ class PasswordChangeError(Exception):
 
 
 class GoogleAccountConflict(Exception):
+    pass
+
+
+class FacebookAccountConflict(Exception):
     pass
 
 
@@ -59,7 +64,7 @@ class AuthService:
         user = await self.repository.get_by_username(request.username)
         if user is None or not verify_password(request.password, user.password):
             raise InvalidCredentialsError
-        return user, create_access_token(user.id)
+        return user, create_access_token(user.id, user.username)
 
     async def login_with_google(self, token: str) -> tuple[User, str]:
         identity = await asyncio.to_thread(
@@ -68,7 +73,7 @@ class AuthService:
         google_email = identity.email.strip().lower()
         user = await self.repository.get_by_google_sub(identity.subject)
         if user is not None:
-            return user, create_access_token(user.id)
+            return user, create_access_token(user.id, user.username)
 
         if await self.repository.get_by_email(google_email):
             raise GoogleAccountConflict
@@ -90,18 +95,58 @@ class AuthService:
             await self.session.rollback()
             user = await self.repository.get_by_google_sub(identity.subject)
             if user is not None:
-                return user, create_access_token(user.id)
+                return user, create_access_token(user.id, user.username)
             if await self.repository.get_by_email(google_email):
                 raise GoogleAccountConflict from None
             raise
 
-        return user, create_access_token(user.id)
+        return user, create_access_token(user.id, user.username)
+
+    async def login_with_facebook(self, token: str) -> tuple[User, str]:
+        settings = get_settings()
+        identity = await verify_facebook_access_token(
+            token, settings.facebook_app_id, settings.facebook_app_secret
+        )
+        facebook_email = identity.email.strip().lower() if identity.email else None
+        user = await self.repository.get_by_facebook_id(identity.subject)
+        if user is not None:
+            return user, create_access_token(user.id, user.username)
+
+        if facebook_email and await self.repository.get_by_email(facebook_email):
+            raise FacebookAccountConflict
+
+        user = User(
+            id=str(uuid.uuid4()),
+            username=self._facebook_username(),
+            email=facebook_email,
+            facebook_id=identity.subject,
+            first_name=identity.first_name,
+            last_name=identity.last_name,
+        )
+        self.session.add(user)
+        try:
+            await self.session.commit()
+            await self.session.refresh(user)
+        except IntegrityError:
+            await self.session.rollback()
+            user = await self.repository.get_by_facebook_id(identity.subject)
+            if user is not None:
+                return user, create_access_token(user.id, user.username)
+            if facebook_email and await self.repository.get_by_email(facebook_email):
+                raise FacebookAccountConflict from None
+            raise
+
+        return user, create_access_token(user.id, user.username)
 
     @staticmethod
     def _google_username(identity: GoogleIdentity) -> str:
         local_part = identity.email.partition("@")[0].lower()
         base = re.sub(r"[^a-z0-9._-]+", "-", local_part).strip(".-_") or "google-user"
         return f"{base[:180]}-{uuid.uuid4().hex[:12]}"
+
+    @staticmethod
+    def _facebook_username() -> str:
+        return f"facebook-user-{uuid.uuid4().hex[:24]}"
 
     async def change_password(self, user: User, request: ChangePasswordRequest) -> None:
         if not verify_password(request.current_password, user.password):

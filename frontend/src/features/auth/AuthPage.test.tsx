@@ -11,6 +11,14 @@ vi.mock('./GoogleSignInButton', () => ({
   GoogleSignInButton: () => null,
 }))
 
+vi.mock('./FacebookSignInButton', () => ({
+  FacebookSignInButton: ({ onAccessToken }: { onAccessToken: (token: string) => void }) => (
+    <button onClick={() => onAccessToken('facebook-access-token')} type="button">
+      {messages.facebookLogin}
+    </button>
+  ),
+}))
+
 function renderAuthPage(path: '/login' | '/register') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -92,6 +100,33 @@ describe('AuthPage', () => {
           last_name: 'Pham',
           dob: '2003-01-01',
         }),
+      }),
+    )
+  })
+
+  it('exchanges Facebook token, stores internal JWT and navigates home', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: 'Facebook login successfully',
+          data: { access_token: 'facebook-internal-jwt', token_type: 'bearer', user: {} },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderAuthPage('/login')
+
+    await user.click(screen.getByRole('button', { name: messages.facebookLogin }))
+
+    expect(await screen.findByText('Trang chủ sau đăng nhập')).toBeTruthy()
+    expect(getAccessToken()).toBe('facebook-internal-jwt')
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/facebook',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ access_token: 'facebook-access-token' }),
       }),
     )
   })

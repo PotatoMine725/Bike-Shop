@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     frontend_url: str = "http://localhost:5173"
     google_client_id: str = ""
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
 
     def auth_secret(self) -> str:
         return self.jwt_secret_key or self.jwt_secret

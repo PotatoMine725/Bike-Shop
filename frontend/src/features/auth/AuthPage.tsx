@@ -5,11 +5,13 @@ import { messages } from '@/lib/messages'
 
 import {
   AuthApiError,
+  exchangeFacebookAccessToken,
   exchangeGoogleIdToken,
   loginWithPassword,
   registerWithPassword,
 } from './api'
 import { setAccessToken } from './session'
+import { FacebookSignInButton } from './FacebookSignInButton'
 import { GoogleSignInButton } from './GoogleSignInButton'
 
 interface AuthPageProps {
@@ -38,6 +40,20 @@ export function AuthPage({ mode }: AuthPageProps) {
       navigate('/', { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.googleLoginFailure)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleFacebookAccessToken(accessToken: string) {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await exchangeFacebookAccessToken(accessToken)
+      setAccessToken(response.data.access_token)
+      navigate('/', { replace: true })
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : messages.facebookLoginFailure)
     } finally {
       setBusy(false)
     }
@@ -210,6 +226,9 @@ export function AuthPage({ mode }: AuthPageProps) {
             <span className="h-px flex-1 bg-slate-200" />
           </div>
           <GoogleSignInButton busy={busy} onCredential={handleGoogleCredential} />
+          <div className="mt-3">
+            <FacebookSignInButton busy={busy} onAccessToken={handleFacebookAccessToken} />
+          </div>
         </>
       )}
 

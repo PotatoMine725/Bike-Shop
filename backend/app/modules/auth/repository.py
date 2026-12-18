@@ -23,6 +23,9 @@ class UserRepository:
     async def get_by_google_sub(self, google_sub: str) -> User | None:
         return await self.session.scalar(select(User).where(User.google_sub == google_sub))
 
+    async def get_by_facebook_id(self, facebook_id: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.facebook_id == facebook_id))
+
     async def add(self, user: User) -> User:
         self.session.add(user)
         await self.session.commit()

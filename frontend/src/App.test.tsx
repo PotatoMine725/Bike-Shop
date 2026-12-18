@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import App from './App'
+import { clearAccessToken, setAccessToken } from './features/auth/session'
+import { SESSION_KEY } from './features/chat/session'
+import { messages } from './lib/messages'
 
 function renderPage(path = '/') {
   return render(
@@ -26,6 +29,8 @@ test('renders the home page in a single storefront layout', () => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  clearAccessToken()
+  localStorage.removeItem(SESSION_KEY)
 })
 
 test.each([
@@ -94,6 +99,43 @@ test('keeps navigation, page content and history in sync', async () => {
   expectPage('/products', 'Danh sách sản phẩm')
   await user.click(screen.getByRole('link', { name: 'Trang chủ' }))
   expectPage('/', 'Bike Shop')
+})
+
+test('shows logout when authenticated and clears the session after server logout', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ message: 'Logout successfully' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  localStorage.setItem(SESSION_KEY, 'chat-session-id')
+  setAccessToken('internal-jwt')
+
+  renderPage()
+
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: messages.logout }))
+
+  expect(await screen.findByRole('link', { name: messages.login })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: messages.logout })).not.toBeInTheDocument()
+  expect(localStorage.getItem('access_token')).toBeNull()
+  expect(localStorage.getItem(SESSION_KEY)).toBeNull()
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/auth/logout',
+    expect.objectContaining({
+      method: 'POST',
+      headers: expect.objectContaining({ Authorization: 'Bearer internal-jwt' }),
+    }),
+  )
+})
+
+test('shows login instead of logout when unauthenticated', () => {
+  clearAccessToken()
+  renderPage()
+
+  expect(screen.getByRole('link', { name: messages.login })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: messages.logout })).not.toBeInTheDocument()
 })
 
 test.each(['/khong-ton-tai', '/products/xe-dap-mau/khac'])(

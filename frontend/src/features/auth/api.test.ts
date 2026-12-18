@@ -1,7 +1,10 @@
 import {
+  exchangeFacebookAccessToken,
   exchangeGoogleIdToken,
+  FacebookLoginError,
   GoogleLoginError,
   loginWithPassword,
+  logout,
   registerWithPassword,
 } from './api'
 
@@ -39,6 +42,7 @@ describe('Google login API', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id_token: 'google-id-token' }),
     })
+
     expect(result.data.access_token).toBe('internal-jwt')
   })
 
@@ -74,6 +78,82 @@ describe('Google login API', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'baopham', password: 'secret123' }),
+    })
+  })
+
+  describe('Facebook login API', () => {
+    it('sends Facebook access token and returns the internal access token response', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            message: 'Facebook login successfully',
+            data: {
+              access_token: 'internal-jwt',
+              token_type: 'bearer',
+              user: {
+                id: 'user-id',
+                username: 'facebook-user',
+                email: null,
+                first_name: 'Facebook',
+                last_name: 'User',
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+
+      const result = await exchangeFacebookAccessToken('facebook-access-token')
+
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/facebook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ access_token: 'facebook-access-token' }),
+      })
+
+      expect(result.data.access_token).toBe('internal-jwt')
+    })
+
+    it('returns a clear error for Facebook email conflicts', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ detail: 'Existing account conflict' }), {
+            status: 409,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        ),
+      )
+
+      await expect(exchangeFacebookAccessToken('facebook-access-token')).rejects.toMatchObject({
+        name: FacebookLoginError.name,
+        message: expect.stringContaining('Email này đã có tài khoản'),
+        status: 409,
+      })
+    })
+
+    describe('logout API', () => {
+      it('sends the current JWT as a bearer token to revoke the session', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ message: 'Logout successfully' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+        vi.stubGlobal('fetch', fetchMock)
+
+        await logout('internal-jwt')
+
+        expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer internal-jwt',
+          },
+          body: JSON.stringify({}),
+        })
+      })
     })
   })
 

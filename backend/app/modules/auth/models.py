@@ -47,6 +47,12 @@ class User(Base):
             unique=True,
             postgresql_where=text("google_sub IS NOT NULL"),
         ),
+        Index(
+            "uq_users_facebook_id_not_null",
+            "facebook_id",
+            unique=True,
+            postgresql_where=text("facebook_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -59,6 +65,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     email: Mapped[str | None] = mapped_column(String(255))
     google_sub: Mapped[str | None] = mapped_column(String(255))
+    facebook_id: Mapped[str | None] = mapped_column(String(255))
 
     roles: Mapped[list[Role]] = relationship("Role", secondary="user_roles", back_populates="users")
 

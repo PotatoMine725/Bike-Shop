@@ -72,6 +72,29 @@ class GoogleLoginResponse(BaseModel):
     data: GoogleLoginData
 
 
+class FacebookLoginRequest(BaseModel):
+    access_token: str = Field(min_length=1, max_length=8192)
+
+
+class FacebookUserResponse(BaseModel):
+    id: str
+    username: str
+    email: str | None
+    first_name: str | None
+    last_name: str | None
+
+
+class FacebookLoginData(BaseModel):
+    access_token: str
+    token_type: str
+    user: FacebookUserResponse
+
+
+class FacebookLoginResponse(BaseModel):
+    message: str
+    data: FacebookLoginData
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=72)
     new_password: str = Field(min_length=8, max_length=72)
