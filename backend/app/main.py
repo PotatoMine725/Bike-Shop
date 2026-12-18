@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
+from app.modules.auth.router import router as auth_router
 from app.modules.chatbot.admin_router import router as admin_kb_router
 from app.modules.chatbot.errors import ApiError, api_error_handler
 from app.modules.chatbot.llm.factory import create_chat_provider, create_embedding_provider
@@ -50,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Bike Shop API", openapi_url="/api/openapi.json", docs_url="/api/docs", lifespan=lifespan
+    title="Bike Shop API", openapi_url="/api/openapi.json", docs_url="/docs", lifespan=lifespan
 )
 
 app.add_exception_handler(ApiError, api_error_handler)
@@ -77,6 +78,7 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+api.include_router(auth_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 app.include_router(api)
