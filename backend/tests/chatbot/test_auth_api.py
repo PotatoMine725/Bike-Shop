@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 import uuid
 
@@ -7,9 +8,11 @@ import pytest
 from sqlalchemy import select, text
 
 from app.core.config import get_settings
-from app.core.security import verify_password
+from app.core.security import hash_password, verify_password
 from app.db.session import get_session
 from app.main import app
+from app.modules.auth import service as auth_service
+from app.modules.auth.google import GoogleIdentity, GoogleTokenError
 from app.modules.auth.models import InvalidatedToken, User
 
 
@@ -56,6 +59,8 @@ def test_openapi_declares_bearer_only_for_protected_auth_routes():
     assert paths["/api/auth/me"]["get"]["security"] == [{"HTTPBearer": []}]
     assert paths["/api/auth/logout"]["post"]["security"] == [{"HTTPBearer": []}]
     assert paths["/api/auth/change-password"]["post"]["security"] == [{"HTTPBearer": []}]
+    assert "/api/auth/google" in paths
+    assert "security" not in paths["/api/auth/google"]["post"]
     assert "security" not in paths["/api/auth/register"]["post"]
     assert "security" not in paths["/api/auth/login"]["post"]
 
@@ -302,3 +307,204 @@ async def test_change_password_rejects_wrong_current_mismatch_same_and_unauthori
     assert same.status_code == 400
     assert no_token.status_code == 401
     assert invalid_token.status_code == 401
+
+
+def mock_google_verification(monkeypatch, identity: GoogleIdentity) -> list[str]:
+    client_ids: list[str] = []
+
+    def verify(token: str, client_id: str) -> GoogleIdentity:
+        assert token == "mock-google-id-token"
+        client_ids.append(client_id)
+        return identity
+
+    monkeypatch.setattr(
+        auth_service,
+        "get_settings",
+        lambda: type("TestSettings", (), {"google_client_id": "test-google-client-id"})(),
+    )
+    monkeypatch.setattr(auth_service, "verify_google_id_token", verify)
+    return client_ids
+
+
+async def test_google_login_creates_google_only_user_and_internal_jwt(
+    auth_client, session_factory, monkeypatch
+):
+    client_ids = mock_google_verification(
+        monkeypatch,
+        GoogleIdentity(
+            subject="google-sub-123",
+            email="Bao@Example.com",
+            first_name="Thai Bao",
+            last_name="Pham",
+        ),
+    )
+    response = await auth_client.post("/api/auth/google", json={"id_token": "mock-google-id-token"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["message"] == "Google login successfully"
+    assert result["data"]["user"]["email"] == "bao@example.com"
+    assert client_ids == ["test-google-client-id"]
+    claims = jwt.decode(result["data"]["access_token"], options={"verify_signature": False})
+    assert claims["sub"] == result["data"]["user"]["id"]
+    assert claims["jti"]
+
+    async with session_factory() as session:
+        user = await session.get(User, claims["sub"])
+        assert user is not None
+        assert user.email == "bao@example.com"
+        assert user.google_sub == "google-sub-123"
+        assert user.password is None
+        assert verify_password("anything", user.password) is False
+
+    password_login = await auth_client.post(
+        "/api/auth/login",
+        json={"username": result["data"]["user"]["username"], "password": "anything"},
+    )
+    assert password_login.status_code == 401
+
+    me = await auth_client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {result['data']['access_token']}"},
+    )
+    assert me.status_code == 200
+
+
+async def test_google_login_reuses_existing_google_user_without_duplicates(
+    auth_client, session_factory, monkeypatch
+):
+    mock_google_verification(
+        monkeypatch,
+        GoogleIdentity(
+            subject="google-sub-repeat",
+            email="repeat@example.com",
+            first_name="Repeat",
+            last_name="User",
+        ),
+    )
+    request = {"id_token": "mock-google-id-token"}
+    first = await auth_client.post("/api/auth/google", json=request)
+    second = await auth_client.post("/api/auth/google", json=request)
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["data"]["user"]["id"] == second.json()["data"]["user"]["id"]
+    async with session_factory() as session:
+        users = list(await session.scalars(select(User)))
+        assert len(users) == 1
+
+
+async def test_concurrent_google_logins_create_only_one_user(
+    auth_client, session_factory, monkeypatch
+):
+    mock_google_verification(
+        monkeypatch,
+        GoogleIdentity(
+            subject="google-sub-concurrent",
+            email="concurrent@example.com",
+            first_name="Concurrent",
+            last_name="User",
+        ),
+    )
+    request = {"id_token": "mock-google-id-token"}
+    first, second = await asyncio.gather(
+        auth_client.post("/api/auth/google", json=request),
+        auth_client.post("/api/auth/google", json=request),
+    )
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["data"]["user"]["id"] == second.json()["data"]["user"]["id"]
+    async with session_factory() as session:
+        users = list(await session.scalars(select(User)))
+        assert len(users) == 1
+
+
+async def test_google_login_does_not_auto_link_existing_email(
+    auth_client, session_factory, monkeypatch
+):
+    existing = User(
+        id=str(uuid.uuid4()),
+        username="existing-user",
+        email="existing@example.com",
+        password=hash_password("ExistingPassword123!"),
+    )
+    async with session_factory() as session:
+        session.add(existing)
+        await session.commit()
+
+    mock_google_verification(
+        monkeypatch,
+        GoogleIdentity(
+            subject="unlinked-google-sub",
+            email="existing@example.com",
+            first_name="Google",
+            last_name="User",
+        ),
+    )
+    response = await auth_client.post("/api/auth/google", json={"id_token": "mock-google-id-token"})
+
+    assert response.status_code == 409
+    async with session_factory() as session:
+        user = await session.get(User, existing.id)
+        assert user is not None
+        assert user.google_sub is None
+
+
+async def test_google_login_rejects_invalid_or_unverified_identity(auth_client, monkeypatch):
+    missing_token = await auth_client.post("/api/auth/google", json={})
+    assert missing_token.status_code == 422
+
+    def reject_token(token: str, client_id: str) -> GoogleIdentity:
+        raise GoogleTokenError
+
+    mock_google_verification(
+        monkeypatch,
+        GoogleIdentity(
+            subject="not-used",
+            email="unverified@example.com",
+            first_name=None,
+            last_name=None,
+        ),
+    )
+    monkeypatch.setattr(auth_service, "verify_google_id_token", reject_token)
+    response = await auth_client.post("/api/auth/google", json={"id_token": "mock-google-id-token"})
+
+    assert response.status_code == 401
+
+
+async def test_google_token_verifier_uses_client_id_and_requires_verified_claims(monkeypatch):
+    from app.modules.auth import google as google_auth
+
+    observed_audiences: list[str] = []
+    claims = {
+        "iss": "https://accounts.google.com",
+        "sub": "google-sub-verified",
+        "email": "Verified@Example.com",
+        "email_verified": True,
+        "given_name": "Verified",
+        "family_name": "Person",
+    }
+
+    def fake_verify(token, request, audience):
+        observed_audiences.append(audience)
+        return claims
+
+    monkeypatch.setattr(google_auth.id_token, "verify_oauth2_token", fake_verify)
+    identity = google_auth.verify_google_id_token("signed-token", "configured-client-id")
+    assert identity.email == "verified@example.com"
+    assert observed_audiences == ["configured-client-id"]
+
+    claims["email_verified"] = False
+    with pytest.raises(GoogleTokenError):
+        google_auth.verify_google_id_token("signed-token", "configured-client-id")
+
+    claims["email_verified"] = True
+    claims["iss"] = "https://attacker.example"
+    with pytest.raises(GoogleTokenError):
+        google_auth.verify_google_id_token("signed-token", "configured-client-id")
+
+    def reject_google_signature(token, request, audience):
+        raise ValueError("Invalid signature, expiry, or audience")
+
+    monkeypatch.setattr(google_auth.id_token, "verify_oauth2_token", reject_google_signature)
+    with pytest.raises(GoogleTokenError):
+        google_auth.verify_google_id_token("invalid-token", "configured-client-id")

@@ -49,6 +49,29 @@ class LoginResponse(BaseModel):
     data: LoginData
 
 
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=1, max_length=8192)
+
+
+class GoogleUserResponse(BaseModel):
+    id: str
+    username: str
+    email: str
+    first_name: str | None
+    last_name: str | None
+
+
+class GoogleLoginData(BaseModel):
+    access_token: str
+    token_type: str
+    user: GoogleUserResponse
+
+
+class GoogleLoginResponse(BaseModel):
+    message: str
+    data: GoogleLoginData
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=72)
     new_password: str = Field(min_length=8, max_length=72)

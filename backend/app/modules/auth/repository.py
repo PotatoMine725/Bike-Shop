@@ -17,6 +17,12 @@ class UserRepository:
     async def get_by_id(self, user_id: str) -> User | None:
         return await self.session.get(User, user_id)
 
+    async def get_by_email(self, email: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.email == email))
+
+    async def get_by_google_sub(self, google_sub: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.google_sub == google_sub))
+
     async def add(self, user: User) -> User:
         self.session.add(user)
         await self.session.commit()

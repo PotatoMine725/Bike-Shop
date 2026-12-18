@@ -1,13 +1,17 @@
+import asyncio
+import re
 import uuid
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
     hash_password,
     verify_password,
 )
+from app.modules.auth.google import GoogleIdentity, verify_google_id_token
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 from app.modules.auth.schemas import ChangePasswordRequest, LoginRequest, RegisterRequest
@@ -22,6 +26,10 @@ class InvalidCredentialsError(Exception):
 
 
 class PasswordChangeError(Exception):
+    pass
+
+
+class GoogleAccountConflict(Exception):
     pass
 
 
@@ -52,6 +60,48 @@ class AuthService:
         if user is None or not verify_password(request.password, user.password):
             raise InvalidCredentialsError
         return user, create_access_token(user.id)
+
+    async def login_with_google(self, token: str) -> tuple[User, str]:
+        identity = await asyncio.to_thread(
+            verify_google_id_token, token, get_settings().google_client_id
+        )
+        google_email = identity.email.strip().lower()
+        user = await self.repository.get_by_google_sub(identity.subject)
+        if user is not None:
+            return user, create_access_token(user.id)
+
+        if await self.repository.get_by_email(google_email):
+            raise GoogleAccountConflict
+
+        user = User(
+            id=str(uuid.uuid4()),
+            username=self._google_username(identity),
+            password=None,
+            email=google_email,
+            google_sub=identity.subject,
+            first_name=identity.first_name,
+            last_name=identity.last_name,
+        )
+        self.session.add(user)
+        try:
+            await self.session.commit()
+            await self.session.refresh(user)
+        except IntegrityError:
+            await self.session.rollback()
+            user = await self.repository.get_by_google_sub(identity.subject)
+            if user is not None:
+                return user, create_access_token(user.id)
+            if await self.repository.get_by_email(google_email):
+                raise GoogleAccountConflict from None
+            raise
+
+        return user, create_access_token(user.id)
+
+    @staticmethod
+    def _google_username(identity: GoogleIdentity) -> str:
+        local_part = identity.email.partition("@")[0].lower()
+        base = re.sub(r"[^a-z0-9._-]+", "-", local_part).strip(".-_") or "google-user"
+        return f"{base[:180]}-{uuid.uuid4().hex[:12]}"
 
     async def change_password(self, user: User, request: ChangePasswordRequest) -> None:
         if not verify_password(request.current_password, user.password):

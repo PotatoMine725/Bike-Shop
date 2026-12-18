@@ -32,6 +32,9 @@ export function StoreLayout() {
         <NavLink to="/cart" className={linkStyle}>
           {messages.cart}
         </NavLink>
+        <NavLink to="/login" className={linkStyle}>
+          {messages.login}
+        </NavLink>
       </nav>
       <main className="py-12 sm:py-20">
         <Outlet />
