@@ -10,10 +10,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import decode_access_token
 from app.db.session import get_session
+from app.modules.auth.facebook import (
+    FacebookAPIUnavailable,
+    FacebookLoginNotConfigured,
+    FacebookTokenError,
+)
+from app.modules.auth.google import GoogleLoginNotConfigured, GoogleTokenError
 from app.modules.auth.models import User
 from app.modules.auth.repository import InvalidatedTokenRepository, UserRepository
 from app.modules.auth.schemas import (
     ChangePasswordRequest,
+    FacebookLoginRequest,
+    FacebookLoginResponse,
+    GoogleLoginRequest,
+    GoogleLoginResponse,
     LoginRequest,
     LoginResponse,
     RegisterRequest,
@@ -23,6 +33,8 @@ from app.modules.auth.schemas import (
 from app.modules.auth.service import (
     AuthConflictError,
     AuthService,
+    FacebookAccountConflict,
+    GoogleAccountConflict,
     InvalidCredentialsError,
     PasswordChangeError,
 )
@@ -135,6 +147,89 @@ async def login(request: LoginRequest, session: Session) -> LoginResponse:
             "access_token": access_token,
             "token_type": "bearer",
             "user": _user_response(user),
+        },
+    )
+
+
+@router.post("/google", response_model=GoogleLoginResponse)
+async def google_login(request: GoogleLoginRequest, session: Session) -> GoogleLoginResponse:
+    try:
+        user, access_token = await AuthService(session).login_with_google(request.id_token)
+    except GoogleTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google ID token or unverified email",
+        ) from None
+    except GoogleAccountConflict:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "An account with this email already exists; sign in and link Google "
+                "from account settings"
+            ),
+        ) from None
+    except GoogleLoginNotConfigured:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Google login is not configured",
+        ) from None
+
+    return GoogleLoginResponse(
+        message="Google login successfully",
+        data={
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+            },
+        },
+    )
+
+
+@router.post("/facebook", response_model=FacebookLoginResponse)
+async def facebook_login(request: FacebookLoginRequest, session: Session) -> FacebookLoginResponse:
+    try:
+        user, access_token = await AuthService(session).login_with_facebook(request.access_token)
+    except FacebookTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired Facebook access token",
+        ) from None
+    except FacebookAccountConflict:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "An account with this email already exists; sign in and link Facebook "
+                "from account settings"
+            ),
+        ) from None
+    except FacebookLoginNotConfigured:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Facebook login is not configured",
+        ) from None
+    except FacebookAPIUnavailable:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Facebook authentication service is unavailable",
+        ) from None
+
+    return FacebookLoginResponse(
+        message="Facebook login successfully",
+        data={
+            "access_token": access_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+            },
         },
     )
 

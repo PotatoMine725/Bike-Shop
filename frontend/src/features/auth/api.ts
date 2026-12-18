@@ -1,0 +1,152 @@
+import { messages } from '@/lib/messages'
+
+export interface GoogleLoginResponse {
+  message: string
+  data: {
+    access_token: string
+    token_type: 'bearer'
+    user: {
+      id: string
+      username: string
+      email: string
+      first_name: string | null
+      last_name: string | null
+    }
+  }
+}
+
+export interface FacebookLoginResponse {
+  message: string
+  data: {
+    access_token: string
+    token_type: 'bearer'
+    user: {
+      id: string
+      username: string
+      email: string | null
+      first_name: string | null
+      last_name: string | null
+    }
+  }
+}
+
+export interface AuthUser {
+  id: string
+  username: string
+  first_name: string | null
+  last_name: string | null
+  dob?: string | null
+}
+
+export interface AuthSessionResponse {
+  message: string
+  data: {
+    access_token: string
+    token_type: 'bearer'
+    user: AuthUser
+  }
+}
+
+export interface RegisterRequest {
+  username: string
+  password: string
+  first_name: string
+  last_name: string
+  dob: string
+}
+
+export class AuthApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+    this.name = 'AuthApiError'
+  }
+}
+
+export class GoogleLoginError extends AuthApiError {
+  constructor(message: string, status = 500) {
+    super(message, status)
+    this.name = 'GoogleLoginError'
+  }
+}
+
+export class FacebookLoginError extends AuthApiError {
+  constructor(message: string, status = 500) {
+    super(message, status)
+    this.name = 'FacebookLoginError'
+  }
+}
+
+async function postJson<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as {
+      detail?: unknown
+      message?: unknown
+    }
+    const message =
+      typeof payload.message === 'string'
+        ? payload.message
+        : typeof payload.detail === 'string'
+          ? payload.detail
+          : messages.authRequestFailure
+    throw new AuthApiError(message, response.status)
+  }
+  return (await response.json()) as T
+}
+
+export async function logout(accessToken: string): Promise<void> {
+  await postJson<{ message: string }>('/api/auth/logout', {}, accessToken)
+}
+
+export function loginWithPassword(
+  username: string,
+  password: string,
+): Promise<AuthSessionResponse> {
+  return postJson('/api/auth/login', { username, password })
+}
+
+export function registerWithPassword(request: RegisterRequest): Promise<{
+  message: string
+  data: AuthUser
+}> {
+  return postJson('/api/auth/register', request)
+}
+
+export async function exchangeGoogleIdToken(idToken: string): Promise<GoogleLoginResponse> {
+  try {
+    return await postJson('/api/auth/google', { id_token: idToken })
+  } catch (error) {
+    if (!(error instanceof AuthApiError)) throw error
+    if (error.status === 401) throw new GoogleLoginError(messages.googleTokenInvalid, 401)
+    if (error.status === 409) throw new GoogleLoginError(messages.googleEmailConflict, 409)
+    throw new GoogleLoginError(messages.googleLoginFailure, error.status)
+  }
+}
+
+export async function exchangeFacebookAccessToken(
+  accessToken: string,
+): Promise<FacebookLoginResponse> {
+  try {
+    return await postJson('/api/auth/facebook', { access_token: accessToken })
+  } catch (error) {
+    if (!(error instanceof AuthApiError)) throw error
+    if (error.status === 401) {
+      throw new FacebookLoginError(messages.facebookTokenInvalid, 401)
+    }
+    if (error.status === 409) {
+      throw new FacebookLoginError(messages.facebookEmailConflict, 409)
+    }
+    throw new FacebookLoginError(messages.facebookLoginFailure, error.status)
+  }
+}

@@ -136,14 +136,12 @@ Dùng **JWT access token ngắn hạn + refresh token xoay vòng**. Access token
 
 **Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị.
 
-**Google / Facebook (Authlib, Authorization Code flow):**
+**Google / Facebook login:**
+- `POST /api/auth/google` nhận Google ID token; BE xác minh token, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
+- `POST /api/auth/facebook` nhận Facebook access token từ FE; BE kiểm tra bằng Graph API `debug_token`, lấy hồ sơ từ `/me`, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
+- Tài khoản mới được tạo với ID provider tương ứng; Facebook email là tùy chọn. Tài khoản hiện hữu chỉ được liên kết sau khi người dùng xác thực tài khoản đó.
 
-1. FE chuyển hướng tới `GET /api/auth/{provider}/login`; BE tạo `state` chống CSRF rồi redirect sang provider.
-2. Provider trả về `GET /api/auth/{provider}/callback?code=…`; BE đổi `code` lấy thông tin (email, tên, avatar).
-3. Tìm `social_accounts` theo (provider, provider_user_id). Chưa có → nếu trùng email với user sẵn có thì liên kết, không thì tạo user mới (email coi như đã xác thực).
-4. BE set cookie refresh token và redirect về FE `/auth/callback`; FE gọi `POST /api/auth/refresh` để lấy access token.
-
-Facebook có thể không trả email (người dùng đăng ký bằng SĐT) → FE hiện form bổ sung email. Facebook App cần URL chính sách quyền riêng tư và URL xoá dữ liệu trước khi chuyển sang Live mode; cả hai provider đều yêu cầu redirect URI dùng HTTPS khi deploy.
+Facebook có thể không trả email (người dùng đăng ký bằng SĐT); API vẫn tạo tài khoản dựa trên Facebook ID. Facebook App cần URL chính sách quyền riêng tư và URL xoá dữ liệu trước khi chuyển sang Live mode; cấu hình ứng dụng production cần HTTPS.
 
 **Phân quyền (RBAC):** 2 role `customer` và `admin` (có thể thêm `staff` chỉ xử lý đơn). BE kiểm tra bằng dependency:
 
@@ -230,7 +228,7 @@ Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi
 |---|---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Public |
 | Auth | `POST /auth/verify-email`, `POST /auth/forgot-password`, `POST /auth/reset-password` | Public |
-| Auth | `GET /auth/{google\|facebook}/login`, `GET /auth/{provider}/callback` | Public |
+| Auth | `POST /auth/google` (Google ID token), `POST /auth/facebook` (Facebook access token) | Public |
 | User | `GET/PATCH /me`, `PATCH /me/password`, `GET/POST/PATCH/DELETE /me/addresses` | Customer |
 | Catalog | `GET /categories`, `GET /brands` | Public |
 | Catalog | `GET /products?q=&category=&brand=&min_price=&max_price=&size=&sort=`, `GET /products/{slug}` | Public |

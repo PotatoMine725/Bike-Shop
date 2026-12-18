@@ -1,11 +1,37 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useState, useSyncExternalStore } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { messages } from '@/lib/messages'
+
+import { logout } from '@/features/auth/api'
+import { clearAccessToken, getAccessToken, subscribeToAuthChanges } from '@/features/auth/session'
+import { clearStoredChatSession } from '@/features/chat/session'
 
 const linkStyle =
   'flex min-h-14 items-center gap-2 border-b-2 border-transparent hover:text-blue-700 aria-[current=page]:border-blue-700 aria-[current=page]:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
 
 export function StoreLayout() {
+  const navigate = useNavigate()
+  const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
+  const [logoutError, setLogoutError] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  async function handleLogout() {
+    if (!accessToken) return
+    setLoggingOut(true)
+    setLogoutError('')
+    try {
+      await logout(accessToken)
+      clearAccessToken()
+      clearStoredChatSession()
+      navigate('/login', { replace: true })
+    } catch (reason) {
+      setLogoutError(reason instanceof Error ? reason.message : messages.logoutFailure)
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 text-slate-900 sm:px-8">
       <nav className="flex flex-wrap gap-x-4 border-b border-slate-200 text-sm font-semibold sm:gap-x-8 sm:text-base">
@@ -32,7 +58,26 @@ export function StoreLayout() {
         <NavLink to="/cart" className={linkStyle}>
           {messages.cart}
         </NavLink>
+        {accessToken ? (
+          <button
+            className={`${linkStyle} disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+            type="button"
+          >
+            {loggingOut ? messages.authProcessing : messages.logout}
+          </button>
+        ) : (
+          <NavLink to="/login" className={linkStyle}>
+            {messages.login}
+          </NavLink>
+        )}
       </nav>
+      {logoutError && (
+        <p role="alert" className="mt-4 text-sm text-red-700">
+          {logoutError}
+        </p>
+      )}
       <main className="py-12 sm:py-20">
         <Outlet />
       </main>
