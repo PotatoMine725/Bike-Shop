@@ -4,7 +4,15 @@ from app.modules.chatbot.errors import ApiError
 from app.modules.chatbot.services import VariantView
 
 from . import repository as repo
-from .schemas import ProductDetailOut, ProductImageOut, ProductListItem, ProductPage
+from .cache import BRANDS_KEY, CATEGORIES_KEY, cached_json
+from .schemas import (
+    BrandOut,
+    CategoryNode,
+    ProductDetailOut,
+    ProductImageOut,
+    ProductListItem,
+    ProductPage,
+)
 
 
 def _detail_out(d: repo.DetailRows) -> ProductDetailOut:
@@ -62,3 +70,26 @@ class SqlCatalogService:
         if found is None:
             raise ApiError(404, "product_not_found", "Không tìm thấy sản phẩm.")
         return _detail_out(found)
+
+    async def categories(self) -> list[CategoryNode]:
+        async def load() -> list[dict]:
+            async with self._sf() as session:
+                rows = await repo.list_categories(session)
+            nodes = {c.id: CategoryNode(id=c.id, name=c.name, slug=c.slug) for c in rows}
+            roots: list[CategoryNode] = []
+            for c in rows:
+                parent = nodes.get(c.parent_id) if c.parent_id is not None else None
+                (parent.children if parent else roots).append(nodes[c.id])
+            return [n.model_dump() for n in roots]
+
+        data = await cached_json(self._cache, CATEGORIES_KEY, load)
+        return [CategoryNode.model_validate(n) for n in data]
+
+    async def brands(self) -> list[BrandOut]:
+        async def load() -> list[dict]:
+            async with self._sf() as session:
+                rows = await repo.list_brands(session)
+            return [BrandOut.model_validate(b, from_attributes=True).model_dump() for b in rows]
+
+        data = await cached_json(self._cache, BRANDS_KEY, load)
+        return [BrandOut.model_validate(b) for b in data]

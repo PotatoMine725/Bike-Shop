@@ -35,3 +35,17 @@ class ProductDetailOut(ProductDetail):
     brand_slug: str
     category_slug: str
     images: list[ProductImageOut]
+
+
+class CategoryNode(BaseModel):
+    id: int
+    name: str
+    slug: str
+    children: list["CategoryNode"] = []
+
+
+class BrandOut(BaseModel):
+    id: int
+    name: str
+    slug: str
+    logo_url: str | None = None

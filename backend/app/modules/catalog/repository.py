@@ -164,3 +164,11 @@ async def get_detail(
         )
     ).all()
     return DetailRows(product, row[1], row[2], row[3], row[4], list(variants), list(images))
+
+
+async def list_categories(session: AsyncSession) -> list[Category]:
+    return list((await session.scalars(select(Category).order_by(Category.id))).all())
+
+
+async def list_brands(session: AsyncSession) -> list[Brand]:
+    return list((await session.scalars(select(Brand).order_by(Brand.name, Brand.id))).all())
