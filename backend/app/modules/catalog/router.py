@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.modules.chatbot.errors import ApiError
 
 from .repository import ProductFilters
-from .schemas import ProductPage, ProductSort
+from .schemas import ProductDetailOut, ProductPage, ProductSort
 from .service import SqlCatalogService
 
 router = APIRouter(tags=["catalog"])
@@ -35,5 +35,20 @@ async def list_products(
     if min_price is not None and max_price is not None and min_price > max_price:
         raise ApiError(422, "validation_error", "min_price: must not exceed max_price")
     return await catalog.list_products(
-        ProductFilters(q, category, brand, min_price, max_price, frame_size, sort, page, page_size)
+        ProductFilters(
+            (q or "").strip() or None,
+            category,
+            brand,
+            min_price,
+            max_price,
+            frame_size,
+            sort,
+            page,
+            page_size,
+        )
     )
+
+
+@router.get("/products/{slug}", response_model=ProductDetailOut)
+async def get_product(slug: str, catalog: Catalog) -> ProductDetailOut:
+    return await catalog.get_by_slug(slug)
