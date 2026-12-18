@@ -280,3 +280,51 @@ async def test_reseed_does_not_move_id_sequences_backwards(session_factory):
         await s.flush()
         assert again.id > issued[0]
         assert new_variant.id > issued[1]
+
+
+def renamed_copy(tmp_path, *, category: str | None = None, brand: str | None = None):
+    """Seed file where every product of one category/brand carries a new category/brand name."""
+    products = raw_products()
+    for product in products:
+        if category and product["category"]["slug"] == category:
+            product["category"]["name"] += " (đổi tên)"
+        if brand and product["brand"]["slug"] == brand:
+            product["brand"]["name"] += " (đổi tên)"
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(products, ensure_ascii=False), encoding="utf-8")
+    return path, products
+
+
+async def test_renaming_a_category_bumps_only_its_products(session_factory, tmp_path):
+    """The chatbot indexes the category name inside each product's text."""
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    before = await updated_at_by_id(session_factory)
+
+    path, products = renamed_copy(tmp_path, category="road")
+    await seed_catalog(session_factory, path)
+
+    after = await updated_at_by_id(session_factory)
+    in_category = {p["id"] for p in products if p["category"]["slug"] == "road"}
+    assert in_category
+    for product_id in before:
+        if product_id in in_category:
+            assert after[product_id] > before[product_id], product_id
+        else:
+            assert after[product_id] == before[product_id], product_id
+
+
+async def test_renaming_a_brand_bumps_only_its_products(session_factory, tmp_path):
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    before = await updated_at_by_id(session_factory)
+
+    path, products = renamed_copy(tmp_path, brand="aerion")
+    await seed_catalog(session_factory, path)
+
+    after = await updated_at_by_id(session_factory)
+    of_brand = {p["id"] for p in products if p["brand"]["slug"] == "aerion"}
+    assert of_brand
+    for product_id in before:
+        if product_id in of_brand:
+            assert after[product_id] > before[product_id], product_id
+        else:
+            assert after[product_id] == before[product_id], product_id

@@ -207,9 +207,10 @@ async def seed_catalog(
     data = load_catalog(path)
     async with session_factory() as session, session.begin():
         await _require_tables(session)
-        category_ids = await _upsert_categories(session, data.categories)
-        brand_ids = await _upsert_brands(session, data.brands)
+        category_ids, renamed_categories = await _upsert_categories(session, data.categories)
+        brand_ids, renamed_brands = await _upsert_brands(session, data.brands)
         await _upsert_products(session, data.products, category_ids, brand_ids)
+        await _touch_products(session, renamed_categories, renamed_brands)
         await _reset_id_sequences(session)
         return {
             table.__tablename__: await session.scalar(select(func.count()).select_from(table))
@@ -224,8 +225,13 @@ async def _require_tables(session: AsyncSession) -> None:
             raise SeedError(f"Table {name!r} does not exist: run `alembic upgrade head` first")
 
 
-async def _upsert_categories(session: AsyncSession, categories) -> dict[str, int]:
+async def _upsert_categories(session: AsyncSession, categories) -> tuple[dict[str, int], set[int]]:
+    """Upsert by slug; also return the ids of categories whose name changed."""
+    known = {
+        slug: name for slug, name in await session.execute(select(Category.slug, Category.name))
+    }
     ids: dict[str, int] = {}
+    renamed: set[int] = set()
     for category in categories:  # parents come first, so their ids are known
         stmt = insert(Category).values(
             slug=category.slug,
@@ -237,18 +243,44 @@ async def _upsert_categories(session: AsyncSession, categories) -> dict[str, int
             set_={"name": stmt.excluded.name, "parent_id": stmt.excluded.parent_id},
         ).returning(Category.id)
         ids[category.slug] = await session.scalar(stmt)
-    return ids
+        if category.slug in known and known[category.slug] != category.name:
+            renamed.add(ids[category.slug])
+    return ids, renamed
 
 
-async def _upsert_brands(session: AsyncSession, brands) -> dict[str, int]:
+async def _upsert_brands(session: AsyncSession, brands) -> tuple[dict[str, int], set[int]]:
+    """Upsert by slug; also return the ids of brands whose name changed."""
+    known = {slug: name for slug, name in await session.execute(select(Brand.slug, Brand.name))}
     ids: dict[str, int] = {}
+    renamed: set[int] = set()
     for brand in brands:
         stmt = insert(Brand).values(slug=brand.slug, name=brand.name)
         stmt = stmt.on_conflict_do_update(
             index_elements=["slug"], set_={"name": stmt.excluded.name}
         ).returning(Brand.id)
         ids[brand.slug] = await session.scalar(stmt)
-    return ids
+        if brand.slug in known and known[brand.slug] != brand.name:
+            renamed.add(ids[brand.slug])
+    return ids, renamed
+
+
+async def _touch_products(
+    session: AsyncSession, renamed_categories: set[int], renamed_brands: set[int]
+) -> None:
+    """The chatbot indexes the category and brand names inside each product's text and finds
+    changes through `products.updated_at`, so a rename must move it for the products affected."""
+    if not (renamed_categories or renamed_brands):
+        return
+    await session.execute(
+        Product.__table__.update()
+        .where(
+            or_(
+                Product.category_id.in_(renamed_categories),
+                Product.brand_id.in_(renamed_brands),
+            )
+        )
+        .values(updated_at=func.clock_timestamp())
+    )
 
 
 async def _upsert_products(
