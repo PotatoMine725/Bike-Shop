@@ -55,6 +55,7 @@ async def test_expected_indexes_exist(engine):
 
     plain = [
         "ix_products_category_id_is_active",
+        "ix_products_brand_id",
         "ix_product_variants_product_id",
         "ix_product_images_product_id_sort_order",
     ]

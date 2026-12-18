@@ -86,6 +86,7 @@ def upgrade() -> None:
     op.create_index(
         "ix_products_category_id_is_active", "products", ["category_id", "is_active"], unique=False
     )
+    op.create_index("ix_products_brand_id", "products", ["brand_id"], unique=False)
     op.create_index(
         "ix_products_specs", "products", ["specs"], unique=False, postgresql_using="gin"
     )
@@ -160,6 +161,7 @@ def downgrade() -> None:
     op.drop_table("product_variants")
     op.drop_index("ix_products_search_vector", table_name="products", postgresql_using="gin")
     op.drop_index("ix_products_specs", table_name="products", postgresql_using="gin")
+    op.drop_index("ix_products_brand_id", table_name="products")
     op.drop_index("ix_products_category_id_is_active", table_name="products")
     op.drop_table("products")
     op.drop_table("categories")

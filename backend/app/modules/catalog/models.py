@@ -56,6 +56,7 @@ class Product(Base):
     __table_args__ = (
         CheckConstraint("type IN ('bike', 'part', 'accessory')", name="ck_products_type"),
         Index("ix_products_category_id_is_active", "category_id", "is_active"),
+        Index("ix_products_brand_id", "brand_id"),
         Index("ix_products_specs", "specs", postgresql_using="gin"),
         Index("ix_products_search_vector", "search_vector", postgresql_using="gin"),
     )
