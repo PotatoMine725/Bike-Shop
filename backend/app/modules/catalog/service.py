@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.modules.chatbot.errors import ApiError
-from app.modules.chatbot.services import VariantView
+from app.modules.chatbot.services import ProductDetail, ProductSummary, VariantView
 
 from . import repository as repo
 from .cache import BRANDS_KEY, CATEGORIES_KEY, cached_json
@@ -93,3 +93,34 @@ class SqlCatalogService:
 
         data = await cached_json(self._cache, BRANDS_KEY, load)
         return [BrandOut.model_validate(b) for b in data]
+
+    # --- chatbot `CatalogService` Protocol ----------------------------------------------------
+
+    async def search(
+        self,
+        *,
+        query: str | None,
+        category: str | None,
+        brand: str | None,
+        min_price: int | None,
+        max_price: int | None,
+        size: str | None,
+        limit: int,
+    ) -> list[ProductSummary]:
+        """Active products only; `size` is the frame size (see `ProductFilters.frame_size`)."""
+        f = repo.ProductFilters(
+            q=(query or "").strip() or None,
+            category=category,
+            brand=brand,
+            min_price=min_price,
+            max_price=max_price,
+            frame_size=size,
+            page=1,
+            page_size=max(1, min(limit, 100)),
+        )
+        return (await self.list_products(f)).items
+
+    async def get_detail(self, product_id: int) -> ProductDetail | None:
+        async with self._sf() as session:
+            found = await repo.get_detail(session, product_id=product_id)
+        return _detail_out(found) if found else None
