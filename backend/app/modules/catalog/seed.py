@@ -319,12 +319,17 @@ async def _upsert_products(
 
 
 async def _reset_id_sequences(session: AsyncSession) -> None:
-    """Rows were inserted with explicit ids, so move the sequences past them."""
-    for table in ("products", "product_variants"):
+    """Rows were inserted with explicit ids, so move the sequences past them.
+
+    A sequence is never moved backwards: an id that was issued and then deleted must not be
+    handed out again, because other tables (e.g. chatbot product documents) may still refer to it.
+    """
+    for table in ("products", "product_variants"):  # constants, never user input
         await session.execute(
             text(
-                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
-                f"(SELECT max(id) FROM {table}))"
+                f"SELECT setval(seq, GREATEST((SELECT max(id) FROM {table}), "
+                f"pg_sequence_last_value(seq))) "
+                f"FROM (SELECT pg_get_serial_sequence('{table}', 'id')::regclass AS seq) AS q"
             )
         )
 

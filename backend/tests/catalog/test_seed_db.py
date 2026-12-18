@@ -237,3 +237,46 @@ async def test_command_reports_database_rejection_without_traceback(session_fact
     assert result.returncode == 1
     assert "stock" in result.stderr and "Traceback" not in result.stderr
     assert await count(session_factory, Product) == 0
+
+
+async def test_reseed_does_not_move_id_sequences_backwards(session_factory):
+    """An id that was issued and then deleted must not be handed out again after a reseed:
+    other tables (the chatbot's product documents) may still refer to it."""
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+    async with session_factory() as s:
+        template = await s.get(Product, 1)
+        extra = Product(
+            category_id=template.category_id,
+            brand_id=template.brand_id,
+            name="Tạm",
+            slug="test-temp",
+            type="bike",
+            min_price=1,
+        )
+        s.add(extra)
+        await s.flush()
+        extra_variant = ProductVariant(product_id=extra.id, sku="test-temp-sku", price=1)
+        s.add(extra_variant)
+        await s.flush()
+        issued = (extra.id, extra_variant.id)
+        await s.delete(extra)  # variant goes with it (ON DELETE CASCADE)
+        await s.commit()
+
+    await seed_catalog(session_factory, DEFAULT_SEED_PATH)
+
+    async with session_factory() as s:
+        again = Product(
+            category_id=template.category_id,
+            brand_id=template.brand_id,
+            name="Mới",
+            slug="test-again",
+            type="bike",
+            min_price=1,
+        )
+        s.add(again)
+        await s.flush()
+        new_variant = ProductVariant(product_id=again.id, sku="test-again-sku", price=1)
+        s.add(new_variant)
+        await s.flush()
+        assert again.id > issued[0]
+        assert new_variant.id > issued[1]
