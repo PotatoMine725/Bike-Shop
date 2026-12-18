@@ -271,3 +271,14 @@ async def test_updated_at_bumps_on_orm_update(db_session):
     after = await _timestamps(db_session, product.id)
 
     assert after.updated_at > before.updated_at
+
+
+async def test_updated_at_is_readable_from_the_orm_after_update(db_session):
+    """Reading the attribute after an async flush must not trigger implicit IO."""
+    product = await make_product(db_session)
+    before = product.updated_at
+
+    product.description = "Mô tả mới"
+    await db_session.flush()
+
+    assert product.updated_at > before

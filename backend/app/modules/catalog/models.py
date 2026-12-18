@@ -50,6 +50,9 @@ class Product(Base):
     application code keeps in sync (the seed computes it)."""
 
     __tablename__ = "products"
+    # updated_at is set by a trigger on UPDATE; fetch it with the UPDATE (RETURNING) so that
+    # reading it after an async flush does not trigger implicit IO.
+    __mapper_args__ = {"eager_defaults": True}
     __table_args__ = (
         CheckConstraint("type IN ('bike', 'part', 'accessory')", name="ck_products_type"),
         Index("ix_products_category_id_is_active", "category_id", "is_active"),
