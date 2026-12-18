@@ -42,9 +42,7 @@ def upgrade() -> None:
         sa.Column("role_name", sa.String(length=255), nullable=False),
         sa.Column("permission_name", sa.String(length=255), nullable=False),
         sa.ForeignKeyConstraint(["role_name"], ["roles.name"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(
-            ["permission_name"], ["permissions.name"], ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["permission_name"], ["permissions.name"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("role_name", "permission_name"),
     )
     op.create_table(
