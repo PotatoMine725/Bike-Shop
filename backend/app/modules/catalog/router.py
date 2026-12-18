@@ -2,6 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from app.modules.chatbot.errors import ApiError
+
 from .repository import ProductFilters
 from .schemas import ProductPage, ProductSort
 from .service import SqlCatalogService
@@ -30,6 +32,8 @@ async def list_products(
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ProductPage:
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise ApiError(422, "validation_error", "min_price: must not exceed max_price")
     return await catalog.list_products(
         ProductFilters(q, category, brand, min_price, max_price, frame_size, sort, page, page_size)
     )
