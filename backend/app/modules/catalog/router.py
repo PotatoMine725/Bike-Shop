@@ -1,0 +1,35 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from .repository import ProductFilters
+from .schemas import ProductPage, ProductSort
+from .service import SqlCatalogService
+
+router = APIRouter(tags=["catalog"])
+
+
+def get_catalog(request: Request) -> SqlCatalogService:
+    state = request.app.state
+    return SqlCatalogService(state.session_factory, getattr(state, "redis", None))
+
+
+Catalog = Annotated[SqlCatalogService, Depends(get_catalog)]
+
+
+@router.get("/products", response_model=ProductPage)
+async def list_products(
+    catalog: Catalog,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    category: str | None = None,
+    brand: str | None = None,
+    min_price: Annotated[int | None, Query(ge=0)] = None,
+    max_price: Annotated[int | None, Query(ge=0)] = None,
+    frame_size: Annotated[str | None, Query(max_length=50)] = None,
+    sort: ProductSort = ProductSort.newest,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> ProductPage:
+    return await catalog.list_products(
+        ProductFilters(q, category, brand, min_price, max_price, frame_size, sort, page, page_size)
+    )
