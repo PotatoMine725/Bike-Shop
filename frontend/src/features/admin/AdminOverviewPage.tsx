@@ -7,34 +7,47 @@ import { messages } from '@/lib/messages'
 export function AdminOverviewPage() {
   return (
     <>
-      <PlaceholderPage title={messages.adminOverview} />
-      <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-        {messages.adminOverviewDescription}
-      </p>
+      <PlaceholderPage
+        title={messages.adminOverview}
+        className="text-2xl font-semibold tracking-tight"
+      />
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {managementSections.map((section) => (
-          <Link
-            key={section.path}
-            to={`/admin/${section.path}`}
-            className="group flex min-h-44 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/30 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 motion-reduce:transition-none"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <span className="flex size-11 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                <AdminIcon name={section.icon} className="size-6" />
-              </span>
-              <AdminIcon
-                name="arrow"
-                className="size-5 text-slate-500 transition-transform group-hover:translate-x-1 group-hover:text-blue-700 motion-reduce:transform-none motion-reduce:transition-none"
-              />
-            </div>
-            <h2 className="mt-5 text-base font-semibold tracking-tight text-slate-900">
-              {section.title}
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">{section.description}</p>
-          </Link>
-        ))}
-      </div>
+      <section
+        aria-labelledby="admin-management-title"
+        className="mt-6 overflow-hidden rounded-md border border-slate-200 bg-white"
+      >
+        <h2
+          id="admin-management-title"
+          className="border-b border-slate-200 px-4 py-3.5 text-sm font-semibold sm:px-5"
+        >
+          {messages.adminManagement}
+        </h2>
+        <ul className="divide-y divide-slate-200">
+          {managementSections.map((section) => (
+            <li key={section.path}>
+              <Link
+                to={`/admin/${section.path}`}
+                className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 sm:gap-5 sm:px-5 motion-reduce:transition-none"
+              >
+                <AdminIcon
+                  name={section.icon}
+                  className="size-5 shrink-0 text-slate-500 group-hover:text-blue-800"
+                />
+                <div className="grid min-w-0 flex-1 gap-1 sm:grid-cols-[minmax(7.5rem,1fr)_minmax(0,2fr)] sm:items-center sm:gap-6">
+                  <span className="text-sm font-semibold text-slate-900">{section.title}</span>
+                  <span className="text-sm leading-relaxed text-slate-600">
+                    {section.description}
+                  </span>
+                </div>
+                <AdminIcon
+                  name="arrow"
+                  className="size-4 shrink-0 text-slate-500 group-hover:text-blue-800"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }

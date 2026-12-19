@@ -17,15 +17,26 @@ export default function AdminRoutes() {
             path={section.path}
             element={
               <>
-                <PlaceholderPage title={section.title} />
-                <div className="mt-8 rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600 shadow-sm">
+                <PlaceholderPage
+                  title={section.title}
+                  className="text-2xl font-semibold tracking-tight"
+                />
+                <div className="mt-6 rounded-md border border-slate-200 bg-white px-5 py-6 text-sm text-slate-600">
                   {messages.adminPagePending}
                 </div>
               </>
             }
           />
         ))}
-        <Route path="*" element={<PlaceholderPage title={messages.notFound} />} />
+        <Route
+          path="*"
+          element={
+            <PlaceholderPage
+              title={messages.notFound}
+              className="text-2xl font-semibold tracking-tight"
+            />
+          }
+        />
       </Route>
     </Routes>
   )
