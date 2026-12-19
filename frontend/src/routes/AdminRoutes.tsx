@@ -21,7 +21,7 @@ export default function AdminRoutes() {
                   title={section.title}
                   className="text-2xl font-semibold tracking-tight"
                 />
-                <div className="mt-6 rounded-md border border-slate-200 bg-white px-5 py-6 text-sm text-slate-600">
+                <div className="mt-6 rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)] px-5 py-6 text-sm text-[color:var(--admin-color-muted)]">
                   {messages.adminPagePending}
                 </div>
               </>
