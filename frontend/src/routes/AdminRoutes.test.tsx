@@ -101,3 +101,40 @@ test('offers functional quick links from the overview', async () => {
   await user.click(within(main).getByRole('link', { name: /Sản phẩm/ }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Sản phẩm' })).toBeInTheDocument()
 })
+
+test('supports keyboard toggling and Escape in the mobile admin menu', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+
+  const toggle = await screen.findByRole('button', { name: 'Mở menu quản trị' })
+  const navigation = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(toggle).toHaveAttribute('aria-controls', navigation.id)
+
+  toggle.focus()
+  await user.keyboard('{Enter}')
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(toggle).toHaveAccessibleName('Đóng menu quản trị')
+
+  await user.tab()
+  expect(within(navigation).getByRole('link', { name: 'Tổng quan' })).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(toggle).toHaveFocus()
+})
+
+test('closes the mobile admin menu after choosing a management route', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+
+  const toggle = await screen.findByRole('button', { name: 'Mở menu quản trị' })
+  await user.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+  const navigation = screen.getByRole('navigation', { name: 'Điều hướng quản trị' })
+  await user.click(within(navigation).getByRole('link', { name: 'Đơn hàng' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(toggle).toHaveAccessibleName('Mở menu quản trị')
+  expect(toggle).toHaveFocus()
+})

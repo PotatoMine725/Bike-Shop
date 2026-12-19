@@ -30,6 +30,8 @@ const icons = {
     </>
   ),
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
   store: (
     <>
       <path d="M3 9h18l-2-5H5L3 9Zm1 0v11h16V9M9 20v-6h6v6" />
