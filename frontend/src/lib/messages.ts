@@ -61,4 +61,8 @@ export const messages = {
   orders: 'Đơn hàng của tôi',
   notFound: '404 — Không tìm thấy trang',
   backHome: 'Về trang chủ',
+  adminTitle: 'Quản trị',
+  adminNavigation: 'Điều hướng quản trị',
+  adminOverview: 'Tổng quan',
+  adminLoading: 'Đang tải trang quản trị…',
 }
