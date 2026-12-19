@@ -65,4 +65,13 @@ export const messages = {
   adminNavigation: 'Điều hướng quản trị',
   adminOverview: 'Tổng quan',
   adminLoading: 'Đang tải trang quản trị…',
+  adminOrders: 'Đơn hàng',
+  adminUsers: 'Người dùng',
+  adminWorkspace: 'Quản trị cửa hàng',
+  adminStorefront: 'Về cửa hàng',
+  adminOverviewDescription: 'Truy cập nhanh các khu vực quản lý của cửa hàng.',
+  adminProductsDescription: 'Danh mục, biến thể, giá và tồn kho.',
+  adminOrdersDescription: 'Theo dõi và xử lý đơn hàng.',
+  adminUsersDescription: 'Quản lý tài khoản và quyền truy cập.',
+  adminPagePending: 'Trang này đang được phát triển.',
 }

@@ -10,7 +10,7 @@ export default function App() {
   return (
     <Routes>
       <Route
-        path="/admin"
+        path="/admin/*"
         element={
           <Suspense fallback={<p role="status">{messages.adminLoading}</p>}>
             <AdminRoutes />
