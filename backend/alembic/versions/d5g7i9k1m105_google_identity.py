@@ -44,4 +44,3 @@ def downgrade() -> None:
         nullable=False,
     )
     op.drop_column("users", "google_sub")
-    op.drop_column("users", "email")
