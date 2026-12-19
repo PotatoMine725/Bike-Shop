@@ -138,3 +138,29 @@ test('closes the mobile admin menu after choosing a management route', async () 
   expect(toggle).toHaveAccessibleName('Mở menu quản trị')
   expect(toggle).toHaveFocus()
 })
+
+test.each(['/admin/khong-ton-tai', '/admin/products/khong-ton-tai'])(
+  'offers a way back to the admin overview at %s',
+  async (path) => {
+    const user = userEvent.setup()
+    renderPage(path)
+
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: '404 — Không tìm thấy trang',
+    })
+    const main = screen.getByRole('main')
+    expect(main).toContainElement(heading)
+    expect(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).toBeInTheDocument()
+
+    const overviewLink = within(main).getByRole('link', { name: 'Về tổng quan' })
+    expect(overviewLink).toHaveAttribute('href', '/admin')
+    await user.click(overviewLink)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' })).getByRole('link', {
+        current: 'page',
+      }),
+    ).toHaveAttribute('href', '/admin')
+  },
+)

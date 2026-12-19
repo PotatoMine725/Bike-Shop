@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
@@ -31,10 +31,18 @@ export default function AdminRoutes() {
         <Route
           path="*"
           element={
-            <PlaceholderPage
-              title={messages.notFound}
-              className="text-2xl font-semibold tracking-tight"
-            />
+            <>
+              <PlaceholderPage
+                title={messages.notFound}
+                className="text-2xl font-semibold tracking-tight"
+              />
+              <Link
+                to="/admin"
+                className="mt-5 inline-flex min-h-10 items-center rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)] px-4 text-sm font-semibold text-[color:var(--admin-color-accent)] hover:bg-[var(--admin-color-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--admin-color-focus)]"
+              >
+                {messages.adminBackOverview}
+              </Link>
+            </>
           }
         />
       </Route>

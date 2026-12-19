@@ -65,6 +65,7 @@ export const messages = {
   adminMenuOpen: 'Mở menu quản trị',
   adminMenuClose: 'Đóng menu quản trị',
   adminOverview: 'Tổng quan',
+  adminBackOverview: 'Về tổng quan',
   adminLoading: 'Đang tải trang quản trị…',
   adminOrders: 'Đơn hàng',
   adminUsers: 'Người dùng',
