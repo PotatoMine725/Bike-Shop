@@ -14,6 +14,8 @@ export const messages = {
   adminStatsStock: 'Tồn kho',
   adminStatsOutOfStock: 'Hết hàng',
   adminStatsNearlyOutOfStock: 'Sắp hết hàng',
+  adminStatsNoTopProducts: 'Chưa có sản phẩm bán trong khoảng thời gian này.',
+  adminStatsNoLowStock: 'Không có SKU cần bổ sung tồn kho.',
   productList: 'Danh sách sản phẩm',
   productDetail: 'Chi tiết sản phẩm',
   adminProductDemo: 'Dữ liệu demo',

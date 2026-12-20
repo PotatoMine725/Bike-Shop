@@ -25,3 +25,13 @@ test('shows the ranked products and their formatted sales counts', () => {
   expect(within(rows[2]).getByRole('rowheader', { name: 'Xe đạp MTB' })).toBeInTheDocument()
   expect(within(rows[2]).getByRole('cell', { name: '12' })).toBeInTheDocument()
 })
+
+test('shows an empty sales message without an empty table', () => {
+  render(<TopProductsSummary products={[]} />)
+
+  const section = screen.getByRole('region', { name: 'Sản phẩm bán chạy' })
+  expect(
+    within(section).getByText('Chưa có sản phẩm bán trong khoảng thời gian này.'),
+  ).toBeInTheDocument()
+  expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+})

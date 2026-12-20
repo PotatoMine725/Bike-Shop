@@ -33,3 +33,11 @@ test('shows each variant SKU, current stock and explicit alert status', () => {
   expect(within(rows[2]).getByText('5')).toBeInTheDocument()
   expect(within(rows[2]).getByText('Sắp hết hàng')).toBeInTheDocument()
 })
+
+test('shows an empty inventory alert message independently of the sales data', () => {
+  render(<LowStockSummary variants={[]} />)
+
+  const section = screen.getByRole('region', { name: 'Cảnh báo tồn kho' })
+  expect(within(section).getByText('Không có SKU cần bổ sung tồn kho.')).toBeInTheDocument()
+  expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+})

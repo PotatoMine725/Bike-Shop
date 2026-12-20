@@ -20,61 +20,67 @@ export function LowStockSummary({ variants }: { variants: readonly LowStockVaria
           {messages.adminStatsCurrentStock}
         </span>
       </div>
-      <div
-        role="region"
-        aria-label={messages.adminStatsLowStockTable}
-        tabIndex={0}
-        className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--admin-color-focus)]"
-      >
-        <table className="w-full min-w-88 text-sm">
-          <thead className="border-b border-[color:var(--admin-color-border)] bg-[var(--admin-color-background)] text-[color:var(--admin-color-muted)]">
-            <tr>
-              <th scope="col" className="px-4 py-2.5 text-left font-medium sm:px-5">
-                {messages.adminStatsSku}
-              </th>
-              <th scope="col" className="px-4 py-2.5 text-left font-medium sm:px-5">
-                {messages.products}
-              </th>
-              <th
-                scope="col"
-                className="px-4 py-2.5 text-right font-medium whitespace-nowrap sm:px-5"
-              >
-                {messages.adminStatsStock}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[color:var(--admin-color-border)]">
-            {variants.map((variant) => (
-              <tr key={variant.sku}>
-                <th
-                  scope="row"
-                  className="px-4 py-2.5 text-left text-xs font-medium break-words sm:px-5"
-                >
-                  {variant.sku}
+      {variants.length === 0 ? (
+        <p className="px-4 py-5 text-sm text-[color:var(--admin-color-muted)] sm:px-5">
+          {messages.adminStatsNoLowStock}
+        </p>
+      ) : (
+        <div
+          role="region"
+          aria-label={messages.adminStatsLowStockTable}
+          tabIndex={0}
+          className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--admin-color-focus)]"
+        >
+          <table className="w-full min-w-88 text-sm">
+            <thead className="border-b border-[color:var(--admin-color-border)] bg-[var(--admin-color-background)] text-[color:var(--admin-color-muted)]">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 text-left font-medium sm:px-5">
+                  {messages.adminStatsSku}
                 </th>
-                <td className="px-4 py-2.5 break-words sm:px-5">
-                  <div className="font-medium">{variant.product_name}</div>
-                  <div className="text-xs text-[color:var(--admin-color-muted)]">
-                    {variant.variant_label}
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 text-right sm:px-5">
-                  <div className="font-semibold tabular-nums">
-                    {variant.stock.toLocaleString('vi-VN')}
-                  </div>
-                  <div
-                    className={`text-xs whitespace-nowrap ${variant.stock === 0 ? 'text-red-700' : 'text-[color:var(--admin-color-accent)]'}`}
-                  >
-                    {variant.stock === 0
-                      ? messages.adminStatsOutOfStock
-                      : messages.adminStatsNearlyOutOfStock}
-                  </div>
-                </td>
+                <th scope="col" className="px-4 py-2.5 text-left font-medium sm:px-5">
+                  {messages.products}
+                </th>
+                <th
+                  scope="col"
+                  className="px-4 py-2.5 text-right font-medium whitespace-nowrap sm:px-5"
+                >
+                  {messages.adminStatsStock}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-[color:var(--admin-color-border)]">
+              {variants.map((variant) => (
+                <tr key={variant.sku}>
+                  <th
+                    scope="row"
+                    className="px-4 py-2.5 text-left text-xs font-medium break-words sm:px-5"
+                  >
+                    {variant.sku}
+                  </th>
+                  <td className="px-4 py-2.5 break-words sm:px-5">
+                    <div className="font-medium">{variant.product_name}</div>
+                    <div className="text-xs text-[color:var(--admin-color-muted)]">
+                      {variant.variant_label}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 text-right sm:px-5">
+                    <div className="font-semibold tabular-nums">
+                      {variant.stock.toLocaleString('vi-VN')}
+                    </div>
+                    <div
+                      className={`text-xs whitespace-nowrap ${variant.stock === 0 ? 'text-red-700' : 'text-[color:var(--admin-color-accent)]'}`}
+                    >
+                      {variant.stock === 0
+                        ? messages.adminStatsOutOfStock
+                        : messages.adminStatsNearlyOutOfStock}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   )
 }
