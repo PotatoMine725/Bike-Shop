@@ -71,6 +71,12 @@ export const messages = {
   adminStatsApply: 'Áp dụng',
   adminStatsRangeRequired: 'Vui lòng chọn đầy đủ khoảng thời gian.',
   adminStatsRangeReversed: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
+  adminStatsLoading: 'Đang tải thống kê…',
+  adminStatsUpdating: 'Đang cập nhật thống kê…',
+  adminStatsEmpty: 'Không có đơn hàng trong khoảng thời gian đã chọn.',
+  adminStatsError: 'Không thể tải thống kê. Vui lòng thử lại.',
+  adminStatsRetry: 'Thử lại',
+  adminStatsUnavailable: 'Thống kê sẽ hiển thị khi API được tích hợp.',
   adminOrderStatuses: {
     pending_payment: 'Chờ thanh toán',
     paid: 'Đã thanh toán',
