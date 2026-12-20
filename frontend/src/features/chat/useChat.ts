@@ -39,6 +39,7 @@ export function useChat() {
   const lastTurn = useRef<Turn | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const busy = useRef(false)
+  const mounted = useRef(true)
 
   /** Resolve the session id: restore the stored one (CHAT-107) or create a new one. */
   const ensureSession = useCallback((): Promise<string> => {
@@ -53,7 +54,7 @@ export function useChat() {
           }
         }
         const { id } = await createSession()
-        storeSessionId(id)
+        if (mounted.current) storeSessionId(id) // never resurrect a session after logout
         return id
       })().catch((e) => {
         sessionRef.current = null
@@ -73,7 +74,13 @@ export function useChat() {
     return () => clearInterval(timer)
   }, [lockSeconds > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      abortRef.current?.abort()
+    }
+  }, [])
 
   const run = useCallback(
     async (turn: Turn, addUserBubble: boolean) => {

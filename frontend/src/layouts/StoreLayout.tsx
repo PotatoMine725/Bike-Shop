@@ -82,7 +82,8 @@ export function StoreLayout() {
       <main className="py-12 sm:py-20">
         <Outlet />
       </main>
-      <ChatWidget />
+      {/* key: remount on login/logout so a previous transcript never leaks across accounts */}
+      <ChatWidget key={accessToken ?? 'guest'} />
     </div>
   )
 }

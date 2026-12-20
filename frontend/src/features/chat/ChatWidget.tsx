@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 
-import { ChatPanel } from './ChatPanel'
 import { useChat } from './useChat'
 
-/** Floating chat bubble + panel (CHAT-100..111). Default export so it can be lazy-loaded. */
+// The panel (markdown renderer etc.) loads only once the visitor opens chat (CHAT-100).
+const ChatPanel = lazy(() => import('./ChatPanel').then((m) => ({ default: m.ChatPanel })))
+
+/** Floating chat bubble + panel (CHAT-100..111). Only the panel is code-split; the bubble is light. */
 export default function ChatWidget() {
   const chat = useChat()
   const bubbleRef = useRef<HTMLButtonElement>(null)
@@ -28,7 +30,11 @@ export default function ChatWidget() {
           <span aria-hidden="true">💬</span>
         </button>
       )}
-      {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
+      {open && (
+        <Suspense fallback={null}>
+          <ChatPanel chat={chat} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
   )
 }

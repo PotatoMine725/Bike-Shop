@@ -130,6 +130,32 @@ test('shows logout when authenticated and clears the session after server logout
   )
 })
 
+test('logout closes and resets the open chat widget', async () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url === '/api/auth/logout'
+        ? json({ message: 'Logout successfully' })
+        : url.endsWith('/sessions')
+          ? json({ id: 'new-session' })
+          : json({}, 404),
+    ),
+  )
+  setAccessToken('internal-jwt')
+  renderPage()
+
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Mở trợ lý chat' }))
+  expect(await screen.findByRole('textbox', { name: 'Nhập tin nhắn' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: messages.logout }))
+
+  expect(await screen.findByRole('link', { name: messages.login })).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Nhập tin nhắn' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Mở trợ lý chat' })).toBeInTheDocument()
+})
+
 test('shows login instead of logout when unauthenticated', () => {
   clearAccessToken()
   renderPage()
