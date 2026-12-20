@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 import { messages } from '@/lib/messages'
 
-const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
+import { dashboardNumberFormat } from './numberFormat'
 
 interface DashboardSummaryProps {
   revenue: number
@@ -35,7 +35,7 @@ export function DashboardSummary({ revenue, totalOrders, isDemo }: DashboardSumm
             {messages.adminStatsRevenue}
           </dt>
           <dd className="mt-2 text-2xl leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-3xl">
-            {numberFormat.format(revenue)}đ
+            {dashboardNumberFormat.format(revenue)}đ
           </dd>
         </div>
         <div className="min-w-0 px-4 py-5 sm:px-5">
@@ -43,7 +43,7 @@ export function DashboardSummary({ revenue, totalOrders, isDemo }: DashboardSumm
             {messages.adminStatsTotalOrders}
           </dt>
           <dd className="mt-2 text-2xl leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-3xl">
-            {numberFormat.format(totalOrders)}
+            {dashboardNumberFormat.format(totalOrders)}
           </dd>
         </div>
       </dl>
