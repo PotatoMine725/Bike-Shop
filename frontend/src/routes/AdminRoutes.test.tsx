@@ -56,7 +56,12 @@ test.each(managementRoutes)('renders the management page at %s', async (path, ti
 
 function HistoryBack() {
   const navigate = useNavigate()
-  return <button onClick={() => navigate(-1)}>Back</button>
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>Back</button>
+      <button onClick={() => navigate(1)}>Forward</button>
+    </>
+  )
 }
 
 test('keeps sidebar navigation and browser history in sync', async () => {
@@ -136,7 +141,59 @@ test('closes the mobile admin menu after choosing a management route', async () 
   expect(await screen.findByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeInTheDocument()
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(toggle).toHaveAccessibleName('Mở menu quản trị')
+  expect(screen.getByRole('main')).toHaveFocus()
+})
+
+test('closes the mobile menu when Escape is pressed outside the sidebar', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+
+  const toggle = await screen.findByRole('button', { name: 'Mở menu quản trị' })
+  await user.click(toggle)
+  screen.getByRole('link', { name: 'Về cửa hàng' }).focus()
+
+  await user.keyboard('{Escape}')
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(toggle).toHaveFocus()
+})
+
+test('closes the mobile menu when navigating through an overview quick link', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+
+  const toggle = await screen.findByRole('button', { name: 'Mở menu quản trị' })
+  await user.click(toggle)
+  await user.click(within(screen.getByRole('main')).getByRole('link', { name: /Sản phẩm/ }))
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sản phẩm' })).toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('main')).toHaveFocus()
+})
+
+test('closes the mobile menu when navigating back and forward', async () => {
+  const user = userEvent.setup()
+  render(
+    <MemoryRouter initialEntries={['/admin', '/admin/orders']}>
+      <App />
+      <HistoryBack />
+    </MemoryRouter>,
+  )
+  await screen.findByRole('heading', { level: 1, name: 'Đơn hàng' })
+  const toggle = screen.getByRole('button', { name: 'Mở menu quản trị' })
+
+  await user.click(toggle)
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await user.click(toggle)
+  await user.click(screen.getByRole('button', { name: 'Forward' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
 })
 
 test.each(['/admin/khong-ton-tai', '/admin/products/khong-ton-tai'])(

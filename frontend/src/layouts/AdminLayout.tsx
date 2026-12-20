@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { AdminIcon, managementSections } from '@/features/admin/navigation'
 import { messages } from '@/lib/messages'
@@ -11,27 +11,43 @@ const navigationItems = [
 ]
 
 export function AdminLayout() {
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const [openPath, setOpenPath] = useState<string | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const mainContent = useRef<HTMLElement>(null)
+  const previousPath = useRef(pathname)
+  const menuOpen = openPath === pathname
 
-  function closeMobileMenu() {
+  if (openPath !== null && openPath !== pathname) {
+    setOpenPath(null)
+  }
+
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname
+      mainContent.current?.focus()
+    }
+  }, [pathname])
+
+  function selectNavigationItem() {
     if (menuOpen) {
-      setMenuOpen(false)
-      menuButton.current?.focus()
+      setOpenPath(null)
+      mainContent.current?.focus()
     }
   }
 
   return (
-    <div className="admin-shell min-h-dvh bg-[var(--admin-color-background)] text-[color:var(--admin-color-text)] md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
-      <aside
-        className="border-b border-[color:var(--admin-color-sidebar-border)] bg-[var(--admin-color-sidebar)] text-[color:var(--admin-color-sidebar-text)] md:sticky md:top-0 md:h-dvh md:overflow-auto md:border-r md:border-b-0"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && menuOpen) {
-            event.preventDefault()
-            closeMobileMenu()
-          }
-        }}
-      >
+    <div
+      className="admin-shell min-h-dvh bg-[var(--admin-color-background)] text-[color:var(--admin-color-text)] md:grid md:grid-cols-[14rem_minmax(0,1fr)]"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) {
+          event.preventDefault()
+          setOpenPath(null)
+          menuButton.current?.focus()
+        }
+      }}
+    >
+      <aside className="border-b border-[color:var(--admin-color-sidebar-border)] bg-[var(--admin-color-sidebar)] text-[color:var(--admin-color-sidebar-text)] md:sticky md:top-0 md:h-dvh md:overflow-auto md:border-r md:border-b-0">
         <div className="flex min-h-14 items-center gap-2.5 border-b border-[color:var(--admin-color-sidebar-border)] px-4 py-1.5 md:px-5 md:py-3">
           <span className="flex size-8 shrink-0 items-center justify-center text-[color:var(--admin-color-brand)]">
             <svg
@@ -59,7 +75,7 @@ export function AdminLayout() {
             aria-expanded={menuOpen}
             aria-controls="admin-navigation"
             className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-[color:var(--admin-color-sidebar-text)] hover:bg-[var(--admin-color-sidebar-hover)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--admin-nav-focus)] md:hidden"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => setOpenPath((current) => (current === pathname ? null : pathname))}
           >
             <AdminIcon name={menuOpen ? 'close' : 'menu'} className="size-6" />
           </button>
@@ -74,7 +90,7 @@ export function AdminLayout() {
               key={item.path}
               to={item.path ? `/admin/${item.path}` : '/admin'}
               end
-              onClick={closeMobileMenu}
+              onClick={selectNavigationItem}
               className="flex min-h-10 items-center gap-3 rounded-r-sm border-l-[3px] border-transparent px-3 text-sm font-medium transition-colors hover:bg-[var(--admin-color-sidebar-hover)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--admin-nav-focus)] aria-[current=page]:border-[color:var(--admin-nav-active-indicator)] aria-[current=page]:bg-[var(--admin-nav-active-background)] aria-[current=page]:font-semibold aria-[current=page]:text-[color:var(--admin-nav-active-text)] motion-reduce:transition-none"
             >
               <AdminIcon name={item.icon} className="size-5 shrink-0" />
@@ -96,7 +112,11 @@ export function AdminLayout() {
             {messages.adminStorefront}
           </Link>
         </header>
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          ref={mainContent}
+          tabIndex={-1}
+          className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+        >
           <Outlet />
         </main>
       </div>
