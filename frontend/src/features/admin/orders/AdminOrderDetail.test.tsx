@@ -1,0 +1,183 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AdminOrderDetail } from './AdminOrderDetail'
+import { changeMockOrderStatus, getMockAdminOrder, refundMockOrder } from './mock'
+
+vi.mock('./mock', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./mock')>()
+  return {
+    ...actual,
+    getMockAdminOrder: vi.fn(actual.getMockAdminOrder),
+    changeMockOrderStatus: vi.fn(actual.changeMockOrderStatus),
+    refundMockOrder: vi.fn(actual.refundMockOrder),
+  }
+})
+beforeEach(async () => {
+  vi.stubEnv('DEV', true)
+  const actual = await vi.importActual<typeof import('./mock')>('./mock')
+  vi.mocked(getMockAdminOrder).mockReset().mockImplementation(actual.getMockAdminOrder)
+  vi.mocked(changeMockOrderStatus).mockReset().mockImplementation(actual.changeMockOrderStatus)
+  vi.mocked(refundMockOrder).mockReset().mockImplementation(actual.refundMockOrder)
+})
+afterEach(() => vi.unstubAllEnvs())
+
+function renderDetail(id: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/admin/orders/${id}`]}>
+        <Routes>
+          <Route path="/admin/orders/:id" element={<AdminOrderDetail />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+test('shows the order snapshot, totals, customer, shipping information and chronological history', async () => {
+  renderDetail('order-02')
+  expect(
+    await screen.findByRole('heading', { name: 'Đơn hàng BK2612-0002', level: 1 }),
+  ).toBeInTheDocument()
+  const merchandise = screen.getByRole('region', { name: 'Sản phẩm trong đơn' })
+  expect(within(merchandise).getByText('Xe đạp đường trường Aero R2')).toBeInTheDocument()
+  expect(within(merchandise).getByText('Bình nước thể thao 650 ml')).toBeInTheDocument()
+  const summary = screen.getByRole('region', { name: 'Tổng kết đơn hàng' })
+  expect(
+    within(within(summary).getByText('Tổng tiền').parentElement!).getByText('12.640.000đ', {
+      exact: true,
+    }),
+  ).toBeInTheDocument()
+  expect(screen.getByText('customer02@example.test')).toBeInTheDocument()
+  expect(screen.getByText('Địa chỉ demo 02')).toBeInTheDocument()
+  const history = screen.getByRole('region', { name: 'Lịch sử trạng thái' })
+  expect(within(history).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(history).getByText('Chờ thanh toán → Đã thanh toán')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Về danh sách đơn hàng' })).toHaveAttribute(
+    'href',
+    '/admin/orders',
+  )
+})
+
+test('allows only the next processing action, updates detail and history, and removes cancellation after shipping', async () => {
+  const user = userEvent.setup()
+  renderDetail('order-08')
+  const actions = await screen.findByRole('region', { name: 'Xử lý đơn hàng' })
+  await user.click(within(actions).getByRole('button', { name: 'Bắt đầu xử lý' }))
+  expect(
+    await within(actions).findByRole('button', { name: 'Chuyển sang giao hàng' }),
+  ).toBeInTheDocument()
+  await user.click(within(actions).getByRole('button', { name: 'Chuyển sang giao hàng' }))
+  expect(
+    await within(actions).findByRole('button', { name: 'Xác nhận đã giao' }),
+  ).toBeInTheDocument()
+  expect(within(actions).queryByRole('button', { name: 'Hủy đơn hàng' })).not.toBeInTheDocument()
+  await user.click(within(actions).getByRole('button', { name: 'Xác nhận đã giao' }))
+  expect(await within(actions).findByText('Đã cập nhật trạng thái đơn hàng.')).toBeInTheDocument()
+  const history = screen.getByRole('region', { name: 'Lịch sử trạng thái' })
+  expect(within(history).getAllByRole('listitem')).toHaveLength(5)
+  expect(within(history).getByText('Đang giao → Đã giao')).toBeInTheDocument()
+  expect(changeMockOrderStatus).toHaveBeenCalledTimes(3)
+}, 15000)
+
+test('requires cancellation confirmation and prevents refunds on unpaid orders', async () => {
+  const user = userEvent.setup()
+  renderDetail('order-01')
+  const actions = await screen.findByRole('region', { name: 'Xử lý đơn hàng' })
+  const trigger = within(actions).getByRole('button', { name: 'Hủy đơn hàng' })
+  expect(within(actions).queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
+  await user.click(trigger)
+  const dialog = screen.getByRole('alertdialog', { name: 'Hủy đơn hàng' })
+  expect(within(dialog).getByText(/BK2612-0001/)).toBeInTheDocument()
+  expect(within(dialog).getByRole('button', { name: 'Quay lại' })).toHaveFocus()
+  await user.click(within(dialog).getByRole('button', { name: 'Quay lại' }))
+  expect(trigger).toHaveFocus()
+  expect(changeMockOrderStatus).not.toHaveBeenCalled()
+  await user.click(trigger)
+  await user.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xác nhận hủy' }),
+  )
+  expect(
+    await within(actions).findByText('Không còn thao tác xử lý cho đơn hàng này.'),
+  ).toBeInTheDocument()
+  expect(changeMockOrderStatus).toHaveBeenCalledExactlyOnceWith('order-01', 'cancelled')
+  expect(screen.getByText('Chờ thanh toán → Đã hủy')).toBeInTheDocument()
+})
+
+test('confirms the exact captured amount, refunds once and updates payment and history', async () => {
+  const user = userEvent.setup()
+  renderDetail('order-12')
+  const actions = await screen.findByRole('region', { name: 'Xử lý đơn hàng' })
+  await user.click(within(actions).getByRole('button', { name: 'Hoàn tiền' }))
+  const order = await getMockAdminOrder('order-12')
+  const dialog = screen.getByRole('alertdialog', { name: 'Hoàn tiền đơn hàng' })
+  expect(
+    within(dialog).getByText(
+      new RegExp(new Intl.NumberFormat('vi-VN').format(order!.total).replace(/\./g, '\\.')),
+    ),
+  ).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: 'Xác nhận hoàn tiền' }))
+  expect(
+    await within(actions).findByText('Đã hoàn tiền đơn hàng trong bản demo.'),
+  ).toBeInTheDocument()
+  expect(within(actions).queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
+  expect(screen.getByText('Đã hủy → Đã hoàn tiền')).toBeInTheDocument()
+  expect(refundMockOrder).toHaveBeenCalledExactlyOnceWith('order-12')
+})
+
+test('keeps the previous status and allows retry on a mutation error', async () => {
+  const user = userEvent.setup()
+  vi.mocked(changeMockOrderStatus).mockRejectedValueOnce(new Error('Unavailable'))
+  renderDetail('order-03')
+  const actions = await screen.findByRole('region', { name: 'Xử lý đơn hàng' })
+  await user.click(within(actions).getByRole('button', { name: 'Chuyển sang giao hàng' }))
+  expect(await within(actions).findByRole('alert')).toHaveTextContent(
+    'Không thể cập nhật đơn hàng. Vui lòng thử lại.',
+  )
+  expect(within(actions).getByRole('button', { name: 'Chuyển sang giao hàng' })).toBeEnabled()
+  await user.click(within(actions).getByRole('button', { name: 'Chuyển sang giao hàng' }))
+  expect(
+    await within(actions).findByRole('button', { name: 'Xác nhận đã giao' }),
+  ).toBeInTheDocument()
+})
+
+test('shows missing and production integration states without management actions', async () => {
+  const { unmount } = renderDetail('missing')
+  expect(await screen.findByText('Không tìm thấy đơn hàng.')).toBeInTheDocument()
+  unmount()
+  vi.stubEnv('DEV', false)
+  vi.mocked(getMockAdminOrder).mockClear()
+  renderDetail('order-02')
+  expect(
+    screen.getByText('Chi tiết đơn hàng sẽ hiển thị khi API được tích hợp.'),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Xử lý đơn hàng' })).not.toBeInTheDocument()
+  expect(getMockAdminOrder).not.toHaveBeenCalled()
+})
+
+test('locks the order actions while a status update is pending', async () => {
+  const actual = await vi.importActual<typeof import('./mock')>('./mock')
+  let finish!: () => Promise<void>
+  vi.mocked(changeMockOrderStatus).mockImplementationOnce(
+    (id, status) =>
+      new Promise((resolve) => {
+        finish = async () => resolve(await actual.changeMockOrderStatus(id, status))
+      }),
+  )
+  const user = userEvent.setup()
+  renderDetail('order-09')
+  const actions = await screen.findByRole('region', { name: 'Xử lý đơn hàng' })
+  await user.click(within(actions).getByRole('button', { name: 'Chuyển sang giao hàng' }))
+  const pending = within(actions).getByRole('button', { name: 'Đang xử lý…' })
+  expect(pending).toBeDisabled()
+  expect(within(actions).getByRole('button', { name: 'Hủy đơn hàng' })).toBeDisabled()
+  expect(within(actions).getByRole('button', { name: 'Hoàn tiền' })).toBeDisabled()
+  await user.click(pending)
+  expect(changeMockOrderStatus).toHaveBeenCalledTimes(1)
+  await act(async () => finish())
+  expect(await within(actions).findByRole('button', { name: 'Xác nhận đã giao' })).toBeEnabled()
+})

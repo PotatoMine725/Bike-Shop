@@ -1,0 +1,136 @@
+import { useId, useRef, useState } from 'react'
+import { messages } from '@/lib/messages'
+import { formatOrderMoney } from './format'
+import { OrderConfirmationDialog } from './OrderConfirmationDialog'
+import { allowedNextStatuses, canRefundOrder } from './orderWorkflow'
+import type { AdminOrder, AdminOrderStatus } from './types'
+
+interface OrderActionsProps {
+  order: AdminOrder
+  onChangeStatus: (status: AdminOrderStatus) => Promise<void>
+  onRefund: () => Promise<void>
+}
+const button =
+  'min-h-10 rounded-sm border border-[color:var(--admin-color-border)] px-4 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-color-focus)] disabled:opacity-50'
+
+export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsProps) {
+  const m = messages.adminOrderManagement,
+    titleId = useId(),
+    inFlight = useRef(false)
+  const [pending, setPending] = useState(false),
+    [error, setError] = useState(false),
+    [feedback, setFeedback] = useState(''),
+    [confirmation, setConfirmation] = useState<'cancel' | 'refund' | null>(null)
+  const statuses = allowedNextStatuses(order.status)
+  const refund = canRefundOrder(order)
+  const labels: Partial<Record<AdminOrderStatus, string>> = {
+    processing: m.startProcessing,
+    shipping: m.startShipping,
+    delivered: m.confirmDelivery,
+  }
+  async function change(status: AdminOrderStatus) {
+    if (inFlight.current) return
+    inFlight.current = true
+    setPending(true)
+    setError(false)
+    setFeedback('')
+    try {
+      await onChangeStatus(status)
+      setFeedback(m.statusSuccess)
+    } catch {
+      setError(true)
+    } finally {
+      inFlight.current = false
+      setPending(false)
+    }
+  }
+  async function confirm() {
+    if (confirmation === 'cancel') {
+      await onChangeStatus('cancelled')
+      setFeedback(m.statusSuccess)
+    } else if (confirmation === 'refund') {
+      await onRefund()
+      setFeedback(m.refundSuccess)
+    }
+  }
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="min-w-0 rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)] p-4 sm:p-5"
+    >
+      <h2 id={titleId} className="text-sm font-semibold">
+        {m.process}
+      </h2>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {m.actionError}
+        </p>
+      )}
+      {feedback && (
+        <p role="status" className="mt-2 text-sm text-green-800">
+          {feedback}
+        </p>
+      )}
+      {statuses.length === 0 && !refund ? (
+        <p className="mt-3 text-sm text-[color:var(--admin-color-muted)]">{m.noActions}</p>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {statuses
+            .filter((status) => status !== 'cancelled')
+            .map((status) => (
+              <button
+                key={status}
+                type="button"
+                disabled={pending || confirmation !== null}
+                onClick={() => void change(status)}
+                className={`${button} bg-[var(--admin-color-brand)] text-[color:var(--admin-color-text)] hover:bg-[var(--admin-color-accent)] hover:text-white`}
+              >
+                {pending ? m.processing : labels[status]}
+              </button>
+            ))}
+          {statuses.includes('cancelled') && (
+            <button
+              type="button"
+              disabled={pending || confirmation !== null}
+              onClick={() => {
+                setError(false)
+                setFeedback('')
+                setConfirmation('cancel')
+              }}
+              className={`${button} text-red-700 hover:bg-red-50`}
+            >
+              {m.cancelOrder}
+            </button>
+          )}
+          {refund && (
+            <button
+              type="button"
+              disabled={pending || confirmation !== null}
+              onClick={() => {
+                setError(false)
+                setFeedback('')
+                setConfirmation('refund')
+              }}
+              className={`${button} text-[color:var(--admin-color-accent)] hover:bg-[var(--admin-color-background)]`}
+            >
+              {m.refund}
+            </button>
+          )}
+        </div>
+      )}
+      {confirmation && (
+        <OrderConfirmationDialog
+          title={confirmation === 'cancel' ? m.cancelOrder : m.refundTitle}
+          description={
+            confirmation === 'cancel'
+              ? m.cancelDescription(order.code)
+              : m.refundDescription(order.code, formatOrderMoney(order.total))
+          }
+          confirmLabel={confirmation === 'cancel' ? m.confirmCancel : m.confirmRefund}
+          onConfirm={confirm}
+          onClose={() => setConfirmation(null)}
+        />
+      )}
+    </section>
+  )
+}
