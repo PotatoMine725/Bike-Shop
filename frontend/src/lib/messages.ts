@@ -66,6 +66,11 @@ export const messages = {
   adminStatsOrderStatuses: 'Đơn hàng theo trạng thái',
   adminStatsStatus: 'Trạng thái',
   adminStatsOrderCount: 'Số đơn',
+  adminStatsFromDate: 'Từ ngày',
+  adminStatsToDate: 'Đến ngày',
+  adminStatsApply: 'Áp dụng',
+  adminStatsRangeRequired: 'Vui lòng chọn đầy đủ khoảng thời gian.',
+  adminStatsRangeReversed: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
   adminOrderStatuses: {
     pending_payment: 'Chờ thanh toán',
     paid: 'Đã thanh toán',
