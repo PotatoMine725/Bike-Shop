@@ -30,11 +30,13 @@ describe('ChatWidget while the panel chunk loads', () => {
     render(<ChatWidget />)
     await user.click(screen.getByRole('button', { name: 'Mở trợ lý chat' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải trợ lý…')
+    const loading = screen.getByRole('button', { name: 'Đang tải trợ lý…' })
+    expect(loading).toHaveAttribute('aria-disabled', 'true')
+    expect(loading).toHaveFocus()
 
     gate.release()
     const box = await screen.findByRole('textbox', { name: 'Nhập tin nhắn' })
     expect(box).toHaveFocus()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đang tải trợ lý…' })).not.toBeInTheDocument()
   })
 })
