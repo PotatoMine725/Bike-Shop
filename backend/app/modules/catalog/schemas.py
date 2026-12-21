@@ -14,6 +14,13 @@ class ProductSort(StrEnum):
     price_desc = "price_desc"
 
 
+class ErrorBody(BaseModel):
+    """The API's common error shape (see `ApiError`); used to document error responses."""
+
+    code: str
+    message: str
+
+
 class ProductListItem(ProductSummary):
     brand_slug: str
     category_slug: str

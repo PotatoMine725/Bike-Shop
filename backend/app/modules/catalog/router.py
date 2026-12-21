@@ -5,7 +5,14 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.modules.chatbot.errors import ApiError
 
 from .repository import ProductFilters
-from .schemas import BrandOut, CategoryNode, ProductDetailOut, ProductPage, ProductSort
+from .schemas import (
+    BrandOut,
+    CategoryNode,
+    ErrorBody,
+    ProductDetailOut,
+    ProductPage,
+    ProductSort,
+)
 from .service import SqlCatalogService
 
 router = APIRouter(tags=["catalog"])
@@ -19,7 +26,7 @@ def get_catalog(request: Request) -> SqlCatalogService:
 Catalog = Annotated[SqlCatalogService, Depends(get_catalog)]
 
 
-@router.get("/products", response_model=ProductPage)
+@router.get("/products", response_model=ProductPage, responses={422: {"model": ErrorBody}})
 async def list_products(
     catalog: Catalog,
     q: Annotated[str | None, Query(max_length=200)] = None,
@@ -49,7 +56,11 @@ async def list_products(
     )
 
 
-@router.get("/products/{slug}", response_model=ProductDetailOut)
+@router.get(
+    "/products/{slug}",
+    response_model=ProductDetailOut,
+    responses={404: {"model": ErrorBody}},
+)
 async def get_product(slug: str, catalog: Catalog) -> ProductDetailOut:
     return await catalog.get_by_slug(slug)
 
