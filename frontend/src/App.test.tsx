@@ -49,7 +49,7 @@ test.each([
   ['/auth/callback?code=test-value', 'Đang xử lý đăng nhập'],
   ['/account', 'Tài khoản cá nhân'],
   ['/account/orders', 'Đơn hàng của tôi'],
-])('shows the correct page at %s', (path, title) => {
+])('shows the correct page at %s', async (path, title) => {
   const fetchRequest = vi.spyOn(window, 'fetch').mockRejectedValue(new Error('Unexpected fetch'))
   const xhrSend = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {})
 
@@ -57,7 +57,7 @@ test.each([
   expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(screen.getByRole('navigation')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Mở trợ lý chat' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Mở trợ lý chat' })).toBeInTheDocument()
   expect(screen.getByRole('main')).not.toHaveTextContent('test-value')
   expect(fetchRequest).not.toHaveBeenCalled()
   expect(xhrSend).not.toHaveBeenCalled()
@@ -128,6 +128,32 @@ test('shows logout when authenticated and clears the session after server logout
       headers: expect.objectContaining({ Authorization: 'Bearer internal-jwt' }),
     }),
   )
+})
+
+test('logout closes and resets the open chat widget', async () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url === '/api/auth/logout'
+        ? json({ message: 'Logout successfully' })
+        : url.endsWith('/sessions')
+          ? json({ id: 'new-session' })
+          : json({}, 404),
+    ),
+  )
+  setAccessToken('internal-jwt')
+  renderPage()
+
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Mở trợ lý chat' }))
+  expect(await screen.findByRole('textbox', { name: 'Nhập tin nhắn' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: messages.logout }))
+
+  expect(await screen.findByRole('link', { name: messages.login })).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Nhập tin nhắn' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Mở trợ lý chat' })).toBeInTheDocument()
 })
 
 test('shows login instead of logout when unauthenticated', () => {

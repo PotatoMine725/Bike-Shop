@@ -212,4 +212,14 @@ describe('useChat', () => {
     expect(localStorage.getItem(KEY)).toBeNull()
     expect(result.current.status).toBe('idle')
   })
+
+  it('session_created_after_unmount_is_not_stored', async () => {
+    let resolve!: (v: { id: string }) => void
+    mocked.createSession.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { result, unmount } = renderHook(() => useChat())
+    await act(async () => result.current.setOpen(true))
+    unmount()
+    await act(async () => resolve({ id: 'late' }))
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
 })

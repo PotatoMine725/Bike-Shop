@@ -5,6 +5,7 @@ import { messages } from '@/lib/messages'
 
 import { logout } from '@/features/auth/api'
 import { clearAccessToken, getAccessToken, subscribeToAuthChanges } from '@/features/auth/session'
+import { ChatWidget } from '@/features/chat'
 import { clearStoredChatSession } from '@/features/chat/session'
 
 const linkStyle =
@@ -81,6 +82,8 @@ export function StoreLayout() {
       <main className="py-12 sm:py-20">
         <Outlet />
       </main>
+      {/* key: remount on login/logout so a previous transcript never leaks across accounts */}
+      <ChatWidget key={accessToken ?? 'guest'} />
     </div>
   )
 }
