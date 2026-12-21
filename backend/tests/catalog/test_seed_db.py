@@ -181,7 +181,7 @@ async def test_bad_row_loads_nothing(session_factory, tmp_path):
 
 async def test_seed_asks_for_migration_when_tables_are_missing(session_factory):
     try:
-        alembic("downgrade", "a1c3d5e7f901")
+        alembic("downgrade", "e6h8j0k2n106")
         with pytest.raises(SeedError) as err:
             await seed_catalog(session_factory, DEFAULT_SEED_PATH)
         assert "alembic upgrade head" in str(err.value)

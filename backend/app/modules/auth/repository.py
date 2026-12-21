@@ -1,0 +1,50 @@
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.auth.models import InvalidatedToken, User
+
+
+class UserRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_by_username(self, username: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.username == username))
+
+    async def get_by_id(self, user_id: str) -> User | None:
+        return await self.session.get(User, user_id)
+
+    async def get_by_email(self, email: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.email == email))
+
+    async def get_by_google_sub(self, google_sub: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.google_sub == google_sub))
+
+    async def get_by_facebook_id(self, facebook_id: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.facebook_id == facebook_id))
+
+    async def add(self, user: User) -> User:
+        self.session.add(user)
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+
+class InvalidatedTokenRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def contains(self, token_id: str) -> bool:
+        return await self.session.get(InvalidatedToken, token_id) is not None
+
+    async def add(self, token_id: str, expiry_time: datetime) -> bool:
+        self.session.add(InvalidatedToken(id=token_id, expiry_time=expiry_time))
+        try:
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            return False
+        return True

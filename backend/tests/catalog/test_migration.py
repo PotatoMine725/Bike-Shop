@@ -1,8 +1,13 @@
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 from sqlalchemy import text
+
+from app.db.base import Base
+from app.modules.catalog import models as catalog_models
 
 from .conftest import CATALOG_TABLES, alembic
 
-CHATBOT_HEAD = "a1c3d5e7f901"
+PARENT_REVISION = "e6h8j0k2n106"
 
 
 async def _existing_tables(engine) -> set[str]:
@@ -30,9 +35,9 @@ async def test_catalog_tables_exist(engine):
     assert await _existing_tables(engine) == set(CATALOG_TABLES)
 
 
-async def test_downgrade_to_chatbot_head_and_back(engine):
+async def test_downgrade_to_parent_and_back(engine):
     try:
-        alembic("downgrade", CHATBOT_HEAD)
+        alembic("downgrade", PARENT_REVISION)
         assert await _existing_tables(engine) == set()
         # The chatbot migration owns immutable_unaccent; catalog must not drop it.
         assert await _unaccent_function_exists(engine)
@@ -41,9 +46,28 @@ async def test_downgrade_to_chatbot_head_and_back(engine):
     assert await _existing_tables(engine) == set(CATALOG_TABLES)
 
 
-def test_models_match_migration(migrated_db):
-    """`alembic check` fails when a model has a column, index or constraint the migration lacks."""
-    alembic("check")
+def _catalog_only(obj, name, type_, reflected, compare_to) -> bool:
+    table = obj if type_ == "table" else obj.table
+    return table.name in CATALOG_TABLES
+
+
+def _catalog_diff(connection) -> list:
+    context = MigrationContext.configure(connection, opts={"include_object": _catalog_only})
+    return compare_metadata(context, Base.metadata)
+
+
+async def test_models_match_migration(engine):
+    """What `alembic check` compares (columns, types, indexes, unique and foreign keys), limited
+    to the catalog tables so that drift in another module does not fail this test."""
+    model_tables = {
+        mapper.local_table.name
+        for mapper in Base.registry.mappers
+        if mapper.class_.__module__ == catalog_models.__name__
+    }
+    assert model_tables == set(CATALOG_TABLES)
+
+    async with engine.connect() as conn:
+        assert await conn.run_sync(_catalog_diff) == []
 
 
 async def test_expected_indexes_exist(engine):

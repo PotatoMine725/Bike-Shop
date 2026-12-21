@@ -16,7 +16,33 @@ docker compose up -d
 ```
 
 - Frontend: http://localhost:5173
-- API: http://localhost:8000 (docs: `/api/docs`, health: `/api/health`)
+- API: http://localhost:8000 (docs: `/docs`, health: `/api/health`)
+
+## Google Login (local)
+
+1. In Google Cloud Console, create an OAuth Client ID of type **Web application** and add `http://localhost:5173` to **Authorized JavaScript origins**.
+2. Set `GOOGLE_CLIENT_ID` in the root `.env`. The same public ID is passed to the frontend by Docker Compose and used by FastAPI to verify ID-token audience.
+3. When running Vite directly in PowerShell, set the frontend variable before starting it:
+
+	```powershell
+	$env:VITE_GOOGLE_CLIENT_ID = "your-google-client-id"
+	npm run dev
+	```
+
+Google Identity Services sends an ID token to `POST /api/auth/google`; FastAPI verifies it and returns the Bike Shop JWT. The ID-token flow does not use `GOOGLE_CLIENT_SECRET`; never expose that secret to the frontend.
+
+## Facebook Login (local)
+
+1. Configure Facebook Login for your app in Meta for Developers and add `http://localhost:5173` to its allowed JavaScript SDK domains.
+2. Set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` in the root `.env`. Docker Compose passes only the public App ID to the frontend; the App Secret stays on the backend.
+3. If running Vite directly in PowerShell, pass the public App ID to the frontend:
+
+	```powershell
+	$env:VITE_FACEBOOK_APP_ID = "your-facebook-app-id"
+	npm run dev
+	```
+
+The Facebook JS SDK returns an access token to the frontend, which sends it to `POST /api/auth/facebook`. FastAPI validates it with Facebook Graph API and returns the Bike Shop JWT. For production deployments, set the GitHub Actions repository variable `FACEBOOK_APP_ID` so the frontend image build can include the public App ID. Never expose `FACEBOOK_APP_SECRET` to the frontend.
 
 Chạy riêng từng phần (không Docker):
 

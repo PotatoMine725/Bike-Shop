@@ -1,7 +1,7 @@
 """catalog tables
 
 Revision ID: b2d4f6a8c012
-Revises: a1c3d5e7f901
+Revises: e6h8j0k2n106
 Create Date: 2026-12-17
 """
 
@@ -10,7 +10,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "b2d4f6a8c012"
-down_revision = "a1c3d5e7f901"
+down_revision = "e6h8j0k2n106"
 branch_labels = None
 depends_on = None
 

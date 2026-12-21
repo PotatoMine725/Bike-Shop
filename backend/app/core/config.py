@@ -13,7 +13,16 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://bike:bike@localhost:5432/bike"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = "change-me"
+    jwt_secret_key: str = ""
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
     frontend_url: str = "http://localhost:5173"
+    google_client_id: str = ""
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
+
+    def auth_secret(self) -> str:
+        return self.jwt_secret_key or self.jwt_secret
 
     # Chat + tool calling. See handbook/decisions/0002-llm-provider-layer.md
     # fake | gemini | groq | cerebras | openrouter | openai | openai_compatible

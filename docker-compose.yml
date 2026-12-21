@@ -40,6 +40,8 @@ services:
     command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     environment:
       VITE_API_PROXY: http://api:8000
+      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      VITE_FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
     volumes: ["./frontend:/app"]
     ports: ["127.0.0.1:5173:5173"]
     depends_on: [api]
