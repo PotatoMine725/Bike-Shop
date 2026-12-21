@@ -1,0 +1,63 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { getMockAdminUsers, updateMockAdminUser } from './mock'
+import { defaultUserQuery } from './types'
+import { useAdminUsers, useAdminUserActions } from './useAdminUsers'
+
+vi.mock('./mock', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./mock')>()
+  return {
+    ...actual,
+    getMockAdminUsers: vi.fn(actual.getMockAdminUsers),
+    updateMockAdminUser: vi.fn(actual.updateMockAdminUser),
+  }
+})
+function createWrapper() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  }
+}
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.clearAllMocks()
+})
+
+test('loads users, refreshes after mutation and switches query when filters change', async () => {
+  vi.stubEnv('DEV', true)
+  const query = { ...defaultUserQuery, q: 'customer01' }
+  const { result, rerender } = renderHook(
+    ({ filters }) => ({ list: useAdminUsers(filters), actions: useAdminUserActions() }),
+    { initialProps: { filters: query }, wrapper: createWrapper() },
+  )
+  await waitFor(() => expect(result.current.list.data?.items[0].is_active).toBe(true))
+  expect(result.current.list.source).toBe('demo')
+  const id = result.current.list.data!.items[0].id
+  await act(async () => {
+    await result.current.actions.mutateAsync({ id, patch: { is_active: false } })
+  })
+  await waitFor(() => expect(result.current.list.data?.items[0].is_active).toBe(false))
+  rerender({ filters: { ...query, status: 'active' } })
+  await waitFor(() => expect(result.current.list.data?.total).toBe(0))
+  expect(updateMockAdminUser).toHaveBeenCalledExactlyOnceWith(id, { is_active: false })
+})
+
+test('disables fixtures and mutations outside development', async () => {
+  vi.stubEnv('DEV', false)
+  const { result } = renderHook(
+    () => ({ list: useAdminUsers(defaultUserQuery), actions: useAdminUserActions() }),
+    { wrapper: createWrapper() },
+  )
+  expect(result.current.list.source).toBe('unavailable')
+  expect(result.current.list.fetchStatus).toBe('idle')
+  await act(async () => {
+    await expect(
+      result.current.actions.mutateAsync({ id: 'user-01', patch: { role: 'admin' } }),
+    ).rejects.toThrow()
+  })
+  expect(getMockAdminUsers).not.toHaveBeenCalled()
+  expect(updateMockAdminUser).not.toHaveBeenCalled()
+})
