@@ -222,4 +222,29 @@ describe('useChat', () => {
     await act(async () => resolve({ id: 'late' }))
     expect(localStorage.getItem(KEY)).toBeNull()
   })
+
+  it('stalled_session_setup_times_out_with_a_retryable_error', async () => {
+    vi.useFakeTimers()
+    try {
+      mocked.createSession.mockReturnValueOnce(new Promise(() => {}))
+      const { result } = renderHook(() => useChat())
+      let pending!: Promise<void>
+      act(() => {
+        pending = result.current.send('xin chào')
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001)
+        await pending
+      })
+      expect(result.current.status).toBe('error')
+      expect(result.current.error?.code).toBe('session_timeout')
+
+      mocked.sendMessage.mockReturnValue(fromEvents([token('ok'), done]))
+      await act(async () => result.current.retry())
+      expect(result.current.status).toBe('idle')
+      expect(mocked.createSession).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

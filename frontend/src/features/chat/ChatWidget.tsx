@@ -31,7 +31,16 @@ export default function ChatWidget() {
         </button>
       )}
       {open && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-4 py-3 text-sm text-white shadow-lg"
+            >
+              Đang tải trợ lý…
+            </div>
+          }
+        >
           <ChatPanel chat={chat} onClose={() => setOpen(false)} />
         </Suspense>
       )}

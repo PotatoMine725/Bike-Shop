@@ -12,12 +12,16 @@ export interface ChatError {
   retryAfter?: number
 }
 
+/** Session setup (restore or create) must not hang the composer forever. */
+const SESSION_TIMEOUT_MS = 10_000
+
 const DEFAULT_ERROR = 'Trợ lý đang bận, bạn thử lại sau ít phút nhé.'
 const ERROR_COPY: Record<string, string> = {
   rate_limited: 'Bạn nhắn hơi nhanh, đợi một chút rồi gửi lại nhé.',
   session_busy: 'Mình đang trả lời, bạn đợi chút nhé',
   validation_error: 'Tin nhắn không hợp lệ (tối đa 500 ký tự).',
   network_error: 'Không kết nối được tới trợ lý. Bạn kiểm tra mạng rồi thử lại nhé.',
+  session_timeout: 'Kết nối tới trợ lý quá chậm. Bạn bấm thử lại nhé.',
   session_not_found: 'Phiên chat đã hết hạn, bạn bấm thử lại để mở phiên mới nhé.',
 }
 const copyFor = (code: string) => ERROR_COPY[code] ?? DEFAULT_ERROR
@@ -44,22 +48,35 @@ export function useChat() {
   /** Resolve the session id: restore the stored one (CHAT-107) or create a new one. */
   const ensureSession = useCallback((): Promise<string> => {
     if (!sessionRef.current) {
-      sessionRef.current = (async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let timedOut = false
+      const setup = (async () => {
         const stored = storedSessionId()
         if (stored) {
           const existing = await getSession(stored)
+          if (timedOut) throw new ChatApiError(0, 'session_timeout', 'timeout')
           if (existing) {
             setMessages((prev) => (prev.length ? prev : existing.messages))
             return stored
           }
         }
         const { id } = await createSession()
+        if (timedOut) throw new ChatApiError(0, 'session_timeout', 'timeout')
         if (mounted.current) storeSessionId(id) // never resurrect a session after logout
         return id
-      })().catch((e) => {
-        sessionRef.current = null
-        throw e
+      })()
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true
+          reject(new ChatApiError(0, 'session_timeout', 'timeout'))
+        }, SESSION_TIMEOUT_MS)
       })
+      sessionRef.current = Promise.race([setup, deadline])
+        .finally(() => clearTimeout(timer))
+        .catch((e) => {
+          sessionRef.current = null
+          throw e
+        })
     }
     return sessionRef.current
   }, [])
