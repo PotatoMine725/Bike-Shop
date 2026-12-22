@@ -1,9 +1,17 @@
-from sqlalchemy import func, insert, select, update
+from datetime import timedelta
+from typing import Any
+
+from sqlalchemy import Row, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.models import ProductVariant
+from app.modules.cart.models import Cart, CartItem
+from app.modules.catalog.models import Product, ProductVariant
 from app.modules.orders.models import Order, OrderItem, OrderStatusHistory
 from app.modules.payments.models import Payment
+
+# Payment deadline after creation. Stripe wants a Checkout Session to expire at least 30 minutes
+# after Stripe creates it; 35 leaves room for slow networks, SDK retries and clock skew.
+HOLD_STOCK_FOR = timedelta(minutes=35)
 
 
 class OrderRepository:
@@ -69,3 +77,77 @@ class OrderRepository:
             .where(Payment.order_id == order_id)
             .values(status=status, updated_at=func.now())
         )
+
+    async def find_cart(self, user_id: str) -> int | None:
+        return await self.session.scalar(select(Cart.id).where(Cart.user_id == user_id))
+
+    async def cart_quantities(self, cart_id: int) -> list[tuple[int, int]]:
+        """(variant_id, quantity) of each cart line, in the order they were added."""
+        rows = await self.session.execute(
+            select(CartItem.variant_id, CartItem.quantity)
+            .where(CartItem.cart_id == cart_id)
+            .order_by(CartItem.id)
+        )
+        return [(v, q) for v, q in rows.all()]
+
+    async def get_variants(self, variant_ids: list[int]) -> dict[int, Row]:
+        """Live variant + product data needed to price and snapshot each line, by id."""
+        stmt = (
+            select(
+                ProductVariant.id,
+                ProductVariant.sku,
+                ProductVariant.attributes,
+                ProductVariant.price,
+                ProductVariant.stock,
+                Product.name.label("product_name"),
+                Product.type.label("product_type"),
+                Product.is_active,
+            )
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id.in_(variant_ids))
+            .order_by(ProductVariant.id)
+        )
+        return {r.id: r for r in (await self.session.execute(stmt)).all()}
+
+    async def next_order_id(self) -> tuple[int, str]:
+        """A new `orders.id` and the current year+month in Vietnam time (`yyMM`)."""
+        row = (
+            await self.session.execute(
+                text(
+                    "SELECT nextval(pg_get_serial_sequence('orders', 'id')), "
+                    "to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYMM')"
+                )
+            )
+        ).one()
+        return row[0], row[1]
+
+    async def insert_order(self, values: dict[str, Any]) -> None:
+        await self.session.execute(
+            insert(Order).values(**values, expires_at=func.now() + HOLD_STOCK_FOR)
+        )
+
+    async def insert_items(self, rows: list[dict[str, Any]]) -> None:
+        await self.session.execute(insert(OrderItem), rows)
+
+    async def insert_payment(self, values: dict[str, Any]) -> None:
+        await self.session.execute(insert(Payment).values(**values))
+
+    async def get_order(self, order_id: int) -> Order | None:
+        return await self.session.get(Order, order_id)
+
+    async def list_items(self, order_id: int) -> list[OrderItem]:
+        rows = await self.session.scalars(
+            select(OrderItem).where(OrderItem.order_id == order_id).order_by(OrderItem.id)
+        )
+        return list(rows)
+
+    async def list_history(self, order_id: int) -> list[OrderStatusHistory]:
+        rows = await self.session.scalars(
+            select(OrderStatusHistory)
+            .where(OrderStatusHistory.order_id == order_id)
+            .order_by(OrderStatusHistory.created_at, OrderStatusHistory.id)
+        )
+        return list(rows)
+
+    async def get_payment(self, order_id: int) -> Payment | None:
+        return await self.session.scalar(select(Payment).where(Payment.order_id == order_id))

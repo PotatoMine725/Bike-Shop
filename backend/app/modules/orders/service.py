@@ -1,8 +1,33 @@
+import uuid
 from collections.abc import Sequence
 
+from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.chatbot.errors import ApiError
+from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
 from app.modules.orders.repository import OrderRepository
+from app.modules.orders.schemas import (
+    CheckoutIn,
+    HistoryOut,
+    OrderItemOut,
+    OrderOut,
+    PaymentOut,
+    ShippingAddress,
+)
+
+ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
+
+
+def _priced(lines: list[tuple[int, int]], variants: dict[int, Row]) -> OrderAmounts:
+    return price_order(
+        [
+            PricedLine(
+                unit_price=variants[v].price, quantity=q, product_type=variants[v].product_type
+            )
+            for v, q in lines
+        ]
+    )
 
 
 class OrderService:
@@ -40,3 +65,101 @@ class OrderService:
         await self.repo.add_stock(await self.repo.item_quantities(order_id))
         await self.repo.set_payment_status(order_id, "cancelled")
         return True
+
+    async def checkout(self, user_id: str, data: CheckoutIn) -> OrderOut:
+        """Creates a `pending_payment` order from the user's cart and holds its stock.
+
+        Prices come from the DB, never from the client. The cart is left as it is: it is only
+        trimmed once the order is paid (#64).
+        """
+        cart_id = await self.repo.find_cart(user_id)
+        lines = await self.repo.cart_quantities(cart_id)
+        variants = await self.repo.get_variants(sorted(v for v, _ in lines))
+        amounts = _priced(lines, variants)
+
+        await self.repo.add_stock({v: -q for v, q in lines})
+        order_id, month = await self.repo.next_order_id()
+        await self.repo.insert_order(
+            {
+                "id": order_id,
+                "code": f"BK{month}-{order_id:04d}",
+                "user_id": user_id,
+                "status": "pending_payment",
+                "subtotal": amounts.subtotal,
+                "discount": amounts.discount,
+                "shipping_fee": amounts.shipping_fee,
+                "total": amounts.total,
+                "contact_email": data.contact_email,
+                "shipping_address": data.shipping_address.model_dump(),
+                "note": data.note,
+            }
+        )
+        await self.repo.insert_items(
+            [
+                {
+                    "order_id": order_id,
+                    "variant_id": v,
+                    "sku": variants[v].sku,
+                    "product_name": variants[v].product_name,
+                    "variant_label": variant_label(variants[v].attributes),
+                    "unit_price": variants[v].price,
+                    "quantity": q,
+                }
+                for v, q in lines
+            ]
+        )
+        # Creation is not a change of status, but it is recorded the same way.
+        await self.repo.add_history(order_id, None, "pending_payment", user_id)
+        await self.repo.insert_payment(
+            {
+                "order_id": order_id,
+                "provider": "stripe",
+                "amount": amounts.total,
+                "currency": "vnd",
+                "status": "pending",
+                "idempotency_key": uuid.uuid4(),
+            }
+        )
+        await self.session.commit()
+        return await self.get_detail(order_id)
+
+    async def get_detail(self, order_id: int) -> OrderOut:
+        order = await self.repo.get_order(order_id)
+        if order is None:
+            raise ORDER_NOT_FOUND
+        payment = await self.repo.get_payment(order_id)
+        return OrderOut(
+            code=order.code,
+            status=order.status,
+            created_at=order.created_at,
+            expires_at=order.expires_at,
+            subtotal=order.subtotal,
+            discount=order.discount,
+            shipping_fee=order.shipping_fee,
+            total=order.total,
+            contact_email=order.contact_email,
+            shipping_address=ShippingAddress(**order.shipping_address),
+            note=order.note,
+            items=[
+                OrderItemOut(
+                    variant_id=i.variant_id,
+                    sku=i.sku,
+                    product_name=i.product_name,
+                    variant_label=i.variant_label,
+                    unit_price=i.unit_price,
+                    quantity=i.quantity,
+                    line_total=i.unit_price * i.quantity,
+                )
+                for i in await self.repo.list_items(order_id)
+            ],
+            history=[
+                HistoryOut(
+                    from_status=h.from_status, to_status=h.to_status, created_at=h.created_at
+                )
+                for h in await self.repo.list_history(order_id)
+            ],
+            # The Checkout Session (and its URL) is created by #63.
+            payment=PaymentOut(
+                status=payment.status, checkout_url=payment.checkout_url, paid_at=payment.paid_at
+            ),
+        )
