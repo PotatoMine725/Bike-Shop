@@ -30,3 +30,8 @@ async def update_item(
     item_id: int, body: UpdateItemIn, user: CurrentUser, session: Session
 ) -> CartOut:
     return await CartService(session).update_item(user.id, item_id, body.quantity)
+
+
+@router.delete("/items/{item_id}")
+async def remove_item(item_id: int, user: CurrentUser, session: Session) -> CartOut:
+    return await CartService(session).remove_item(user.id, item_id)

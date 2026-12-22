@@ -1,4 +1,4 @@
-from sqlalchemy import Row, case, func, select, update
+from sqlalchemy import Row, case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -102,3 +102,6 @@ class CartRepository:
         await self.session.execute(
             update(CartItem).where(CartItem.id == item_id).values(quantity=quantity)
         )
+
+    async def delete_item(self, item_id: int) -> None:
+        await self.session.execute(delete(CartItem).where(CartItem.id == item_id))

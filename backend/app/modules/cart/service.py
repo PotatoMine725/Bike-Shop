@@ -93,6 +93,12 @@ class CartService:
             await self.repo.set_quantity(item_id, quantity)
         return await self._commit_and_read(user_id)
 
+    async def remove_item(self, user_id: str, item_id: int) -> CartOut:
+        cart_id = await self.repo.lock_cart(user_id)
+        await self._get_item(cart_id, item_id)
+        await self.repo.delete_item(item_id)
+        return await self._commit_and_read(user_id)
+
     async def _get_item(self, cart_id: int, item_id: int):
         item = await self.repo.get_item(cart_id, item_id)
         if item is None:
