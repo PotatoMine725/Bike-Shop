@@ -1,6 +1,14 @@
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+MAX_ITEM_QUANTITY = 99
+MAX_MERGE_ITEMS = 100
+MAX_ID = 2**63 - 1  # BIGINT
+
+Id = Annotated[int, Field(ge=1, le=MAX_ID)]
+Quantity = Annotated[int, Field(ge=1, le=MAX_ITEM_QUANTITY)]
 
 
 class LineStatus(StrEnum):
@@ -34,21 +42,21 @@ class CartOut(BaseModel):
 
 
 class AddItemIn(BaseModel):
-    variant_id: int
-    quantity: int
+    variant_id: Id
+    quantity: Quantity
 
 
 class UpdateItemIn(BaseModel):
-    quantity: int
+    quantity: Quantity
 
 
 class MergeLineIn(BaseModel):
-    variant_id: int
-    quantity: int
+    variant_id: Id
+    quantity: Quantity
 
 
 class MergeIn(BaseModel):
-    items: list[MergeLineIn]
+    items: list[MergeLineIn] = Field(max_length=MAX_MERGE_ITEMS)
 
 
 class AdjustmentReason(StrEnum):

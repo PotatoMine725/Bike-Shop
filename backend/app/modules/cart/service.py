@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.cart.schemas import (
+    MAX_ITEM_QUANTITY,
     Adjustment,
     AdjustmentReason,
     CartItemOut,
@@ -12,8 +13,6 @@ from app.modules.cart.schemas import (
     MergeOut,
 )
 from app.modules.chatbot.errors import ApiError
-
-MAX_ITEM_QUANTITY = 99
 
 
 def check_quantity(quantity: int, stock: int) -> None:

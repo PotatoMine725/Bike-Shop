@@ -1,18 +1,19 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
-from app.modules.cart.schemas import AddItemIn, CartOut, MergeIn, MergeOut, UpdateItemIn
+from app.modules.cart.schemas import MAX_ID, AddItemIn, CartOut, MergeIn, MergeOut, UpdateItemIn
 from app.modules.cart.service import CartService
 
 router = APIRouter(prefix="/cart", tags=["cart"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Session = Annotated[AsyncSession, Depends(get_session)]
+ItemId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
 @router.get("")
@@ -27,13 +28,13 @@ async def add_item(body: AddItemIn, user: CurrentUser, session: Session) -> Cart
 
 @router.patch("/items/{item_id}")
 async def update_item(
-    item_id: int, body: UpdateItemIn, user: CurrentUser, session: Session
+    item_id: ItemId, body: UpdateItemIn, user: CurrentUser, session: Session
 ) -> CartOut:
     return await CartService(session).update_item(user.id, item_id, body.quantity)
 
 
 @router.delete("/items/{item_id}")
-async def remove_item(item_id: int, user: CurrentUser, session: Session) -> CartOut:
+async def remove_item(item_id: ItemId, user: CurrentUser, session: Session) -> CartOut:
     return await CartService(session).remove_item(user.id, item_id)
 
 

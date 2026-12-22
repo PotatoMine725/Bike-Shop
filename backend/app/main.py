@@ -60,8 +60,8 @@ app.add_exception_handler(ApiError, api_error_handler)
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    """Chatbot endpoints use the API's common `{code, message}` error shape (CHAT-086)."""
-    if request.url.path.startswith(("/api/admin/kb-documents", "/api/chat")):
+    """Chatbot and cart endpoints use the API's common `{code, message}` error shape."""
+    if request.url.path.startswith(("/api/admin/kb-documents", "/api/chat", "/api/cart")):
         first = exc.errors()[0] if exc.errors() else {}
         field = ".".join(str(p) for p in first.get("loc", ())[1:])
         return JSONResponse(
