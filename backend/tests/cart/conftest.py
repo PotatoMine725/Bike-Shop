@@ -216,3 +216,24 @@ async def cart_rows(factory) -> list[tuple]:
             )
         )
         return [tuple(r) for r in rows]
+
+
+async def put_line(factory, user_id: str, variant_id: int, quantity: int) -> int:
+    """Insert a cart line straight into the DB (creating the cart if needed); returns its id."""
+    async with factory() as s:
+        cart_id = await s.scalar(
+            text(
+                "INSERT INTO carts (user_id) VALUES (:u) "
+                "ON CONFLICT (user_id) DO UPDATE SET updated_at = now() RETURNING id"
+            ),
+            {"u": user_id},
+        )
+        item_id = await s.scalar(
+            text(
+                "INSERT INTO cart_items (cart_id, variant_id, quantity) "
+                "VALUES (:c, :v, :q) RETURNING id"
+            ),
+            {"c": cart_id, "v": variant_id, "q": quantity},
+        )
+        await s.commit()
+        return item_id

@@ -1,7 +1,33 @@
+from enum import StrEnum
+
 from pydantic import BaseModel
 
 
+class LineStatus(StrEnum):
+    ok = "ok"
+    insufficient_stock = "insufficient_stock"
+    out_of_stock = "out_of_stock"
+    unavailable = "unavailable"
+
+
+class CartItemOut(BaseModel):
+    id: int
+    variant_id: int
+    sku: str
+    attributes: dict[str, str]
+    product_id: int
+    product_slug: str
+    product_name: str
+    image_url: str | None
+    unit_price: int
+    compare_at_price: int | None
+    quantity: int
+    stock: int
+    line_total: int
+    status: LineStatus
+
+
 class CartOut(BaseModel):
-    items: list = []
-    total_quantity: int = 0
-    subtotal: int = 0
+    items: list[CartItemOut]
+    total_quantity: int
+    subtotal: int
