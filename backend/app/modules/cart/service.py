@@ -71,7 +71,7 @@ class CartService:
 
     async def add_item(self, user_id: str, variant_id: int, quantity: int) -> CartOut:
         """Adds `quantity` to the line of this variant (creating it if needed)."""
-        cart_id = await self.repo.get_or_create_cart(user_id)
+        cart_id = await self.repo.lock_cart(user_id)
         variant = await self.repo.get_variant(variant_id)
         if variant is None or not variant.is_active:
             raise ApiError(404, "variant_not_found", "Không tìm thấy sản phẩm.")

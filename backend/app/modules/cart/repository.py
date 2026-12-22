@@ -1,4 +1,4 @@
-from sqlalchemy import Row, case, select
+from sqlalchemy import Row, case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,13 +48,18 @@ class CartRepository:
         )
         return list((await self.session.execute(stmt)).all())
 
-    async def get_or_create_cart(self, user_id: str) -> int:
-        cart_id = await self.session.scalar(select(Cart.id).where(Cart.user_id == user_id))
-        if cart_id is None:
-            cart_id = await self.session.scalar(
-                insert(Cart).values(user_id=user_id).returning(Cart.id)
-            )
-        return cart_id
+    async def lock_cart(self, user_id: str) -> int:
+        """Creates the user's cart if needed and locks its row until the transaction ends.
+
+        Every write starts here, so two writes of the same user run one after the other and the
+        second one reads what the first one committed. Lock order for any transaction that
+        also locks variants (checkout): the cart first, then variants by ascending id.
+        """
+        stmt = insert(Cart).values(user_id=user_id)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[Cart.user_id], set_={"updated_at": func.now()}
+        ).returning(Cart.id)
+        return await self.session.scalar(stmt)
 
     async def get_variant(self, variant_id: int) -> Row | None:
         """(id, stock, is_active) of the variant, or None if it does not exist."""
