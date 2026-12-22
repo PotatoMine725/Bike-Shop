@@ -2,7 +2,7 @@ from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
-from app.modules.cart.schemas import CartItemOut, CartOut, LineStatus
+from app.modules.cart.schemas import CartItemOut, CartOut, LineStatus, MergeLineIn, MergeOut
 from app.modules.chatbot.errors import ApiError
 
 MAX_ITEM_QUANTITY = 99
@@ -98,6 +98,24 @@ class CartService:
         await self._get_item(cart_id, item_id)
         await self.repo.delete_item(item_id)
         return await self._commit_and_read(user_id)
+
+    async def merge(self, user_id: str, lines: list[MergeLineIn]) -> MergeOut:
+        """Merges the guest cart: each line ends up with the larger of the two quantities."""
+        requested: dict[int, int] = {}
+        for line in lines:
+            requested[line.variant_id] = requested.get(line.variant_id, 0) + line.quantity
+        cart_id = await self.repo.lock_cart(user_id)
+        variants = await self.repo.get_variants(sorted(requested))
+        current = await self.repo.get_quantities(cart_id)
+        changes: dict[int, int] = {}
+        for variant_id, quantity in sorted(requested.items()):
+            if variant_id not in variants:
+                continue
+            new_quantity = max(current.get(variant_id, 0), quantity)
+            if new_quantity > current.get(variant_id, 0):
+                changes[variant_id] = new_quantity
+        await self.repo.upsert_items(cart_id, changes)
+        return MergeOut(cart=await self._commit_and_read(user_id), adjustments=[])
 
     async def _get_item(self, cart_id: int, item_id: int):
         item = await self.repo.get_item(cart_id, item_id)

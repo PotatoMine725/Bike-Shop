@@ -105,3 +105,36 @@ class CartRepository:
 
     async def delete_item(self, item_id: int) -> None:
         await self.session.execute(delete(CartItem).where(CartItem.id == item_id))
+
+    async def get_variants(self, variant_ids: list[int]) -> dict[int, Row]:
+        """(id, stock, is_active) of each existing variant among `variant_ids`, by id."""
+        if not variant_ids:
+            return {}
+        stmt = (
+            select(ProductVariant.id, ProductVariant.stock, Product.is_active)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id.in_(variant_ids))
+        )
+        return {r.id: r for r in (await self.session.execute(stmt)).all()}
+
+    async def get_quantities(self, cart_id: int) -> dict[int, int]:
+        rows = await self.session.execute(
+            select(CartItem.variant_id, CartItem.quantity).where(CartItem.cart_id == cart_id)
+        )
+        return {variant_id: quantity for variant_id, quantity in rows.all()}
+
+    async def upsert_items(self, cart_id: int, quantities: dict[int, int]) -> None:
+        """Sets several lines in one statement, in ascending `variant_id` order (lock order)."""
+        if not quantities:
+            return
+        values = [
+            {"cart_id": cart_id, "variant_id": v, "quantity": q}
+            for v, q in sorted(quantities.items())
+        ]
+        stmt = insert(CartItem).values(values)
+        await self.session.execute(
+            stmt.on_conflict_do_update(
+                constraint="uq_cart_items_cart_id_variant_id",
+                set_={"quantity": stmt.excluded.quantity},
+            )
+        )

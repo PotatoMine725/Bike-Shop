@@ -91,3 +91,21 @@ async def test_write_waits_for_cart_lock(api, session_factory, catalog):
     assert r.status_code == 200
     assert r.json()["items"][0]["quantity"] == 5
     assert await cart_rows(session_factory) == [(user_id, v, 5)]
+
+
+async def test_parallel_merges_same_result(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    a, b = [await catalog.variant(stock=10) for _ in range(2)]
+    body = {"items": [{"variant_id": a, "quantity": 3}, {"variant_id": b, "quantity": 2}]}
+
+    results = await asyncio.wait_for(
+        asyncio.gather(
+            *(api.post("/api/cart/merge", json=body, headers=auth(user_id)) for _ in range(2)),
+            return_exceptions=True,
+        ),
+        TIMEOUT,
+    )
+
+    assert _statuses(results) == [200, 200]
+    assert results[0].json() == results[1].json()
+    assert await cart_rows(session_factory) == [(user_id, a, 3), (user_id, b, 2)]

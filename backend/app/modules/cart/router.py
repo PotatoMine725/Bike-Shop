@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
-from app.modules.cart.schemas import AddItemIn, CartOut, UpdateItemIn
+from app.modules.cart.schemas import AddItemIn, CartOut, MergeIn, MergeOut, UpdateItemIn
 from app.modules.cart.service import CartService
 
 router = APIRouter(prefix="/cart", tags=["cart"])
@@ -35,3 +35,8 @@ async def update_item(
 @router.delete("/items/{item_id}")
 async def remove_item(item_id: int, user: CurrentUser, session: Session) -> CartOut:
     return await CartService(session).remove_item(user.id, item_id)
+
+
+@router.post("/merge")
+async def merge(body: MergeIn, user: CurrentUser, session: Session) -> MergeOut:
+    return await CartService(session).merge(user.id, body.items)

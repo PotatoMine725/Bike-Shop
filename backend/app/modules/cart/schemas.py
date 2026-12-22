@@ -40,3 +40,17 @@ class AddItemIn(BaseModel):
 
 class UpdateItemIn(BaseModel):
     quantity: int
+
+
+class MergeLineIn(BaseModel):
+    variant_id: int
+    quantity: int
+
+
+class MergeIn(BaseModel):
+    items: list[MergeLineIn]
+
+
+class MergeOut(BaseModel):
+    cart: CartOut
+    adjustments: list
