@@ -81,6 +81,11 @@ class OrderRepository:
     async def find_cart(self, user_id: str) -> int | None:
         return await self.session.scalar(select(Cart.id).where(Cart.user_id == user_id))
 
+    async def find_pending_code(self, user_id: str) -> str | None:
+        return await self.session.scalar(
+            select(Order.code).where(Order.user_id == user_id, Order.status == "pending_payment")
+        )
+
     async def cart_quantities(self, cart_id: int) -> list[tuple[int, int]]:
         """(variant_id, quantity) of each cart line, in the order they were added."""
         rows = await self.session.execute(

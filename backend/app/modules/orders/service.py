@@ -19,7 +19,23 @@ from app.modules.orders.schemas import (
 ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
 
 
+CART_EMPTY = ApiError(409, "cart_empty", "Giỏ hàng đang trống.")
+
+
+def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None:
+    """Every line must be on sale and in stock (checked in cart order)."""
+    for variant_id, quantity in lines:
+        v = variants.get(variant_id)
+        if v is None or not v.is_active:
+            name = v.product_name if v is not None else "này"
+            raise ApiError(409, "product_unavailable", f'Sản phẩm "{name}" đã ngừng bán.')
+        if v.stock < quantity:
+            left = "đã hết hàng." if v.stock == 0 else f"chỉ còn {v.stock}."
+            raise ApiError(409, "insufficient_stock", f'Sản phẩm "{v.product_name}" {left}')
+
+
 def _priced(lines: list[tuple[int, int]], variants: dict[int, Row]) -> OrderAmounts:
+    _check_lines(lines, variants)
     return price_order(
         [
             PricedLine(
@@ -73,7 +89,19 @@ class OrderService:
         trimmed once the order is paid (#64).
         """
         cart_id = await self.repo.find_cart(user_id)
+        if cart_id is None:
+            raise CART_EMPTY
+        # The partial UNIQUE index is the last guard; this gives the customer a useful message.
+        pending = await self.repo.find_pending_code(user_id)
+        if pending is not None:
+            raise ApiError(
+                409,
+                "pending_order_exists",
+                f"Bạn có đơn {pending} đang chờ thanh toán. Hãy thanh toán hoặc huỷ đơn đó trước.",
+            )
         lines = await self.repo.cart_quantities(cart_id)
+        if not lines:
+            raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines))
         amounts = _priced(lines, variants)
 

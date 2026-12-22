@@ -3,6 +3,8 @@
 import re
 from datetime import UTC, datetime, timedelta
 
+from app.modules.orders.service import OrderService
+
 from .conftest import (
     ADDRESS,
     CHECKOUT_BODY,
@@ -150,3 +152,123 @@ async def test_order_codes_are_unique_and_increasing(api, session_factory, catal
         codes.append(r.json()["code"])
     numbers = [int(c.split("-")[1]) for c in codes]
     assert numbers[1] > numbers[0]
+
+
+async def _snapshot(factory, catalog, *variant_ids):
+    """Everything a failed checkout must leave untouched."""
+    return (
+        await count(factory, "orders"),
+        await count(factory, "payments"),
+        await count(factory, "order_status_history"),
+        [await catalog.stock(v) for v in variant_ids],
+        await cart_rows(factory),
+    )
+
+
+async def test_cart_empty_without_cart(api, session_factory):
+    user_id = await make_user(session_factory)
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    assert r.json() == {"code": "cart_empty", "message": "Giỏ hàng đang trống."}
+    assert await cart_rows(session_factory) == []  # no cart row created
+    assert await count(session_factory, "orders") == 0
+
+
+async def test_cart_empty_with_empty_cart(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant()
+    item_id = await put_line(session_factory, user_id, v, 1)
+    await api.delete(f"/api/cart/items/{item_id}", headers=auth(user_id))
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "cart_empty"
+    assert await count(session_factory, "orders") == 0
+
+
+async def test_insufficient_stock_changes_nothing(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    ok = await catalog.variant(stock=5)
+    short = await catalog.variant(stock=1)
+    await put_line(session_factory, user_id, ok, 2)
+    await put_line(session_factory, user_id, short, 2)
+    before = await _snapshot(session_factory, catalog, ok, short)
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    [(name,)] = await fetch_all(
+        session_factory,
+        "SELECT p.name FROM products p JOIN product_variants v ON v.product_id = p.id "
+        "WHERE v.id = :v",
+        v=short,
+    )
+    assert r.json() == {"code": "insufficient_stock", "message": f'Sản phẩm "{name}" chỉ còn 1.'}
+    assert await _snapshot(session_factory, catalog, ok, short) == before
+
+
+async def test_out_of_stock_message(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=0)
+    await put_line(session_factory, user_id, v, 1)
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "insufficient_stock"
+    assert r.json()["message"].endswith("đã hết hàng.")
+
+
+async def test_hidden_product_unavailable(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    ok = await catalog.variant(stock=5)
+    hidden = await catalog.variant(stock=5)
+    await put_line(session_factory, user_id, ok, 1)
+    await put_line(session_factory, user_id, hidden, 1)
+    await catalog.hide_product_of(hidden)
+    before = await _snapshot(session_factory, catalog, ok, hidden)
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "product_unavailable"
+    assert r.json()["message"].endswith('" đã ngừng bán.')
+    assert await _snapshot(session_factory, catalog, ok, hidden) == before
+
+
+async def test_pending_order_exists(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=5)
+    await put_line(session_factory, user_id, v, 1)
+    first = await _checkout(api, user_id)
+    code = first.json()["code"]
+
+    r = await _checkout(api, user_id)
+
+    assert r.status_code == 409
+    assert r.json() == {
+        "code": "pending_order_exists",
+        "message": f"Bạn có đơn {code} đang chờ thanh toán. Hãy thanh toán hoặc huỷ đơn đó trước.",
+    }
+    assert await count(session_factory, "orders") == 1
+    assert await catalog.stock(v) == 4
+
+
+async def test_checkout_again_after_cancel(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=1)
+    await put_line(session_factory, user_id, v, 1)
+    first = await _checkout(api, user_id)
+    [(order_id,)] = await fetch_all(session_factory, "SELECT id FROM orders")
+    async with session_factory() as s:
+        assert await OrderService(s).cancel_order(order_id, changed_by=user_id)
+        await s.commit()
+
+    r = await _checkout(api, user_id)
+
+    assert first.status_code == 201
+    assert r.status_code == 201
+    assert await catalog.stock(v) == 0
