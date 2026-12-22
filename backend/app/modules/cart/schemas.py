@@ -51,6 +51,21 @@ class MergeIn(BaseModel):
     items: list[MergeLineIn]
 
 
+class AdjustmentReason(StrEnum):
+    unavailable = "unavailable"
+    out_of_stock = "out_of_stock"
+    quantity_reduced = "quantity_reduced"
+
+
+class Adjustment(BaseModel):
+    """A guest line the merge could not take in full; `quantity` is what the cart now holds."""
+
+    variant_id: int
+    requested: int
+    quantity: int
+    reason: AdjustmentReason
+
+
 class MergeOut(BaseModel):
     cart: CartOut
-    adjustments: list
+    adjustments: list[Adjustment]

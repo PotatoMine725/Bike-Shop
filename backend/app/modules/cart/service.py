@@ -2,7 +2,15 @@ from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
-from app.modules.cart.schemas import CartItemOut, CartOut, LineStatus, MergeLineIn, MergeOut
+from app.modules.cart.schemas import (
+    Adjustment,
+    AdjustmentReason,
+    CartItemOut,
+    CartOut,
+    LineStatus,
+    MergeLineIn,
+    MergeOut,
+)
 from app.modules.chatbot.errors import ApiError
 
 MAX_ITEM_QUANTITY = 99
@@ -19,6 +27,16 @@ def check_quantity(quantity: int, stock: int) -> None:
             "quantity_limit_exceeded",
             f"Mỗi sản phẩm chỉ được mua tối đa {MAX_ITEM_QUANTITY}.",
         )
+
+
+def merged_quantity(*, current: int, requested: int, available: int) -> int:
+    """Quantity of a line after merging the guest cart.
+
+    The larger of the two, not the sum: a retried merge then gives the same cart. Switching to
+    "sum" would only change this function (plus an idempotency key so retries stay safe); the
+    tables stay the same. An existing line is never lowered.
+    """
+    return max(current, min(requested, available))
 
 
 def line_status(*, is_active: bool, stock: int, quantity: int) -> LineStatus:
@@ -108,14 +126,31 @@ class CartService:
         variants = await self.repo.get_variants(sorted(requested))
         current = await self.repo.get_quantities(cart_id)
         changes: dict[int, int] = {}
+        adjustments: list[Adjustment] = []
         for variant_id, quantity in sorted(requested.items()):
-            if variant_id not in variants:
-                continue
-            new_quantity = max(current.get(variant_id, 0), quantity)
-            if new_quantity > current.get(variant_id, 0):
+            variant = variants.get(variant_id)
+            if variant is None or not variant.is_active:
+                available, reason = 0, AdjustmentReason.unavailable
+            elif variant.stock == 0:
+                available, reason = 0, AdjustmentReason.out_of_stock
+            else:
+                available = min(variant.stock, MAX_ITEM_QUANTITY)
+                reason = AdjustmentReason.quantity_reduced
+            had = current.get(variant_id, 0)
+            new_quantity = merged_quantity(current=had, requested=quantity, available=available)
+            if new_quantity > had:
                 changes[variant_id] = new_quantity
+            if new_quantity < quantity:
+                adjustments.append(
+                    Adjustment(
+                        variant_id=variant_id,
+                        requested=quantity,
+                        quantity=new_quantity,
+                        reason=reason,
+                    )
+                )
         await self.repo.upsert_items(cart_id, changes)
-        return MergeOut(cart=await self._commit_and_read(user_id), adjustments=[])
+        return MergeOut(cart=await self._commit_and_read(user_id), adjustments=adjustments)
 
     async def _get_item(self, cart_id: int, item_id: int):
         item = await self.repo.get_item(cart_id, item_id)

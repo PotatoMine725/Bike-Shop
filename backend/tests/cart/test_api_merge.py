@@ -73,3 +73,93 @@ async def test_merge_requires_login(api, session_factory, catalog, headers):
     )
     assert r.status_code == 401
     assert await cart_rows(session_factory) == []
+
+
+async def test_merge_reports_adjustments(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    normal = await catalog.variant(stock=10)
+    over_stock = await catalog.variant(stock=3)
+    over_limit = await catalog.variant(stock=500)
+    empty = await catalog.variant(stock=0)
+    hidden = await catalog.variant(stock=10, is_active=False)
+    missing = 999_999
+
+    r = await merge(
+        api,
+        user_id,
+        [
+            (missing, 1),
+            (hidden, 2),
+            (empty, 1),
+            (over_limit, 60),
+            (over_limit, 60),
+            (over_stock, 5),
+            (normal, 2),
+        ],
+    )
+
+    assert r.status_code == 200
+    assert quantities(r.json()) == {over_stock: 3, over_limit: 99, normal: 2}
+    assert r.json()["adjustments"] == sorted(
+        [
+            {"variant_id": over_stock, "requested": 5, "quantity": 3, "reason": "quantity_reduced"},
+            {
+                "variant_id": over_limit,
+                "requested": 120,
+                "quantity": 99,
+                "reason": "quantity_reduced",
+            },
+            {"variant_id": empty, "requested": 1, "quantity": 0, "reason": "out_of_stock"},
+            {"variant_id": hidden, "requested": 2, "quantity": 0, "reason": "unavailable"},
+            {"variant_id": missing, "requested": 1, "quantity": 0, "reason": "unavailable"},
+        ],
+        key=lambda a: a["variant_id"],
+    )
+    rows = await cart_rows(session_factory)
+    assert all(q > 0 for _, _, q in rows)
+    assert {v for _, v, _ in rows} == {over_stock, over_limit, normal}
+
+
+async def test_merge_never_lowers_existing_line(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=3)
+    await put_line(session_factory, user_id, v, 5)
+
+    r = await merge(api, user_id, [(v, 2)])
+
+    assert r.status_code == 200
+    assert quantities(r.json()) == {v: 5}
+    assert r.json()["adjustments"] == []
+
+
+async def test_merge_keeps_existing_line_of_hidden_product(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=10)
+    await put_line(session_factory, user_id, v, 1)
+    await catalog.hide_product_of(v)
+
+    r = await merge(api, user_id, [(v, 4)])
+
+    assert quantities(r.json()) == {v: 1}
+    assert r.json()["adjustments"] == [
+        {"variant_id": v, "requested": 4, "quantity": 1, "reason": "unavailable"}
+    ]
+
+
+async def test_merge_adjustments_same_on_retry(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    short = await catalog.variant(stock=2)
+    body = [(short, 5), (999_999, 1)]
+
+    first = await merge(api, user_id, body)
+    second = await merge(api, user_id, body)
+
+    assert first.json() == second.json()
+    assert len(second.json()["adjustments"]) == 2
+
+
+async def test_merge_does_not_change_stock(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=3)
+    await merge(api, user_id, [(v, 5)])
+    assert await catalog.stock(v) == 3
