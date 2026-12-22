@@ -1,4 +1,4 @@
-from sqlalchemy import Row, case, func, select
+from sqlalchemy import Row, case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,4 +85,20 @@ class CartRepository:
                 constraint="uq_cart_items_cart_id_variant_id",
                 set_={"quantity": stmt.excluded.quantity},
             )
+        )
+
+    async def get_item(self, cart_id: int, item_id: int) -> Row | None:
+        """(id, quantity, stock, is_active) of a line of this cart; None for a line that does
+        not exist or belongs to another cart."""
+        stmt = (
+            select(CartItem.id, CartItem.quantity, ProductVariant.stock, Product.is_active)
+            .join(ProductVariant, ProductVariant.id == CartItem.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(CartItem.id == item_id, CartItem.cart_id == cart_id)
+        )
+        return (await self.session.execute(stmt)).one_or_none()
+
+    async def set_quantity(self, item_id: int, quantity: int) -> None:
+        await self.session.execute(
+            update(CartItem).where(CartItem.id == item_id).values(quantity=quantity)
         )

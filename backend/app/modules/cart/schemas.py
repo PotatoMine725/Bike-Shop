@@ -36,3 +36,7 @@ class CartOut(BaseModel):
 class AddItemIn(BaseModel):
     variant_id: int
     quantity: int
+
+
+class UpdateItemIn(BaseModel):
+    quantity: int

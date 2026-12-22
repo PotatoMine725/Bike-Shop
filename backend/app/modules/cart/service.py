@@ -80,6 +80,25 @@ class CartService:
         await self.repo.upsert_item(cart_id, variant_id, new_quantity)
         return await self._commit_and_read(user_id)
 
+    async def update_item(self, user_id: str, item_id: int, quantity: int) -> CartOut:
+        """Sets the line to `quantity`. Stock is checked only when the quantity goes up, so a
+        customer can always lower a line that is above stock or of a hidden product."""
+        cart_id = await self.repo.lock_cart(user_id)
+        item = await self._get_item(cart_id, item_id)
+        if quantity > item.quantity:
+            if not item.is_active:
+                raise ApiError(409, "product_unavailable", "Sản phẩm đã ngừng bán.")
+            check_quantity(quantity, item.stock)
+        if quantity != item.quantity:
+            await self.repo.set_quantity(item_id, quantity)
+        return await self._commit_and_read(user_id)
+
+    async def _get_item(self, cart_id: int, item_id: int):
+        item = await self.repo.get_item(cart_id, item_id)
+        if item is None:
+            raise ApiError(404, "cart_item_not_found", "Không tìm thấy sản phẩm trong giỏ.")
+        return item
+
     async def _commit_and_read(self, user_id: str) -> CartOut:
         out = cart_out(await self.repo.list_lines(user_id))
         await self.session.commit()
