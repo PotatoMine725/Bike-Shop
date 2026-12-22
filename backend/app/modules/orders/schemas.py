@@ -1,21 +1,40 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
+
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+PHONE_PATTERN = r"^(0|\+84)\d{9,10}$"
+
+# Request bodies refuse unknown fields: a client sending `price`, `total`, `items` or
+# `coupon_code` gets a 422 instead of silently believing they were used. Strings are trimmed.
+_STRICT = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+def _text(max_length: int) -> type[str]:
+    return Annotated[str, Field(min_length=1, max_length=max_length)]
 
 
 class ShippingAddress(BaseModel):
-    recipient: str
-    phone: str
-    line: str
-    ward: str
-    district: str | None = None
-    province: str
+    """Stored as JSONB on the order (no address book yet). `district` is optional: many
+    provinces dropped that level in 2025."""
+
+    model_config = _STRICT
+
+    recipient: _text(100)
+    phone: Annotated[str, Field(pattern=PHONE_PATTERN)]
+    line: _text(255)
+    ward: _text(100)
+    district: Annotated[str, Field(max_length=100)] | None = None
+    province: _text(100)
 
 
 class CheckoutIn(BaseModel):
-    contact_email: str
+    model_config = _STRICT
+
+    contact_email: Annotated[str, Field(max_length=254, pattern=EMAIL_PATTERN)]
     shipping_address: ShippingAddress
-    note: str | None = None
+    note: Annotated[str, Field(max_length=500)] | None = None
 
 
 class OrderItemOut(BaseModel):
