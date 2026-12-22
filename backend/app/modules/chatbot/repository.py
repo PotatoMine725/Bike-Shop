@@ -15,7 +15,7 @@ class ChatRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create_session(self, user_id: int | None) -> ChatSession:
+    async def create_session(self, user_id: str | None) -> ChatSession:
         chat = ChatSession(id=uuid.uuid4(), user_id=user_id)
         self.session.add(chat)
         await self.session.flush()
@@ -25,7 +25,7 @@ class ChatRepository:
     async def get_session(self, session_id: uuid.UUID) -> ChatSession | None:
         return await self.session.get(ChatSession, session_id)
 
-    async def claim_session(self, session_id: uuid.UUID, user_id: int) -> bool:
+    async def claim_session(self, session_id: uuid.UUID, user_id: str) -> bool:
         """CHAT-082: attach a guest session to `user_id` in one atomic statement. True when
         this call claimed it or the user already owned it; False when someone else did."""
         result = await self.session.execute(

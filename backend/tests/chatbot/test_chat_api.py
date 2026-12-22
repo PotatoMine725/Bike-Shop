@@ -15,6 +15,9 @@ from app.modules.chatbot.llm.fake import FakeProvider
 from app.modules.chatbot.llm.types import Done, TextDelta, ToolCall, ToolCalls
 from app.modules.chatbot.pipeline import ChatPipeline
 from app.modules.chatbot.ratelimit import RateLimiter, SessionLock
+from app.modules.chatbot.repository import ChatRepository
+
+from .fakes import uid
 
 
 class Api:
@@ -44,7 +47,7 @@ class Api:
         self.llm._script = [list(r) for r in rounds]
 
     @staticmethod
-    def token(user_id: int) -> dict[str, str]:
+    def token(user_id: str) -> dict[str, str]:
         t = jwt.encode(
             {"sub": str(user_id), "role": "customer"}, get_settings().jwt_secret, "HS256"
         )
@@ -147,11 +150,11 @@ async def test_unknown_session_404(api):
 
 
 async def test_other_users_session_404_same_as_missing(api):
-    sid = await api.new_session(api.token(1))
+    sid = await api.new_session(api.token(uid(1)))
     api.script(ANSWER)
-    assert (await api.send(sid, headers=api.token(1))).status_code == 200
-    missing = await api.send(str(uuid.uuid4()), headers=api.token(2))
-    for headers in (api.token(2), None):
+    assert (await api.send(sid, headers=api.token(uid(1)))).status_code == 200
+    missing = await api.send(str(uuid.uuid4()), headers=api.token(uid(2)))
+    for headers in (api.token(uid(2)), None):
         res = await api.send(sid, headers=headers)
         assert res.status_code == 404 and res.json() == missing.json()
         assert (
@@ -162,22 +165,22 @@ async def test_other_users_session_404_same_as_missing(api):
 async def test_guest_session_claimed_on_first_authenticated_message(api):
     sid = await api.new_session()  # guest
     api.script(ANSWER)
-    assert (await api.send(sid, headers=api.token(7))).status_code == 200
+    assert (await api.send(sid, headers=api.token(uid(7)))).status_code == 200
     assert (await api.send(sid)).status_code == 404  # now owned: guests are locked out
-    assert (await api.send(sid, headers=api.token(8))).status_code == 404
+    assert (await api.send(sid, headers=api.token(uid(8)))).status_code == 404
     api.script(ANSWER)
-    assert (await api.send(sid, headers=api.token(7))).status_code == 200
+    assert (await api.send(sid, headers=api.token(uid(7)))).status_code == 200
 
 
 async def test_two_users_race_for_guest_session_only_one_succeeds(api):
     sid = await api.new_session()
     api.script(ANSWER, ANSWER)
     first, second = await asyncio.gather(
-        api.send(sid, "tin của A", headers=api.token(1)),
-        api.send(sid, "tin của B", headers=api.token(2)),
+        api.send(sid, "tin của A", headers=api.token(uid(1))),
+        api.send(sid, "tin của B", headers=api.token(uid(2))),
     )
     assert sorted([first.status_code, second.status_code]) in ([200, 404], [200, 409])
-    winner = api.token(1) if first.status_code == 200 else api.token(2)
+    winner = api.token(uid(1)) if first.status_code == 200 else api.token(uid(2))
     loser_text = "tin của B" if first.status_code == 200 else "tin của A"
     history = (await api.client.get(f"/api/chat/sessions/{sid}", headers=winner)).json()
     assert loser_text not in [m["content"] for m in history["messages"]]
@@ -309,3 +312,29 @@ def test_openapi_lists_the_three_chat_routes():
     assert "post" in paths["/api/chat/sessions"]
     assert "get" in paths["/api/chat/sessions/{session_id}"]
     assert "post" in paths["/api/chat/sessions/{session_id}/messages"]
+
+
+async def test_user_with_uuid_subject_owns_session(api, session_factory):
+    headers = api.token(str(uuid.uuid4()))
+    sid = await api.new_session(headers)
+    api.script(ANSWER)
+
+    assert (await api.send(sid, headers=headers)).status_code == 200
+
+    async with session_factory() as s:
+        row = await ChatRepository(s).get_session(uuid.UUID(sid))
+    assert (
+        row.user_id
+        == jwt.decode(
+            headers["Authorization"].split()[1], get_settings().jwt_secret, algorithms=["HS256"]
+        )["sub"]
+    )
+    assert (await api.client.get(f"/api/chat/sessions/{sid}", headers=headers)).status_code == 200
+    assert (await api.client.get(f"/api/chat/sessions/{sid}")).status_code == 404  # guest
+
+
+async def test_token_with_non_string_subject_is_treated_as_guest(api):
+    t = jwt.encode({"sub": 123, "role": "customer"}, get_settings().jwt_secret, "HS256")
+    sid = await api.new_session({"Authorization": f"Bearer {t}"})
+
+    assert (await api.client.get(f"/api/chat/sessions/{sid}")).status_code == 200  # guest-owned
