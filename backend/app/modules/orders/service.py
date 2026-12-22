@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
 from app.modules.orders.repository import OrderRepository
@@ -105,9 +106,10 @@ class OrderService:
         Prices come from the DB, never from the client. The cart is left as it is: it is only
         trimmed once the order is paid (#64).
         """
-        cart_id = await self.repo.find_cart(user_id)
-        if cart_id is None:
-            raise CART_EMPTY
+        # Lock order: the cart first (same lock as every cart write, so a double submit runs
+        # one after the other and an edit in progress finishes first), then the variants by
+        # ascending id. lock_cart creates a missing cart; the rollback on error removes it.
+        cart_id = await CartRepository(self.session).lock_cart(user_id)
         # The partial UNIQUE index is the last guard; this gives the customer a useful message.
         pending = await self.repo.find_pending_code(user_id)
         if pending is not None:
@@ -119,7 +121,7 @@ class OrderService:
         lines = await self.repo.cart_quantities(cart_id)
         if not lines:
             raise CART_EMPTY
-        variants = await self.repo.get_variants(sorted(v for v, _ in lines))
+        variants = await self.repo.get_variants(sorted(v for v, _ in lines), lock=True)
         amounts = _priced(lines, variants)
 
         await self.repo.add_stock({v: -q for v, q in lines})

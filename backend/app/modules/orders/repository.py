@@ -95,8 +95,12 @@ class OrderRepository:
         )
         return [(v, q) for v, q in rows.all()]
 
-    async def get_variants(self, variant_ids: list[int]) -> dict[int, Row]:
-        """Live variant + product data needed to price and snapshot each line, by id."""
+    async def get_variants(self, variant_ids: list[int], *, lock: bool = False) -> dict[int, Row]:
+        """Live variant + product data needed to price and snapshot each line, by id.
+
+        With `lock`, the variant rows (not the products) stay locked until the transaction ends,
+        taken by ascending id so two checkouts sharing variants cannot deadlock.
+        """
         stmt = (
             select(
                 ProductVariant.id,
@@ -112,6 +116,8 @@ class OrderRepository:
             .where(ProductVariant.id.in_(variant_ids))
             .order_by(ProductVariant.id)
         )
+        if lock:
+            stmt = stmt.with_for_update(of=ProductVariant)
         return {r.id: r for r in (await self.session.execute(stmt)).all()}
 
     async def next_order_id(self) -> tuple[int, str]:
