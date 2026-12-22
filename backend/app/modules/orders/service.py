@@ -13,6 +13,7 @@ from app.modules.orders.schemas import (
     OrderItemOut,
     OrderOut,
     PaymentOut,
+    QuoteOut,
     ShippingAddress,
 )
 
@@ -81,6 +82,22 @@ class OrderService:
         await self.repo.add_stock(await self.repo.item_quantities(order_id))
         await self.repo.set_payment_status(order_id, "cancelled")
         return True
+
+    async def quote(self, user_id: str) -> QuoteOut:
+        """Amounts of the current cart, computed exactly like checkout. Locks and writes
+        nothing, so the figures may differ from a checkout made later."""
+        cart_id = await self.repo.find_cart(user_id)
+        lines = await self.repo.cart_quantities(cart_id) if cart_id is not None else []
+        if not lines:
+            raise CART_EMPTY
+        variants = await self.repo.get_variants(sorted(v for v, _ in lines))
+        amounts = _priced(lines, variants)
+        return QuoteOut(
+            subtotal=amounts.subtotal,
+            discount=amounts.discount,
+            shipping_fee=amounts.shipping_fee,
+            total=amounts.total,
+        )
 
     async def checkout(self, user_id: str, data: CheckoutIn) -> OrderOut:
         """Creates a `pending_payment` order from the user's cart and holds its stock.

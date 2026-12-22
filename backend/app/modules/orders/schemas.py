@@ -37,6 +37,19 @@ class CheckoutIn(BaseModel):
     note: Annotated[str, Field(max_length=500)] | None = None
 
 
+class QuoteIn(BaseModel):
+    """Empty: the quote is for the current cart. Unknown fields (e.g. `coupon_code`) → 422."""
+
+    model_config = _STRICT
+
+
+class QuoteOut(BaseModel):
+    subtotal: int
+    discount: int
+    shipping_fee: int
+    total: int
+
+
 class OrderItemOut(BaseModel):
     variant_id: int | None
     sku: str
