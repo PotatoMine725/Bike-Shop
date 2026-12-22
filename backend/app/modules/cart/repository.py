@@ -1,4 +1,5 @@
 from sqlalchemy import Row, case, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.models import Cart, CartItem
@@ -46,3 +47,37 @@ class CartRepository:
             .order_by(CartItem.id)
         )
         return list((await self.session.execute(stmt)).all())
+
+    async def get_or_create_cart(self, user_id: str) -> int:
+        cart_id = await self.session.scalar(select(Cart.id).where(Cart.user_id == user_id))
+        if cart_id is None:
+            cart_id = await self.session.scalar(
+                insert(Cart).values(user_id=user_id).returning(Cart.id)
+            )
+        return cart_id
+
+    async def get_variant(self, variant_id: int) -> Row | None:
+        """(id, stock, is_active) of the variant, or None if it does not exist."""
+        stmt = (
+            select(ProductVariant.id, ProductVariant.stock, Product.is_active)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id == variant_id)
+        )
+        return (await self.session.execute(stmt)).one_or_none()
+
+    async def get_quantity(self, cart_id: int, variant_id: int) -> int:
+        quantity = await self.session.scalar(
+            select(CartItem.quantity).where(
+                CartItem.cart_id == cart_id, CartItem.variant_id == variant_id
+            )
+        )
+        return quantity or 0
+
+    async def upsert_item(self, cart_id: int, variant_id: int, quantity: int) -> None:
+        stmt = insert(CartItem).values(cart_id=cart_id, variant_id=variant_id, quantity=quantity)
+        await self.session.execute(
+            stmt.on_conflict_do_update(
+                constraint="uq_cart_items_cart_id_variant_id",
+                set_={"quantity": stmt.excluded.quantity},
+            )
+        )

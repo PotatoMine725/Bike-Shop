@@ -31,3 +31,8 @@ class CartOut(BaseModel):
     items: list[CartItemOut]
     total_quantity: int
     subtotal: int
+
+
+class AddItemIn(BaseModel):
+    variant_id: int
+    quantity: int

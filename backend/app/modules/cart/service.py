@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.cart.schemas import CartItemOut, CartOut, LineStatus
+from app.modules.chatbot.errors import ApiError
 
 
 def line_status(*, is_active: bool, stock: int, quantity: int) -> LineStatus:
@@ -52,3 +53,18 @@ class CartService:
 
     async def get_cart(self, user_id: str) -> CartOut:
         return cart_out(await self.repo.list_lines(user_id))
+
+    async def add_item(self, user_id: str, variant_id: int, quantity: int) -> CartOut:
+        """Adds `quantity` to the line of this variant (creating it if needed)."""
+        cart_id = await self.repo.get_or_create_cart(user_id)
+        variant = await self.repo.get_variant(variant_id)
+        if variant is None or not variant.is_active:
+            raise ApiError(404, "variant_not_found", "Không tìm thấy sản phẩm.")
+        current = await self.repo.get_quantity(cart_id, variant_id)
+        await self.repo.upsert_item(cart_id, variant_id, current + quantity)
+        return await self._commit_and_read(user_id)
+
+    async def _commit_and_read(self, user_id: str) -> CartOut:
+        out = cart_out(await self.repo.list_lines(user_id))
+        await self.session.commit()
+        return out
