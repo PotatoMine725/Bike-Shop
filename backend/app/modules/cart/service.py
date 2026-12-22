@@ -5,6 +5,21 @@ from app.modules.cart.repository import CartRepository
 from app.modules.cart.schemas import CartItemOut, CartOut, LineStatus
 from app.modules.chatbot.errors import ApiError
 
+MAX_ITEM_QUANTITY = 99
+
+
+def check_quantity(quantity: int, stock: int) -> None:
+    """Rejects a line quantity above stock or above the per-line limit (stock error first)."""
+    if quantity > stock:
+        message = "Sản phẩm đã hết hàng." if stock == 0 else f"Chỉ còn {stock} sản phẩm trong kho."
+        raise ApiError(409, "insufficient_stock", message)
+    if quantity > MAX_ITEM_QUANTITY:
+        raise ApiError(
+            409,
+            "quantity_limit_exceeded",
+            f"Mỗi sản phẩm chỉ được mua tối đa {MAX_ITEM_QUANTITY}.",
+        )
+
 
 def line_status(*, is_active: bool, stock: int, quantity: int) -> LineStatus:
     """First match wins: a hidden product beats any stock problem."""
@@ -60,8 +75,9 @@ class CartService:
         variant = await self.repo.get_variant(variant_id)
         if variant is None or not variant.is_active:
             raise ApiError(404, "variant_not_found", "Không tìm thấy sản phẩm.")
-        current = await self.repo.get_quantity(cart_id, variant_id)
-        await self.repo.upsert_item(cart_id, variant_id, current + quantity)
+        new_quantity = await self.repo.get_quantity(cart_id, variant_id) + quantity
+        check_quantity(new_quantity, variant.stock)
+        await self.repo.upsert_item(cart_id, variant_id, new_quantity)
         return await self._commit_and_read(user_id)
 
     async def _commit_and_read(self, user_id: str) -> CartOut:

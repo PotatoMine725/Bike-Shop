@@ -80,3 +80,71 @@ async def test_add_requires_login(api, session_factory, catalog, headers):
     r = await api.post("/api/cart/items", json={"variant_id": v, "quantity": 1}, headers=headers)
     assert r.status_code == 401
     assert await cart_rows(session_factory) == []
+
+
+async def test_add_over_stock_409_keeps_cart(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=3)
+    await add(api, user_id, v, 2)
+
+    r = await add(api, user_id, v, 2)
+
+    assert r.status_code == 409
+    assert r.json() == {"code": "insufficient_stock", "message": "Chỉ còn 3 sản phẩm trong kho."}
+    assert await cart_rows(session_factory) == [(user_id, v, 2)]
+
+
+async def test_add_up_to_exact_stock(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=3)
+    await add(api, user_id, v, 2)
+
+    r = await add(api, user_id, v, 1)
+
+    assert r.status_code == 200
+    assert await cart_rows(session_factory) == [(user_id, v, 3)]
+
+
+async def test_add_when_out_of_stock_409(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=0)
+
+    r = await add(api, user_id, v, 1)
+
+    assert r.status_code == 409
+    assert r.json() == {"code": "insufficient_stock", "message": "Sản phẩm đã hết hàng."}
+    assert await cart_rows(session_factory) == []
+
+
+async def test_add_over_99_409(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=200)
+    await add(api, user_id, v, 60)
+
+    r = await add(api, user_id, v, 40)
+
+    assert r.status_code == 409
+    assert r.json() == {
+        "code": "quantity_limit_exceeded",
+        "message": "Mỗi sản phẩm chỉ được mua tối đa 99.",
+    }
+    assert await cart_rows(session_factory) == [(user_id, v, 60)]
+
+
+async def test_stock_error_wins_over_limit(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=80)
+    await add(api, user_id, v, 60)
+
+    r = await add(api, user_id, v, 40)
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "insufficient_stock"
+
+
+async def test_add_does_not_change_stock(api, session_factory, catalog):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=3)
+    await add(api, user_id, v, 3)
+    await add(api, user_id, v, 1)  # rejected
+    assert await catalog.stock(v) == 3
