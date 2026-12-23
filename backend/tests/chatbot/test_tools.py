@@ -4,7 +4,12 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.modules.chatbot.fake_services import FakeCatalog, FakeOrders, sample_orders
+from app.modules.chatbot.fake_services import (
+    CUSTOMER_A_ID,
+    FakeCatalog,
+    FakeOrders,
+    sample_orders,
+)
 from app.modules.chatbot.services import OrderEvent, OrderView
 from app.modules.chatbot.size_chart import load_size_chart
 from app.modules.chatbot.tools import TOOL_SPECS, ToolContext, execute_tool, status_label
@@ -12,7 +17,7 @@ from app.modules.chatbot.tools import TOOL_SPECS, ToolContext, execute_tool, sta
 CHART = load_size_chart()
 
 
-def ctx(user_id: int | None = 1, orders: FakeOrders | None = None) -> ToolContext:
+def ctx(user_id: str | None = CUSTOMER_A_ID, orders: FakeOrders | None = None) -> ToolContext:
     return ToolContext(
         user_id=user_id,
         catalog=FakeCatalog(),
@@ -156,21 +161,27 @@ async def test_order_guest_gets_login_required():
 
 
 async def test_order_other_users_order_same_as_missing():
-    other = await execute_tool("get_order_status", {"order_code": "BK2612-0050"}, ctx(1))
-    missing = await execute_tool("get_order_status", {"order_code": "BK2612-9999"}, ctx(1))
+    other = await execute_tool(
+        "get_order_status", {"order_code": "BK2612-0050"}, ctx(CUSTOMER_A_ID)
+    )
+    missing = await execute_tool(
+        "get_order_status", {"order_code": "BK2612-9999"}, ctx(CUSTOMER_A_ID)
+    )
     assert other["error"]["code"] == "not_found"
     assert json.dumps(other, sort_keys=True) == json.dumps(missing, sort_keys=True)
 
 
 async def test_order_code_normalized_case_and_spaces():
-    res = await execute_tool("get_order_status", {"order_code": " bk2612-0042 "}, ctx(1))
+    res = await execute_tool(
+        "get_order_status", {"order_code": " bk2612-0042 "}, ctx(CUSTOMER_A_ID)
+    )
     assert res["code"] == "BK2612-0042" and res["status_label"] == "Đang giao"
 
 
 async def test_order_history_sorted_even_if_service_returns_shuffled():
     code, (_, view) = next(iter(sample_orders().items()))
     shuffled = OrderView(**{**view.model_dump(), "history": list(reversed(view.history))})
-    c = ctx(1, FakeOrders({code: (1, shuffled)}))
+    c = ctx(CUSTOMER_A_ID, FakeOrders({code: (CUSTOMER_A_ID, shuffled)}))
     res = await execute_tool("get_order_status", {"order_code": code}, c)
     assert [h["status"] for h in res["history"]] == [
         "pending_payment",
@@ -191,13 +202,15 @@ async def test_order_history_same_timestamp_keeps_original_order():
         }
     )
     res = await execute_tool(
-        "get_order_status", {"order_code": base.code}, ctx(1, FakeOrders({base.code: (1, view)}))
+        "get_order_status",
+        {"order_code": base.code},
+        ctx(CUSTOMER_A_ID, FakeOrders({base.code: (CUSTOMER_A_ID, view)})),
     )
     assert [h["status"] for h in res["history"]] == ["paid", "processing"]
 
 
 async def test_order_result_has_only_whitelisted_keys():
-    res = await execute_tool("get_order_status", {"order_code": "BK2612-0042"}, ctx(1))
+    res = await execute_tool("get_order_status", {"order_code": "BK2612-0042"}, ctx(CUSTOMER_A_ID))
     assert set(res) == {"code", "status", "status_label", "created_at", "total", "items", "history"}
     assert set(res["items"][0]) == {"product_name", "variant_label", "quantity"}
     assert set(res["history"][0]) == {"status", "status_label", "at"}

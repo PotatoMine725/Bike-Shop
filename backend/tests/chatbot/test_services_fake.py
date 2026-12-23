@@ -1,6 +1,12 @@
 import pytest
 
-from app.modules.chatbot.fake_services import FakeCatalog, FakeOrders, sample_orders
+from app.modules.chatbot.fake_services import (
+    CUSTOMER_A_ID,
+    CUSTOMER_B_ID,
+    FakeCatalog,
+    FakeOrders,
+    sample_orders,
+)
 from app.modules.chatbot.services import (
     CatalogService,
     OrderService,
@@ -75,9 +81,9 @@ async def test_fake_detail_returns_none_for_inactive_or_missing(catalog):
 
 async def test_fake_orders_only_returns_for_owner():
     orders = FakeOrders(sample_orders())
-    assert (await orders.get_for_user("BK2612-0042", 1)).code == "BK2612-0042"
-    assert await orders.get_for_user("BK2612-0042", 2) is None
-    assert await orders.get_for_user("BK2612-9999", 1) is None
+    assert (await orders.get_for_user("BK2612-0042", CUSTOMER_A_ID)).code == "BK2612-0042"
+    assert await orders.get_for_user("BK2612-0042", CUSTOMER_B_ID) is None
+    assert await orders.get_for_user("BK2612-9999", CUSTOMER_A_ID) is None
 
 
 async def test_fake_catalog_implements_index_source(catalog):
