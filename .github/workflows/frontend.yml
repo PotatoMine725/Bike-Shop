@@ -42,3 +42,11 @@ jobs:
       - run: npm run typecheck      # tsc --noEmit
       - run: npm run test -- --run  # vitest
       - run: npm run build
+      - name: Smoke test production SPA routes
+        run: |
+          container=$(docker run -d --rm -p 127.0.0.1:8080:80 \
+            -v "$PWD/dist:/srv:ro" \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine)
+          trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+          npm run test:spa -- http://127.0.0.1:8080

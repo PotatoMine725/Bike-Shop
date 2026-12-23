@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
+from app.modules.catalog.router import router as catalog_router
 from app.modules.chatbot.admin_router import router as admin_kb_router
 from app.modules.chatbot.errors import ApiError, api_error_handler
 from app.modules.chatbot.llm.factory import create_chat_provider, create_embedding_provider
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     await assert_embedding_dimensions(engine, settings.embed_dimensions)
     redis = aioredis.from_url(settings.redis_url)
+    app.state.redis = redis
     llm = create_chat_provider(settings)
     embedder = create_embedding_provider(settings)
     app.state.session_factory = SessionLocal
@@ -60,7 +62,15 @@ app.add_exception_handler(ApiError, api_error_handler)
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
     """Chatbot endpoints use the API's common `{code, message}` error shape (CHAT-086)."""
-    if request.url.path.startswith(("/api/admin/kb-documents", "/api/chat")):
+    if request.url.path.startswith(
+        (
+            "/api/admin/kb-documents",
+            "/api/chat",
+            "/api/products",
+            "/api/categories",
+            "/api/brands",
+        )
+    ):
         first = exc.errors()[0] if exc.errors() else {}
         field = ".".join(str(p) for p in first.get("loc", ())[1:])
         return JSONResponse(
@@ -79,6 +89,7 @@ async def health() -> dict[str, str]:
 
 
 api.include_router(auth_router)
+api.include_router(catalog_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 app.include_router(api)
