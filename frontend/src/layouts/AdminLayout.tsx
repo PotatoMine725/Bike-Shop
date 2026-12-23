@@ -40,7 +40,7 @@ export function AdminLayout() {
     <div
       className="admin-shell min-h-dvh bg-[var(--admin-color-background)] text-[color:var(--admin-color-text)] md:grid md:grid-cols-[14rem_minmax(0,1fr)]"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && menuOpen) {
+        if (event.key === 'Escape' && menuOpen && !event.defaultPrevented) {
           event.preventDefault()
           setOpenPath(null)
           menuButton.current?.focus()

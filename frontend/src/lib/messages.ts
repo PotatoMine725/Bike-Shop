@@ -72,6 +72,10 @@ export const messages = {
   adminLoadErrorTitle: 'Không thể tải trang quản trị',
   adminLoadErrorDescription: 'Vui lòng kiểm tra kết nối và tải lại trang.',
   adminReload: 'Tải lại trang',
+  adminRenderErrorTitle: 'Trang quản trị gặp lỗi',
+  adminRenderErrorDescription:
+    'Không thể hiển thị nội dung trang. Vui lòng thử lại hoặc về trang chủ.',
+  adminRenderRetry: 'Thử lại',
   adminOrders: 'Đơn hàng',
   adminUsers: 'Người dùng',
   adminWorkspace: 'Quản trị cửa hàng',
