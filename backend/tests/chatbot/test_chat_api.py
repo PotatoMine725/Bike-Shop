@@ -2,12 +2,14 @@ import asyncio
 import json
 import unicodedata
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
 import pytest
 
 from app.core.config import Settings, get_settings
+from app.core.security import create_access_token, decode_access_token
 from app.main import app
 from app.modules.chatbot.fake_services import FakeCatalog, FakeOrders
 from app.modules.chatbot.llm.base import LLMError
@@ -48,9 +50,7 @@ class Api:
 
     @staticmethod
     def token(user_id: str) -> dict[str, str]:
-        t = jwt.encode(
-            {"sub": str(user_id), "role": "customer"}, get_settings().jwt_secret, "HS256"
-        )
+        t = create_access_token(str(user_id), "customer")
         return {"Authorization": f"Bearer {t}"}
 
     async def new_session(self, headers=None) -> str:
@@ -323,18 +323,17 @@ async def test_user_with_uuid_subject_owns_session(api, session_factory):
 
     async with session_factory() as s:
         row = await ChatRepository(s).get_session(uuid.UUID(sid))
-    assert (
-        row.user_id
-        == jwt.decode(
-            headers["Authorization"].split()[1], get_settings().jwt_secret, algorithms=["HS256"]
-        )["sub"]
-    )
+    assert row.user_id == decode_access_token(headers["Authorization"].split()[1])["sub"]
     assert (await api.client.get(f"/api/chat/sessions/{sid}", headers=headers)).status_code == 200
     assert (await api.client.get(f"/api/chat/sessions/{sid}")).status_code == 404  # guest
 
 
 async def test_token_with_non_string_subject_is_treated_as_guest(api):
-    t = jwt.encode({"sub": 123, "role": "customer"}, get_settings().jwt_secret, "HS256")
+    t = jwt.encode(
+        {"sub": 123, "jti": "j", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        get_settings().auth_secret(),
+        get_settings().jwt_algorithm,
+    )
     sid = await api.new_session({"Authorization": f"Bearer {t}"})
 
     assert (await api.client.get(f"/api/chat/sessions/{sid}")).status_code == 200  # guest-owned

@@ -1,14 +1,11 @@
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Annotated
 
-import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import decode_access_token
+from app.core.security import TOKEN_ERRORS, AccessTokenClaims, read_access_token
 from app.db.session import get_session
 from app.modules.auth.facebook import (
     FacebookAPIUnavailable,
@@ -44,13 +41,6 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-@dataclass(frozen=True)
-class AccessTokenClaims:
-    subject: str
-    token_id: str
-    expiry_time: datetime
-
-
 def _user_response(user: User) -> UserResponse:
     return UserResponse(
         id=user.id,
@@ -72,37 +62,19 @@ async def get_verified_token(
         )
 
     try:
-        payload = decode_access_token(credentials.credentials)
-        subject = payload.get("sub")
-        token_id = payload.get("jti")
-        expires_at = payload.get("exp")
-        if (
-            not isinstance(subject, str)
-            or not subject
-            or not isinstance(token_id, str)
-            or not token_id
-            or len(token_id) > 255
-            or isinstance(expires_at, bool)
-            or not isinstance(expires_at, (int, float))
-        ):
-            raise jwt.InvalidTokenError("missing required claims")
-        expiry_time = datetime.fromtimestamp(expires_at, UTC)
-    except (jwt.PyJWTError, OverflowError, OSError, ValueError):
+        claims = read_access_token(credentials.credentials)
+    except TOKEN_ERRORS:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
         ) from None
 
-    if await InvalidatedTokenRepository(session).contains(token_id):
+    if await InvalidatedTokenRepository(session).contains(claims.token_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has been revoked",
         )
-    return AccessTokenClaims(
-        subject=subject,
-        token_id=token_id,
-        expiry_time=expiry_time,
-    )
+    return claims
 
 
 async def get_current_user(

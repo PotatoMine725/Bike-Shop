@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
@@ -44,4 +45,38 @@ def decode_access_token(token: str) -> dict:
         token,
         settings.auth_secret(),
         algorithms=[settings.jwt_algorithm],
+    )
+
+
+@dataclass(frozen=True)
+class AccessTokenClaims:
+    subject: str
+    token_id: str
+    expiry_time: datetime
+
+
+# What `read_access_token` may raise for a token it cannot accept.
+TOKEN_ERRORS = (jwt.PyJWTError, OverflowError, OSError, ValueError)
+
+
+def read_access_token(token: str) -> AccessTokenClaims:
+    """Decode an access token and require the claims the auth module always issues."""
+    payload = decode_access_token(token)
+    subject = payload.get("sub")
+    token_id = payload.get("jti")
+    expires_at = payload.get("exp")
+    if (
+        not isinstance(subject, str)
+        or not subject
+        or not isinstance(token_id, str)
+        or not token_id
+        or len(token_id) > 255
+        or isinstance(expires_at, bool)
+        or not isinstance(expires_at, int | float)
+    ):
+        raise jwt.InvalidTokenError("missing required claims")
+    return AccessTokenClaims(
+        subject=subject,
+        token_id=token_id,
+        expiry_time=datetime.fromtimestamp(expires_at, UTC),
     )

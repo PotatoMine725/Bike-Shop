@@ -1,10 +1,10 @@
 import httpx
-import jwt
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
-from app.core.config import get_settings
+from app.core.security import create_access_token
 from app.main import app
+from app.modules.auth.models import Role, User, UserRole
 from app.modules.chatbot import admin_router
 from app.modules.chatbot.chunker import document_hash
 from app.modules.chatbot.cli import seed_kb
@@ -16,12 +16,34 @@ from .fakes import uid
 BASE = "/api/admin/kb-documents"
 
 
-def auth(role: str, user_id: str = uid(1)) -> dict[str, str]:
-    claims = {"sub": str(user_id), "role": role}
-    return {"Authorization": f"Bearer {jwt.encode(claims, get_settings().jwt_secret, 'HS256')}"}
+def auth(user_id: str) -> dict[str, str]:
+    """A token as /api/auth/login issues it; the role is not in it but in `user_roles`."""
+    return {"Authorization": f"Bearer {create_access_token(user_id, 'user-' + user_id[-4:])}"}
 
 
-ADMIN = auth("admin", uid(5))
+ADMIN = auth(uid(5))
+CUSTOMER = auth(uid(1))
+
+
+async def seed_users(factory) -> None:
+    async with factory() as s:
+        s.add_all([Role(name="admin"), Role(name="customer")])
+        s.add_all([User(id=uid(1), username="customer"), User(id=uid(5), username="admin")])
+        await s.flush()
+        s.add_all(
+            [
+                UserRole(user_id=uid(1), role_name="customer"),
+                UserRole(user_id=uid(5), role_name="admin"),
+            ]
+        )
+        await s.commit()
+
+
+async def drop_users(factory) -> None:
+    async with factory() as s:
+        await s.execute(text("TRUNCATE users CASCADE"))
+        await s.execute(text("DELETE FROM roles WHERE name IN ('admin', 'customer')"))
+        await s.commit()
 
 
 @pytest.fixture
@@ -29,9 +51,12 @@ async def api(session_factory, monkeypatch):
     sent: list[tuple[str, str]] = []
     monkeypatch.setattr(admin_router, "enqueue_reindex", lambda t, i: sent.append((t, str(i))))
     app.state.session_factory = session_factory
+    await drop_users(session_factory)
+    await seed_users(session_factory)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         c.sent = sent  # type: ignore[attr-defined]
         yield c
+    await drop_users(session_factory)
 
 
 async def create(api, title="Bảo hành thế nào?", content="5 năm.", source_type="faq", **kw):
@@ -59,9 +84,9 @@ async def doc_id(factory, source_type, source_id) -> int:
 
 async def test_customer_gets_403_and_guest_401(api):
     assert (await api.get(BASE)).status_code == 401
-    res = await api.get(BASE, headers=auth("customer"))
+    res = await api.get(BASE, headers=CUSTOMER)
     assert res.status_code == 403 and res.json()["code"] == "forbidden"
-    assert (await api.post(BASE, json={}, headers=auth("customer"))).status_code == 403
+    assert (await api.post(BASE, json={}, headers=CUSTOMER)).status_code == 403
     assert (await api.get(BASE, headers=ADMIN)).status_code == 200
 
 
