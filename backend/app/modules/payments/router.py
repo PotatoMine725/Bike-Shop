@@ -65,5 +65,9 @@ async def stripe_webhook(
         logger.exception("stripe event %s (%s) failed; Stripe will retry", event.id, event.type)
         raise WEBHOOK_FAILED from None
     if paid_order_id is not None:
-        notify.enqueue_order_email(paid_order_id, "order_paid")
+        try:
+            notify.enqueue_order_email(paid_order_id, "order_paid")
+        except Exception:
+            # The payment is saved; a lost mail must not make Stripe resend the event.
+            logger.exception("order %s: could not queue the order_paid mail", paid_order_id)
     return WebhookAck()
