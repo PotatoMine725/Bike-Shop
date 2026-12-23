@@ -10,12 +10,12 @@ from app.modules.cart.schemas import (
     MAX_ID,
     AddItemIn,
     CartOut,
-    ErrorBody,
     MergeIn,
     MergeOut,
     UpdateItemIn,
 )
 from app.modules.cart.service import CartService
+from app.modules.catalog.schemas import ErrorBody
 
 _UNAUTHORIZED = {401: {"description": "Missing, invalid, expired or revoked token"}}
 router = APIRouter(prefix="/cart", tags=["cart"], responses=_UNAUTHORIZED)
