@@ -34,6 +34,11 @@ class StripeWebhookService:
                 order_id, _paid_session(obj)
             ):
                 return order_id
+        elif event_type == "checkout.session.expired":
+            order_id = await self._order_of(obj)
+            if order_id is not None:
+                # Returns the stock once; does nothing unless still pending_payment.
+                await OrderService(self.session).cancel_order(order_id, changed_by=None)
         # Other types are recorded and ignored.
         return None
 
