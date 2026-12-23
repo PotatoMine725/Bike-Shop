@@ -1,0 +1,69 @@
+import logging
+from typing import Annotated
+
+import stripe
+from fastapi import APIRouter, Depends, Header, Request
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings, get_settings
+from app.db.session import get_session
+from app.modules.cart.schemas import ErrorBody
+from app.modules.chatbot.errors import ApiError
+from app.modules.orders import notify
+from app.modules.payments.deps import PAYMENT_NOT_CONFIGURED
+from app.modules.payments.webhook import StripeWebhookService
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/payments/stripe", tags=["payments"])
+
+INVALID_SIGNATURE = ApiError(400, "invalid_signature", "Chữ ký webhook không hợp lệ.")
+WEBHOOK_FAILED = ApiError(500, "internal_error", "Không xử lý được sự kiện, vui lòng gửi lại.")
+
+
+class WebhookAck(BaseModel):
+    received: bool = True
+
+
+def _error(code: str) -> dict:
+    return {"model": ErrorBody, "description": f"`code`: {code}"}
+
+
+@router.post(
+    "/webhook",
+    responses={
+        400: _error("invalid_signature"),
+        500: _error("internal_error"),
+        503: _error("payment_not_configured"),
+    },
+)
+async def stripe_webhook(
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    stripe_signature: Annotated[str | None, Header()] = None,
+) -> WebhookAck:
+    """Called by Stripe, not by users: trusted only through the signature, checked on the raw
+    body. A 500 makes Stripe deliver the event again; nothing of it was saved."""
+    if not settings.stripe_webhook_secret:
+        raise PAYMENT_NOT_CONFIGURED
+    body = await request.body()
+    try:
+        event = stripe.Webhook.construct_event(
+            body, stripe_signature, settings.stripe_webhook_secret
+        )
+    except (stripe.SignatureVerificationError, ValueError):
+        raise INVALID_SIGNATURE from None
+    obj = event.to_dict()["data"]["object"]
+    try:
+        paid_order_id = await StripeWebhookService(session).handle(event.id, event.type, obj)
+        await session.commit()
+    except SQLAlchemyError:
+        await session.rollback()
+        logger.exception("stripe event %s (%s) failed; Stripe will retry", event.id, event.type)
+        raise WEBHOOK_FAILED from None
+    if paid_order_id is not None:
+        notify.enqueue_order_email(paid_order_id, "order_paid")
+    return WebhookAck()
