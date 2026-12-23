@@ -35,6 +35,18 @@ class CheckoutSession:
     payment_intent_id: str | None
 
 
+@dataclass(frozen=True)
+class PaidSession:
+    """What a completed Checkout Session says was paid, to check against the order."""
+
+    session_id: str
+    payment_status: str | None
+    amount_total: int | None
+    currency: str | None
+    order_id: str | None  # metadata.order_id
+    payment_intent_id: str | None
+
+
 class PaymentProvider(Protocol):
     async def create_session(self, request: CheckoutRequest) -> CheckoutSession: ...
 

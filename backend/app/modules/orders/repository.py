@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import Row, func, insert, select, text, update
+from sqlalchemy import Row, delete, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.models import Cart, CartItem
@@ -76,6 +76,41 @@ class OrderRepository:
             update(Payment)
             .where(Payment.order_id == order_id)
             .values(status=status, updated_at=func.now())
+        )
+
+    async def lock_existing_cart(self, user_id: str) -> int | None:
+        """Locks the user's cart row, if there is one (does not create it)."""
+        return await self.session.scalar(
+            select(Cart.id).where(Cart.user_id == user_id).with_for_update()
+        )
+
+    async def remove_from_cart(self, cart_id: int, quantities: dict[int, int]) -> None:
+        """Takes `quantities` off the cart lines: a line with no more than that is deleted,
+        a bigger one is reduced. Lines of other variants are left as they are."""
+        for variant_id, quantity in sorted(quantities.items()):
+            line = (CartItem.cart_id == cart_id, CartItem.variant_id == variant_id)
+            await self.session.execute(delete(CartItem).where(*line, CartItem.quantity <= quantity))
+            await self.session.execute(
+                update(CartItem).where(*line).values(quantity=CartItem.quantity - quantity)
+            )
+
+    async def set_payment_paid(self, order_id: int, payment_intent_id: str | None) -> None:
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(
+                status="paid",
+                stripe_payment_intent_id=payment_intent_id,
+                paid_at=func.now(),
+                updated_at=func.now(),
+            )
+        )
+
+    async def set_payment_review(self, order_id: int, reason: str) -> None:
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(status="review", review_reason=reason, updated_at=func.now())
         )
 
     async def find_cart(self, user_id: str) -> int | None:

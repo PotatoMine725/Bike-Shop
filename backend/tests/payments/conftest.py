@@ -15,6 +15,7 @@ from app.main import app
 from app.modules.orders import notify
 from tests.orders.conftest import (  # noqa: F401  (fixtures are found by name)
     api,
+    cart_rows,
     catalog,
     count,
     engine,

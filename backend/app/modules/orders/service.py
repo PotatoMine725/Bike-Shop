@@ -1,3 +1,4 @@
+import logging
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -22,9 +23,12 @@ from app.modules.orders.schemas import (
 )
 from app.modules.payments.provider import (
     CheckoutRequest,
+    PaidSession,
     PaymentProvider,
     PaymentProviderError,
 )
+
+logger = logging.getLogger(__name__)
 
 ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
 
@@ -57,6 +61,19 @@ def _priced(lines: list[tuple[int, int]], variants: dict[int, Row]) -> OrderAmou
             for v, q in lines
         ]
     )
+
+
+def _mismatch(order_id: int, total: int, paid: PaidSession) -> str | None:
+    """Why a completed session cannot mark this order paid; None if it can."""
+    if paid.payment_status != "paid":
+        return "payment_status_mismatch"
+    if paid.currency != "vnd":
+        return "currency_mismatch"
+    if paid.amount_total != total:
+        return "amount_mismatch"
+    if paid.order_id != str(order_id):
+        return "order_mismatch"
+    return None
 
 
 class OrderService:
@@ -93,6 +110,36 @@ class OrderService:
             return False
         await self.repo.add_stock(await self.repo.item_quantities(order_id))
         await self.repo.set_payment_status(order_id, "cancelled")
+        return True
+
+    async def mark_paid(
+        self, order_id: int, paid: PaidSession, changed_by: str | None = None
+    ) -> bool:
+        """Applies a completed Checkout Session to its order. True if the order has just
+        become `paid` (the caller queues the `order_paid` mail after commit).
+
+        A session whose figures do not match the order, or a payment for an order already
+        cancelled (and restocked), is never applied: the payment goes to `review` for a person
+        to check on the Stripe dashboard. Runs in the caller's transaction; the caller commits.
+        """
+        order = await self.repo.get_order(order_id)
+        # Lock order: the cart, then the order (in change_status / lock_status).
+        cart_id = await self.repo.lock_existing_cart(order.user_id)
+        reason = _mismatch(order.id, order.total, paid)
+        if reason is not None:
+            if await self.repo.lock_status(order_id) in ("pending_payment", "cancelled"):
+                await self.repo.set_payment_review(order_id, reason)
+            logger.error("order %s: session %s not applied (%s)", order_id, paid.session_id, reason)
+            return False
+        if not await self.change_status(order_id, ["pending_payment"], "paid", changed_by):
+            if await self.repo.lock_status(order_id) == "cancelled":
+                # Paid too late: the stock is back on sale. Never resurrect the order.
+                await self.repo.set_payment_review(order_id, "paid_after_cancel")
+                logger.error("order %s: paid after it was cancelled", order_id)
+            return False
+        await self.repo.set_payment_paid(order_id, paid.payment_intent_id)
+        if cart_id is not None:
+            await self.repo.remove_from_cart(cart_id, await self.repo.item_quantities(order_id))
         return True
 
     async def quote(self, user_id: str) -> QuoteOut:
