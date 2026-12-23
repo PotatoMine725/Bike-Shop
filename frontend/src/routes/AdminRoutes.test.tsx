@@ -1,14 +1,20 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 
 import App from '@/App'
 
-function renderPage(path: string) {
+function renderPage(path: string | string[], extra?: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={typeof path === 'string' ? [path] : path}>
+        <App />
+        {extra}
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -66,12 +72,7 @@ function HistoryBack() {
 
 test('keeps sidebar navigation and browser history in sync', async () => {
   const user = userEvent.setup()
-  render(
-    <MemoryRouter initialEntries={['/admin']}>
-      <App />
-      <HistoryBack />
-    </MemoryRouter>,
-  )
+  renderPage('/admin', <HistoryBack />)
   const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
 
   for (const [path, title] of managementRoutes) {
@@ -172,12 +173,7 @@ test('closes the mobile menu when navigating through an overview quick link', as
 
 test('closes the mobile menu when navigating back and forward', async () => {
   const user = userEvent.setup()
-  render(
-    <MemoryRouter initialEntries={['/admin', '/admin/orders']}>
-      <App />
-      <HistoryBack />
-    </MemoryRouter>,
-  )
+  renderPage(['/admin', '/admin/orders'], <HistoryBack />)
   await screen.findByRole('heading', { level: 1, name: 'Đơn hàng' })
   const toggle = screen.getByRole('button', { name: 'Mở menu quản trị' })
 
