@@ -6,13 +6,13 @@ in its fixed form. Roles that old migration dropped cannot be restored. No downg
 default only ever belonged to the integer column, which c3e5g7i9k103's downgrade recreates.
 
 Revision ID: f7i9k1m3p107
-Revises: e6h8j0k2n106
+Revises: b2d4f6a8c012
 """
 
 from alembic import op
 
 revision = "f7i9k1m3p107"
-down_revision = "e6h8j0k2n106"
+down_revision = "b2d4f6a8c012"
 branch_labels = None
 depends_on = None
 
