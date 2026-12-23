@@ -231,7 +231,7 @@ Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi
 | Auth | `POST /auth/google` (Google ID token), `POST /auth/facebook` (Facebook access token) | Public |
 | User | `GET/PATCH /me`, `PATCH /me/password`, `GET/POST/PATCH/DELETE /me/addresses` | Customer |
 | Catalog | `GET /categories`, `GET /brands` | Public |
-| Catalog | `GET /products?q=&category=&brand=&min_price=&max_price=&size=&sort=`, `GET /products/{slug}` | Public |
+| Catalog | `GET /products?q=&category=&brand=&min_price=&max_price=&frame_size=&sort=&page=&page_size=` → `{ items, page, page_size, total }`, `GET /products/{slug}` | Public |
 | Catalog | `GET /products/{id}/reviews`, `POST /products/{id}/reviews` | Public / Customer |
 | Cart | `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/merge` | Customer |
 | Order | `POST /coupons/validate`, `POST /orders/checkout`, `GET /orders`, `GET /orders/{code}`, `POST /orders/{code}/cancel` | Customer |

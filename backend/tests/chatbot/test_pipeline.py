@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from app.core.config import Settings
-from app.modules.chatbot.fake_services import FakeCatalog, FakeOrders
+from app.modules.chatbot.fake_services import CUSTOMER_A_ID, CUSTOMER_B_ID, FakeCatalog, FakeOrders
 from app.modules.chatbot.llm.base import LLMError
 from app.modules.chatbot.llm.fake import FakeProvider
 from app.modules.chatbot.llm.types import Done, TextDelta, ToolCall, ToolCalls, Usage
@@ -277,8 +277,8 @@ async def test_order_tool_uses_request_user_id_not_llm_argument(session_factory)
         await run(pipeline(session_factory, llm), sid, "đơn của tôi", user_id=user_id)
         return llm.calls[1][0][-1].content
 
-    assert "Đang giao" in await ask(1)  # owner
-    assert "not_found" in await ask(2)  # LLM-supplied user_id=1 is ignored
+    assert "Đang giao" in await ask(CUSTOMER_A_ID)  # owner
+    assert "not_found" in await ask(CUSTOMER_B_ID)  # LLM-supplied user_id=1 is ignored
     assert "login_required" in await ask(None)
 
 

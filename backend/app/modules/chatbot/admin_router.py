@@ -34,7 +34,7 @@ class KbDocumentOut(BaseModel):
     content: str
     is_active: bool
     updated_at: str
-    updated_by: int | None
+    updated_by: str | None
     indexed: bool
 
 

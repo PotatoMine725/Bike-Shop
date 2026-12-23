@@ -97,7 +97,7 @@ class CatalogService(Protocol):
 
 
 class OrderService(Protocol):
-    async def get_for_user(self, code: str, user_id: int) -> OrderView | None:
+    async def get_for_user(self, code: str, user_id: str) -> OrderView | None:
         """None when the order does not exist or belongs to someone else (same answer)."""
 
 
