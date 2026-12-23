@@ -3,12 +3,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
 from app.modules.cart.schemas import ErrorBody
 from app.modules.orders.schemas import CheckoutIn, OrderOut, QuoteIn, QuoteOut
 from app.modules.orders.service import OrderService
+from app.modules.payments.deps import get_payment_provider
+from app.modules.payments.provider import PaymentProvider
 
 _UNAUTHORIZED = {401: {"description": "Missing, invalid, expired or revoked token"}}
 router = APIRouter(prefix="/orders", tags=["orders"], responses=_UNAUTHORIZED)
@@ -26,15 +29,28 @@ _CART_ERRORS = "cart_empty, product_unavailable, insufficient_stock, order_total
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Session = Annotated[AsyncSession, Depends(get_session)]
+Provider = Annotated[PaymentProvider, Depends(get_payment_provider)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
 @router.post(
     "/checkout",
     status_code=201,
-    responses=_errors(e409=f"{_CART_ERRORS}, pending_order_exists", e422="validation_error"),
+    responses=_errors(
+        e409=f"{_CART_ERRORS}, pending_order_exists",
+        e422="validation_error",
+        e502="payment_provider_error",
+        e503="payment_not_configured",
+    ),
 )
-async def checkout(body: CheckoutIn, user: CurrentUser, session: Session) -> OrderOut:
-    return await OrderService(session).checkout(user.id, body)
+async def checkout(
+    body: CheckoutIn,
+    user: CurrentUser,
+    session: Session,
+    provider: Provider,
+    settings: AppSettings,
+) -> OrderOut:
+    return await OrderService(session).checkout(user.id, body, provider, settings.frontend_url)
 
 
 @router.post("/quote", responses=_errors(e409=_CART_ERRORS, e422="validation_error"))

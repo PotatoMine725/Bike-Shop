@@ -1,8 +1,11 @@
 """Order test fixtures. DB, sessions, catalog rows, users and the API client come from the cart
 tests; this file adds helpers that read and write order rows straight in the DB."""
 
+import pytest
 from sqlalchemy import text
 
+from app.main import app
+from app.modules.payments.deps import get_payment_provider
 from tests.cart.conftest import (  # noqa: F401  (fixtures are found by name)
     Catalog,
     api,
@@ -15,6 +18,7 @@ from tests.cart.conftest import (  # noqa: F401  (fixtures are found by name)
     put_line,
     session_factory,
 )
+from tests.payments.fake import FakePaymentProvider
 
 ORDER_TABLES = ("orders", "order_items", "order_status_history", "payments", "stripe_events")
 
@@ -27,6 +31,15 @@ ADDRESS = {
     "province": "TP. Hồ Chí Minh",
 }
 CHECKOUT_BODY = {"contact_email": "an.nguyen@example.com", "shipping_address": ADDRESS}
+
+
+@pytest.fixture(autouse=True)
+def payments() -> FakePaymentProvider:
+    """Every order test pays through the fake: tests never call Stripe."""
+    fake = FakePaymentProvider()
+    app.dependency_overrides[get_payment_provider] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_payment_provider, None)
 
 
 async def insert_order(
