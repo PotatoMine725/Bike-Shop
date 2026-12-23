@@ -7,7 +7,7 @@ from app.modules.cart import models as cart_models
 
 from .conftest import CART_TABLES, alembic
 
-PARENT_REVISION = "b2d4f6a8c012"
+PARENT_REVISION = "g8j0l2n4q108"
 
 
 async def _existing(engine) -> set[str]:
