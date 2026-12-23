@@ -1,10 +1,20 @@
+import re
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 PHONE_PATTERN = r"^(0|\+84)\d{9,10}$"
+_PHONE_SEPARATORS = re.compile(r"[\s.\-]")
+
+
+def _normalize_phone(value: object) -> object:
+    """`0901 234 567`, `0901.234.567`, `0901-234-567` → `0901234567` (stored like that)."""
+    return _PHONE_SEPARATORS.sub("", value) if isinstance(value, str) else value
+
+
+Phone = Annotated[str, BeforeValidator(_normalize_phone), Field(pattern=PHONE_PATTERN)]
 
 # Request bodies refuse unknown fields: a client sending `price`, `total`, `items` or
 # `coupon_code` gets a 422 instead of silently believing they were used. Strings are trimmed.
@@ -22,7 +32,7 @@ class ShippingAddress(BaseModel):
     model_config = _STRICT
 
     recipient: _text(100)
-    phone: Annotated[str, Field(pattern=PHONE_PATTERN)]
+    phone: Phone
     line: _text(255)
     ward: _text(100)
     district: Annotated[str, Field(max_length=100)] | None = None

@@ -2,6 +2,7 @@
 Amounts and lines are never taken from the client (AC5, AC13)."""
 
 import pytest
+from sqlalchemy import text
 
 from .conftest import ADDRESS, CHECKOUT_BODY, auth, count, make_user, put_line
 
@@ -97,3 +98,28 @@ async def test_valid_variants_accepted(api, session_factory, buyer):
     assert r.json()["shipping_address"]["recipient"] == "Nguyễn Văn An"
     assert r.json()["shipping_address"]["phone"] == "+84901234567"
     assert r.json()["shipping_address"]["district"] is None
+
+
+@pytest.mark.parametrize(
+    ("phone", "stored"),
+    [
+        ("0901 234 567", "0901234567"),
+        ("0901.234.567", "0901234567"),
+        ("0901-234-567", "0901234567"),
+        ("+84 901 234 567", "+84901234567"),
+    ],
+)
+async def test_phone_separators_are_removed(api, session_factory, buyer, phone, stored):
+    r = await api.post(URL, json=_address(phone=phone), headers=auth(buyer))
+
+    assert r.status_code == 201, r.text
+    assert r.json()["shipping_address"]["phone"] == stored
+    async with session_factory() as s:
+        saved = await s.scalar(text("SELECT shipping_address->>'phone' FROM orders"))
+    assert saved == stored
+
+
+async def test_phone_with_letters_still_rejected(api, session_factory, buyer):
+    await _assert_422(
+        api, session_factory, buyer, _address(phone="0901 234 56a"), "shipping_address.phone"
+    )
