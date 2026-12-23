@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +13,9 @@ from app.modules.orders.schemas import (
     CheckoutIn,
     HistoryOut,
     OrderItemOut,
+    OrderListOut,
     OrderOut,
+    OrderSummaryOut,
     PaymentOut,
     QuoteOut,
     ShippingAddress,
@@ -224,11 +227,42 @@ class OrderService:
         await self.session.commit()
         return order_id
 
+    async def get_own(self, user_id: str, code: str) -> OrderOut:
+        """The user's order by code, any case. Someone else's order looks missing (404)."""
+        order_id = await self.repo.find_own_order(user_id, code)
+        if order_id is None:
+            raise ORDER_NOT_FOUND
+        return await self.get_detail(order_id)
+
+    async def list_own(
+        self, user_id: str, status: str | None, page: int, page_size: int
+    ) -> OrderListOut:
+        rows, total = await self.repo.list_own_orders(
+            user_id, status, (page - 1) * page_size, page_size
+        )
+        return OrderListOut(
+            items=[
+                OrderSummaryOut(
+                    code=r.code,
+                    status=r.status,
+                    total=r.total,
+                    item_count=r.item_count,
+                    created_at=r.created_at,
+                )
+                for r in rows
+            ],
+            page=page,
+            page_size=page_size,
+            total=total,
+        )
+
     async def get_detail(self, order_id: int) -> OrderOut:
         order = await self.repo.get_order(order_id)
         if order is None:
             raise ORDER_NOT_FOUND
         payment = await self.repo.get_payment(order_id)
+        # The payment page is offered only while the order can still be paid.
+        payable = order.status == "pending_payment" and order.expires_at > datetime.now(UTC)
         return OrderOut(
             code=order.code,
             status=order.status,
@@ -260,6 +294,8 @@ class OrderService:
                 for h in await self.repo.list_history(order_id)
             ],
             payment=PaymentOut(
-                status=payment.status, checkout_url=payment.checkout_url, paid_at=payment.paid_at
+                status=payment.status,
+                checkout_url=payment.checkout_url if payable else None,
+                paid_at=payment.paid_at,
             ),
         )

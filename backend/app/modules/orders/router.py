@@ -1,6 +1,6 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -8,7 +8,8 @@ from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
 from app.modules.cart.schemas import ErrorBody
-from app.modules.orders.schemas import CheckoutIn, OrderOut, QuoteIn, QuoteOut
+from app.modules.orders.models import ORDER_STATUSES
+from app.modules.orders.schemas import CheckoutIn, OrderListOut, OrderOut, QuoteIn, QuoteOut
 from app.modules.orders.service import OrderService
 from app.modules.payments.deps import get_payment_provider
 from app.modules.payments.provider import PaymentProvider
@@ -56,3 +57,22 @@ async def checkout(
 @router.post("/quote", responses=_errors(e409=_CART_ERRORS, e422="validation_error"))
 async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None) -> QuoteOut:
     return await OrderService(session).quote(user.id)
+
+
+OrderStatus = Literal[ORDER_STATUSES]
+
+
+@router.get("", responses=_errors(e422="validation_error"))
+async def list_my_orders(
+    user: CurrentUser,
+    session: Session,
+    status: OrderStatus | None = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> OrderListOut:
+    return await OrderService(session).list_own(user.id, status, page, page_size)
+
+
+@router.get("/{code}", responses=_errors(e404="order_not_found"))
+async def get_my_order(code: str, user: CurrentUser, session: Session) -> OrderOut:
+    return await OrderService(session).get_own(user.id, code)

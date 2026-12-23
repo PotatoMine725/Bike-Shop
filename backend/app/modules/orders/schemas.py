@@ -97,3 +97,18 @@ class OrderOut(BaseModel):
     items: list[OrderItemOut]
     history: list[HistoryOut]
     payment: PaymentOut
+
+
+class OrderSummaryOut(BaseModel):
+    code: str
+    status: str
+    total: int
+    item_count: int  # total quantity
+    created_at: datetime
+
+
+class OrderListOut(BaseModel):
+    items: list[OrderSummaryOut]
+    page: int
+    page_size: int
+    total: int

@@ -169,3 +169,38 @@ class OrderRepository:
             .where(Payment.order_id == order_id)
             .values(stripe_session_id=session_id, checkout_url=url, updated_at=func.now())
         )
+
+    async def find_own_order(self, user_id: str, code: str) -> int | None:
+        """Id of the user's order with this code (codes are upper case); None otherwise."""
+        return await self.session.scalar(
+            select(Order.id).where(Order.code == code.upper(), Order.user_id == user_id)
+        )
+
+    async def list_own_orders(
+        self, user_id: str, status: str | None, offset: int, limit: int
+    ) -> tuple[list[Row], int]:
+        """One page of the user's orders, newest first, with their item count; and how many
+        orders match in all."""
+        where = [Order.user_id == user_id]
+        if status is not None:
+            where.append(Order.status == status)
+        item_count = (
+            select(func.coalesce(func.sum(OrderItem.quantity), 0))
+            .where(OrderItem.order_id == Order.id)
+            .scalar_subquery()
+        )
+        rows = await self.session.execute(
+            select(
+                Order.code,
+                Order.status,
+                Order.total,
+                Order.created_at,
+                item_count.label("item_count"),
+            )
+            .where(*where)
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        total = await self.session.scalar(select(func.count()).select_from(Order).where(*where))
+        return list(rows.all()), total
