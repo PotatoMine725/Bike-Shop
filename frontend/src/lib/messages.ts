@@ -99,4 +99,7 @@ export const messages = {
   footerHours: '08:00 – 20:00 mỗi ngày',
   footerAddress: '123 Đường Mẫu, Quận 1, TP.HCM',
   footerCopyright: '© 2026 Bike Shop. Bảo lưu mọi quyền.',
+  networkError: 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.',
+  sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  unexpectedError: 'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
 }
