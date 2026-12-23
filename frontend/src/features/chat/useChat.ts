@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { messages as uiMessages } from '@/lib/messages'
+
 import { ChatApiError, createSession, getSession, sendMessage } from './api'
 import { clearStoredChatSession, storedSessionId, storeSessionId } from './session'
 import { TOOL_LABELS, type ChatMessage } from './types'
@@ -12,12 +14,16 @@ export interface ChatError {
   retryAfter?: number
 }
 
+/** Session setup (restore or create) must not hang the composer forever. */
+const SESSION_TIMEOUT_MS = 10_000
+
 const DEFAULT_ERROR = 'Trợ lý đang bận, bạn thử lại sau ít phút nhé.'
 const ERROR_COPY: Record<string, string> = {
   rate_limited: 'Bạn nhắn hơi nhanh, đợi một chút rồi gửi lại nhé.',
   session_busy: 'Mình đang trả lời, bạn đợi chút nhé',
   validation_error: 'Tin nhắn không hợp lệ (tối đa 500 ký tự).',
   network_error: 'Không kết nối được tới trợ lý. Bạn kiểm tra mạng rồi thử lại nhé.',
+  session_timeout: uiMessages.chatSessionTimeout,
   session_not_found: 'Phiên chat đã hết hạn, bạn bấm thử lại để mở phiên mới nhé.',
 }
 const copyFor = (code: string) => ERROR_COPY[code] ?? DEFAULT_ERROR
@@ -40,33 +46,62 @@ export function useChat() {
   const abortRef = useRef<AbortController | null>(null)
   const busy = useRef(false)
   const mounted = useRef(true)
+  const setupAbortRef = useRef<AbortController | null>(null)
 
   /** Resolve the session id: restore the stored one (CHAT-107) or create a new one. */
   const ensureSession = useCallback((): Promise<string> => {
     if (!sessionRef.current) {
-      sessionRef.current = (async () => {
+      const ac = new AbortController()
+      setupAbortRef.current = ac
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let timedOut = false
+      const timeoutError = () => new ChatApiError(0, 'session_timeout', 'timeout')
+      const setup = (async () => {
         const stored = storedSessionId()
         if (stored) {
-          const existing = await getSession(stored)
+          const existing = await getSession(stored, ac.signal)
+          if (timedOut) throw timeoutError()
           if (existing) {
             setMessages((prev) => (prev.length ? prev : existing.messages))
             return stored
           }
         }
-        const { id } = await createSession()
+        const { id } = await createSession(ac.signal)
+        if (timedOut) throw timeoutError()
         if (mounted.current) storeSessionId(id) // never resurrect a session after logout
         return id
-      })().catch((e) => {
-        sessionRef.current = null
-        throw e
+      })()
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true
+          ac.abort()
+          reject(timeoutError())
+        }, SESSION_TIMEOUT_MS)
       })
+      const attempt: Promise<string> = Promise.race([setup, deadline])
+        .finally(() => clearTimeout(timer))
+        .catch((e) => {
+          // a stale attempt must not drop a newer session installed by reset()
+          if (sessionRef.current === attempt) sessionRef.current = null
+          throw e
+        })
+      sessionRef.current = attempt
     }
     return sessionRef.current
   }, [])
 
+  /** Setup started by opening the panel: only a timeout is shown now, other errors resurface on send. */
+  const warmUpSession = useCallback(() => {
+    ensureSession().catch((e) => {
+      if (mounted.current && e instanceof ChatApiError && e.code === 'session_timeout') {
+        setError({ code: e.code, message: copyFor(e.code) })
+      }
+    })
+  }, [ensureSession])
+
   useEffect(() => {
-    if (open) ensureSession().catch(() => undefined) // a failure resurfaces on send
-  }, [open, ensureSession])
+    if (open) warmUpSession()
+  }, [open, warmUpSession])
 
   useEffect(() => {
     if (lockSeconds <= 0) return
@@ -79,6 +114,7 @@ export function useChat() {
     return () => {
       mounted.current = false
       abortRef.current?.abort()
+      setupAbortRef.current?.abort()
     }
   }, [])
 
@@ -188,13 +224,20 @@ export function useChat() {
 
   /** Re-send the last user message with the SAME Idempotency-Key (CHAT-095/108). */
   const retry = useCallback(async () => {
+    if (busy.current || lockSeconds > 0) return
     const turn = lastTurn.current
-    if (!turn || busy.current || lockSeconds > 0) return
+    if (!turn) {
+      // nothing was sent yet: the failure was the session setup itself, so set it up again
+      setError(null)
+      warmUpSession()
+      return
+    }
     await run(turn, false)
-  }, [run, lockSeconds])
+  }, [run, lockSeconds, warmUpSession])
 
   const reset = useCallback(() => {
     abortRef.current?.abort()
+    setupAbortRef.current?.abort()
     busy.current = false
     sessionRef.current = null
     lastTurn.current = null

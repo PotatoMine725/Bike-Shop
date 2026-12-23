@@ -61,6 +61,8 @@ export const messages = {
   orders: 'Đơn hàng của tôi',
   notFound: '404 — Không tìm thấy trang',
   backHome: 'Về trang chủ',
+  chatLoading: 'Đang tải trợ lý…',
+  chatSessionTimeout: 'Kết nối tới trợ lý quá chậm. Bạn bấm thử lại nhé.',
   adminNavigation: 'Điều hướng quản trị',
   adminMenuOpen: 'Mở menu quản trị',
   adminMenuClose: 'Đóng menu quản trị',
