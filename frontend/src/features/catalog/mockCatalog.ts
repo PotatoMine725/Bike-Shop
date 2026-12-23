@@ -34,7 +34,8 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'road',
     min_price: 38_500_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=900&q=85',
   },
   {
     id: 2,
@@ -46,7 +47,8 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'mtb',
     min_price: 29_900_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=900&q=85',
   },
   {
     id: 3,
@@ -58,7 +60,8 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'touring',
     min_price: 18_400_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1666477934090-63f55266b21c?auto=format&fit=crop&w=900&q=85',
   },
   {
     id: 4,
@@ -70,7 +73,8 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'helmet',
     min_price: 1_850_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.pexels.com/photos/5807629/pexels-photo-5807629.jpeg?auto=compress&cs=tinysrgb&w=900',
   },
   {
     id: 5,
@@ -82,7 +86,8 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'hybrid',
     min_price: 12_900_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657103454905-dc1853cf3746?auto=format&fit=crop&w=900&q=85',
   },
   {
     id: 6,
@@ -94,6 +99,7 @@ export const mockFeaturedProducts: ProductListItem[] = [
     category_slug: 'mtb',
     min_price: 24_500_000,
     in_stock: false,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1600672221069-552a7f041615?auto=format&fit=crop&w=900&q=85',
   },
 ]
