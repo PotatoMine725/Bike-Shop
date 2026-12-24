@@ -1,8 +1,9 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useNavigate } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 import App from '@/App'
+import { AdminLayout } from '@/layouts/AdminLayout'
 
 function renderPage(path: string) {
   return render(
@@ -155,6 +156,42 @@ test('closes the mobile menu when Escape is pressed outside the sidebar', async 
   await user.keyboard('{Escape}')
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(toggle).toHaveFocus()
+})
+
+test('preserves the mobile menu when a nested admin control handles Escape', async () => {
+  const user = userEvent.setup()
+  const handled = vi.fn()
+  render(
+    <MemoryRouter initialEntries={['/admin']}>
+      <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={
+              <button
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault()
+                    handled()
+                  }
+                }}
+              >
+                Nested control
+              </button>
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+  const toggle = screen.getByRole('button', { name: 'Mở menu quản trị' })
+  await user.click(toggle)
+  const control = screen.getByRole('button', { name: 'Nested control' })
+  control.focus()
+  await user.keyboard('{Escape}')
+  expect(handled).toHaveBeenCalledOnce()
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(control).toHaveFocus()
 })
 
 test('closes the mobile menu when navigating through an overview quick link', async () => {
