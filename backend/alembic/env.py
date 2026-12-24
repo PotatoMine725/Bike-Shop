@@ -8,6 +8,7 @@ from app.db.base import Base
 
 # Import model modules here so autogenerate sees them.
 from app.modules.auth import models as _auth  # noqa: F401
+from app.modules.cart import models as _cart  # noqa: F401
 from app.modules.catalog import models as _catalog  # noqa: F401
 from app.modules.chatbot import models as _chatbot  # noqa: F401
 
