@@ -65,7 +65,8 @@ const AERION_DETAIL: ProductDetailData = {
   category_slug: 'road',
   min_price: 38_500_000,
   in_stock: true,
-  image_url: null,
+  image_url:
+    'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1200&q=85',
   description:
     'Mẫu xe đạp đua khung carbon khí động học tối ưu tốc độ trên đường trường, trang bị bộ truyền động Shimano 105 12 tốc độ và phanh đĩa thuỷ lực chuẩn thi đấu.',
   specs: {
@@ -127,7 +128,20 @@ const AERION_DETAIL: ProductDetailData = {
       stock: 1,
     },
   ],
-  images: [],
+  images: [
+    {
+      url: 'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1200&q=85',
+      variant_id: null,
+    },
+    {
+      url: 'https://images.pexels.com/photos/5807638/pexels-photo-5807638.jpeg?auto=compress&cs=tinysrgb&w=1200',
+      variant_id: null,
+    },
+    {
+      url: 'https://images.pexels.com/photos/5807629/pexels-photo-5807629.jpeg?auto=compress&cs=tinysrgb&w=1200',
+      variant_id: null,
+    },
+  ],
 }
 
 const VANQUISH_DETAIL: ProductDetailData = {
@@ -140,7 +154,8 @@ const VANQUISH_DETAIL: ProductDetailData = {
   category_slug: 'mtb',
   min_price: 29_900_000,
   in_stock: true,
-  image_url: null,
+  image_url:
+    'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1200&q=85',
   description:
     'Xe đạp địa hình khung carbon chịu lực cao, phuộc hơi hành trình 120mm giúp kiểm soát vững vàng trên địa hình dốc đá và đường mòn.',
   specs: {
@@ -169,7 +184,16 @@ const VANQUISH_DETAIL: ProductDetailData = {
       stock: 0,
     },
   ],
-  images: [],
+  images: [
+    {
+      url: 'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1200&q=85',
+      variant_id: null,
+    },
+    {
+      url: 'https://images.unsplash.com/photo-1600672221069-552a7f041615?auto=format&fit=crop&w=1200&q=85',
+      variant_id: null,
+    },
+  ],
 }
 
 const MOCK_DETAILS: Record<string, ProductDetailData> = {
