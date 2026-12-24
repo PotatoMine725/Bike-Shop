@@ -41,9 +41,9 @@ const sampleCatalog: ComparableProductSummary[] = [
     name: 'Aerion R7 Carbon',
     brand: 'Aerion',
     category: 'Xe đạp Road',
-    price: 38_500_000,
+    min_price: 38_500_000,
     in_stock: true,
-    thumbnail_url: null,
+    image_url: null,
   },
   {
     id: 2,
@@ -51,9 +51,9 @@ const sampleCatalog: ComparableProductSummary[] = [
     name: 'VeloPath Gravel GX',
     brand: 'VeloPath',
     category: 'Xe đạp Touring',
-    price: 22_800_000,
+    min_price: 22_800_000,
     in_stock: true,
-    thumbnail_url: null,
+    image_url: null,
   },
   {
     id: 3,
@@ -61,9 +61,9 @@ const sampleCatalog: ComparableProductSummary[] = [
     name: 'TrailX Enduro Pro',
     brand: 'TrailX',
     category: 'Xe đạp MTB',
-    price: 54_000_000,
+    min_price: 54_000_000,
     in_stock: false,
-    thumbnail_url: null,
+    image_url: null,
   },
 ]
 
@@ -77,8 +77,22 @@ const sampleDetails: Record<string, ComparableProductDetail> = {
       weight: '8.1 kg',
     },
     variants: [
-      { id: 101, sku: 'RD-S', color: 'Đen', frame_size: 'S', price: 38_500_000, stock: 3 },
-      { id: 102, sku: 'RD-M', color: 'Đen', frame_size: 'M', price: 38_500_000, stock: 2 },
+      {
+        id: 101,
+        sku: 'RD-S',
+        attributes: { color: 'Đen', size: 'S' },
+        price: 38_500_000,
+        compare_at_price: null,
+        stock: 3,
+      },
+      {
+        id: 102,
+        sku: 'RD-M',
+        attributes: { color: 'Đen', size: 'M' },
+        price: 38_500_000,
+        compare_at_price: null,
+        stock: 2,
+      },
     ],
     images: [],
   },
@@ -91,7 +105,14 @@ const sampleDetails: Record<string, ComparableProductDetail> = {
       weight: '10.4 kg',
     },
     variants: [
-      { id: 201, sku: 'GV-M', color: 'Xanh rêu', frame_size: 'M', price: 22_800_000, stock: 4 },
+      {
+        id: 201,
+        sku: 'GV-M',
+        attributes: { color: 'Xanh rêu', size: 'M' },
+        price: 22_800_000,
+        compare_at_price: null,
+        stock: 4,
+      },
     ],
     images: [],
   },
@@ -121,12 +142,12 @@ afterEach(() => {
 test('compareApi defaults to real apiClient, supports mock mode, and parses max 3 unique slugs', async () => {
   const getSpy = vi
     .spyOn(apiClient, 'get')
-    .mockResolvedValueOnce({ data: { items: sampleCatalog, page: 1, page_size: 20, total: 3 } })
+    .mockResolvedValueOnce({ data: { items: sampleCatalog, page: 1, page_size: 100, total: 3 } })
     .mockResolvedValueOnce({ data: sampleDetails['aerion-r7-carbon'] })
 
   expect(await fetchComparableCatalog()).toEqual(sampleCatalog)
   expect(getSpy).toHaveBeenCalledWith('/products', {
-    params: { page: 1, page_size: 20 },
+    params: { page: 1, page_size: 100 },
     signal: undefined,
   })
 
@@ -144,10 +165,10 @@ test('compareApi defaults to real apiClient, supports mock mode, and parses max 
   expect(parseCompareSlugs(null)).toEqual([])
 })
 
-test('loads bikes from ?slugs=, highlights best price, and filters only differences', async () => {
+test('loads bikes from ?slugs= using real catalog schema, formats prices/sizes, highlights best price, and filters differences', async () => {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
     if (url === '/products') {
-      return { data: { items: sampleCatalog, page: 1, page_size: 20, total: 3 } }
+      return { data: { items: sampleCatalog, page: 1, page_size: 100, total: 3 } }
     }
     const slug = String(url).replace('/products/', '')
     if (sampleDetails[slug]) {
@@ -161,6 +182,10 @@ test('loads bikes from ?slugs=, highlights best price, and filters only differen
 
   expect(await screen.findByText('Carbon T800')).toBeInTheDocument()
   expect(screen.getByText('Nhôm 6061 Double-Butted')).toBeInTheDocument()
+  expect(screen.getByText('38.500.000 ₫')).toBeInTheDocument()
+  expect(screen.getByText('22.800.000 ₫')).toBeInTheDocument()
+  expect(screen.getByText('S, M')).toBeInTheDocument()
+  expect(screen.getByText('M')).toBeInTheDocument()
   expect(screen.getByText('Giá tốt nhất')).toBeInTheDocument()
   expect(screen.getAllByText('Đĩa thuỷ lực Shimano 105')).toHaveLength(2)
 
@@ -172,7 +197,7 @@ test('loads bikes from ?slugs=, highlights best price, and filters only differen
 test('lets user add a bike from picker and remove a bike from comparison', async () => {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
     if (url === '/products') {
-      return { data: { items: sampleCatalog, page: 1, page_size: 20, total: 3 } }
+      return { data: { items: sampleCatalog, page: 1, page_size: 100, total: 3 } }
     }
     const slug = String(url).replace('/products/', '')
     return { data: sampleDetails[slug] }
@@ -181,23 +206,39 @@ test('lets user add a bike from picker and remove a bike from comparison', async
   const user = userEvent.setup()
   renderCompare('/compare')
 
-  expect(await screen.findByText('Chọn ít nhất 2 mẫu xe để bắt đầu so sánh thông số.')).toBeInTheDocument()
+  expect(
+    await screen.findByText('Chọn ít nhất 2 mẫu xe để bắt đầu so sánh thông số.'),
+  ).toBeInTheDocument()
   await screen.findByRole('option', { name: /Aerion R7 Carbon/ })
 
   await user.selectOptions(screen.getByLabelText('Thêm sản phẩm để so sánh'), 'aerion-r7-carbon')
   expect(await screen.findByText('Carbon T800')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Bỏ Aerion R7 Carbon khỏi bảng so sánh' }))
-  expect(await screen.findByText('Chọn ít nhất 2 mẫu xe để bắt đầu so sánh thông số.')).toBeInTheDocument()
+  expect(
+    await screen.findByText('Chọn ít nhất 2 mẫu xe để bắt đầu so sánh thông số.'),
+  ).toBeInTheDocument()
 })
 
-test('shows recoverable error banner when catalog fails to load', async () => {
+test('shows recoverable error banners when catalog or detail requests fail', async () => {
   vi.spyOn(apiClient, 'get').mockRejectedValueOnce(new ApiError('Server error', 500, 'server_error'))
-
-  renderCompare('/compare')
-
+  const { unmount } = renderCompare('/compare')
   expect(
     await screen.findByText('Không thể tải danh sách sản phẩm để so sánh. Vui lòng thử lại.'),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  unmount()
+
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url === '/products') {
+      return { data: { items: sampleCatalog, page: 1, page_size: 100, total: 3 } }
+    }
+    throw new ApiError('Not found', 404, 'not_found')
+  })
+
+  renderCompare('/compare?slugs=unknown-bike')
+  expect(
+    await screen.findByText('Không thể tải thông số của một số sản phẩm đã chọn. Vui lòng thử lại.'),
   ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
 })

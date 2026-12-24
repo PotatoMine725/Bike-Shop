@@ -9,17 +9,21 @@ export interface ComparableProductSummary {
   name: string
   brand: string
   category: string
-  price: number
+  min_price: number
   in_stock: boolean
-  thumbnail_url: string | null
+  image_url: string | null
 }
 
 export interface ComparableVariant {
   id: number
   sku: string
-  color: string | null
-  frame_size: string | null
+  attributes: {
+    size?: string
+    color?: string
+    [key: string]: string | undefined
+  }
   price: number
+  compare_at_price?: number | null
   stock: number
 }
 
@@ -57,9 +61,9 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     name: 'Aerion R7 Carbon',
     brand: 'Aerion',
     category: 'Xe đạp Road',
-    price: 38_500_000,
+    min_price: 38_500_000,
     in_stock: true,
-    thumbnail_url: null,
+    image_url: null,
     specs: {
       frame: 'Carbon T800 Aero Monocoque',
       fork: 'Full Carbon Tapered',
@@ -69,9 +73,30 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
       weight: '8.1 kg',
     },
     variants: [
-      { id: 101, sku: 'RD-S', color: 'Đen nhám', frame_size: 'S', price: 38_500_000, stock: 3 },
-      { id: 102, sku: 'RD-M', color: 'Đen nhám', frame_size: 'M', price: 38_500_000, stock: 2 },
-      { id: 103, sku: 'RD-L', color: 'Trắng', frame_size: 'L', price: 38_500_000, stock: 1 },
+      {
+        id: 101,
+        sku: 'RD-S',
+        attributes: { color: 'Đen nhám', size: 'S' },
+        price: 38_500_000,
+        compare_at_price: null,
+        stock: 3,
+      },
+      {
+        id: 102,
+        sku: 'RD-M',
+        attributes: { color: 'Đen nhám', size: 'M' },
+        price: 38_500_000,
+        compare_at_price: null,
+        stock: 2,
+      },
+      {
+        id: 103,
+        sku: 'RD-L',
+        attributes: { color: 'Trắng', size: 'L' },
+        price: 38_500_000,
+        compare_at_price: null,
+        stock: 1,
+      },
     ],
     images: [],
   },
@@ -81,9 +106,9 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     name: 'VeloPath Gravel GX',
     brand: 'VeloPath',
     category: 'Xe đạp Touring',
-    price: 22_800_000,
+    min_price: 22_800_000,
     in_stock: true,
-    thumbnail_url: null,
+    image_url: null,
     specs: {
       frame: 'Nhôm 6061 Double-Butted',
       fork: 'Carbon Gravel Mount',
@@ -93,8 +118,22 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
       weight: '10.4 kg',
     },
     variants: [
-      { id: 201, sku: 'GV-S', color: 'Xanh rêu', frame_size: 'S', price: 22_800_000, stock: 4 },
-      { id: 202, sku: 'GV-M', color: 'Xanh rêu', frame_size: 'M', price: 22_800_000, stock: 5 },
+      {
+        id: 201,
+        sku: 'GV-S',
+        attributes: { color: 'Xanh rêu', size: 'S' },
+        price: 22_800_000,
+        compare_at_price: null,
+        stock: 4,
+      },
+      {
+        id: 202,
+        sku: 'GV-M',
+        attributes: { color: 'Xanh rêu', size: 'M' },
+        price: 22_800_000,
+        compare_at_price: null,
+        stock: 5,
+      },
     ],
     images: [],
   },
@@ -104,9 +143,9 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     name: 'TrailX Enduro Pro',
     brand: 'TrailX',
     category: 'Xe đạp MTB',
-    price: 54_000_000,
+    min_price: 54_000_000,
     in_stock: true,
-    thumbnail_url: null,
+    image_url: null,
     specs: {
       frame: 'Carbon Full-Suspension 160mm',
       fork: 'RockShox Lyrik Select 160mm',
@@ -116,8 +155,22 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
       weight: '14.2 kg',
     },
     variants: [
-      { id: 301, sku: 'MT-M', color: 'Cam đen', frame_size: 'M', price: 54_000_000, stock: 2 },
-      { id: 302, sku: 'MT-L', color: 'Cam đen', frame_size: 'L', price: 54_000_000, stock: 1 },
+      {
+        id: 301,
+        sku: 'MT-M',
+        attributes: { color: 'Cam đen', size: 'M' },
+        price: 54_000_000,
+        compare_at_price: null,
+        stock: 2,
+      },
+      {
+        id: 302,
+        sku: 'MT-L',
+        attributes: { color: 'Cam đen', size: 'L' },
+        price: 54_000_000,
+        compare_at_price: null,
+        stock: 1,
+      },
     ],
     images: [],
   },
@@ -127,9 +180,9 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     name: 'Aerion Sprint SL',
     brand: 'Aerion',
     category: 'Xe đạp Road',
-    price: 46_200_000,
+    min_price: 46_200_000,
     in_stock: false,
-    thumbnail_url: null,
+    image_url: null,
     specs: {
       frame: 'Carbon T1000 Ultra-Light',
       fork: 'Full Carbon Tapered',
@@ -139,7 +192,14 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
       weight: '7.4 kg',
     },
     variants: [
-      { id: 401, sku: 'SP-M', color: 'Đỏ carbon', frame_size: 'M', price: 46_200_000, stock: 0 },
+      {
+        id: 401,
+        sku: 'SP-M',
+        attributes: { color: 'Đỏ carbon', size: 'M' },
+        price: 46_200_000,
+        compare_at_price: null,
+        stock: 0,
+      },
     ],
     images: [],
   },
@@ -153,7 +213,7 @@ export async function fetchComparableCatalog(
   }
 
   const response = await apiClient.get<ProductPageResponse>('/products', {
-    params: { page: 1, page_size: 20 },
+    params: { page: 1, page_size: 100 },
     signal,
   })
   return response.data.items

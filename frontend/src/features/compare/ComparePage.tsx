@@ -27,7 +27,7 @@ function getSpecLabel(key: string): string {
 
 function formatSpecValue(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined || value === '') return messages.compareMissingValue
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không'
+  if (typeof value === 'boolean') return value ? messages.compareSpecYes : messages.compareSpecNo
   return String(value)
 }
 
@@ -35,7 +35,7 @@ function formatFrameSizes(product: ComparableProductDetail): string {
   const sizes = Array.from(
     new Set(
       (product.variants ?? [])
-        .map((variant) => variant.frame_size)
+        .map((variant) => variant.attributes?.size)
         .filter((size): size is string => Boolean(size)),
     ),
   )
@@ -60,7 +60,12 @@ export function ComparePage() {
 
   const { catalog, isLoading: catalogLoading, isError: catalogError, retry: retryCatalog } =
     useComparableCatalog()
-  const { products, isLoading: detailsLoading } = useComparedProducts(selectedSlugs)
+  const {
+    products,
+    isLoading: detailsLoading,
+    isError: detailsError,
+    retry: retryDetails,
+  } = useComparedProducts(selectedSlugs)
 
   const availableToAdd = useMemo(
     () => catalog.filter((item) => !selectedSlugs.includes(item.slug)),
@@ -69,7 +74,7 @@ export function ComparePage() {
 
   const lowestPrice = useMemo(() => {
     if (products.length < 2) return null
-    return Math.min(...products.map((product) => product.price))
+    return Math.min(...products.map((product) => product.min_price))
   }, [products])
 
   const comparisonRows = useMemo<ComparisonRow[]>(() => {
@@ -195,7 +200,7 @@ export function ComparePage() {
                 </option>
                 {availableToAdd.map((item) => (
                   <option key={item.slug} value={item.slug}>
-                    {item.name} — {formatVnd(item.price)}
+                    {item.name} — {formatVnd(item.min_price)}
                   </option>
                 ))}
               </select>
@@ -226,6 +231,22 @@ export function ComparePage() {
             </div>
           </div>
 
+          {detailsError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800"
+            >
+              <p className="text-sm font-medium">{messages.compareDetailLoadError}</p>
+              <button
+                type="button"
+                onClick={retryDetails}
+                className="rounded-lg bg-red-700 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase hover:bg-red-800"
+              >
+                {messages.retry}
+              </button>
+            </div>
+          )}
+
           {detailsLoading && products.length === 0 ? (
             <div
               role="status"
@@ -251,7 +272,7 @@ export function ComparePage() {
                       {messages.compareSpecColumn}
                     </th>
                     {products.map((product) => {
-                      const isBestPrice = lowestPrice !== null && product.price === lowestPrice
+                      const isBestPrice = lowestPrice !== null && product.min_price === lowestPrice
                       return (
                         <th key={product.slug} scope="col" className="min-w-[220px] px-5 py-5 font-normal">
                           <div className="flex items-start justify-between gap-2">
@@ -275,7 +296,7 @@ export function ComparePage() {
 
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             <span className="text-lg font-black text-orange-600 tabular-nums">
-                              {formatVnd(product.price)}
+                              {formatVnd(product.min_price)}
                             </span>
                             {isBestPrice && (
                               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">

@@ -71,6 +71,7 @@ export function useComparedProducts(slugs: string[]) {
       products,
       isLoading: false,
       isError: false,
+      retry: () => {},
     }
   }
 
@@ -82,5 +83,12 @@ export function useComparedProducts(slugs: string[]) {
     products,
     isLoading: queries.some((query) => query.isPending),
     isError: queries.some((query) => query.isError),
+    retry: () => {
+      for (const query of queries) {
+        if (query.isError) {
+          void query.refetch()
+        }
+      }
+    },
   }
 }
