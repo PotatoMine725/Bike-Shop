@@ -10,7 +10,7 @@ from app.core.config import Settings, get_settings
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders.service import OrderService
 from app.modules.payments.deps import get_payment_provider
-from app.modules.payments.provider import PaymentProvider
+from app.modules.payments.provider import PaymentProvider, PaymentProviderError
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,14 @@ async def expire_overdue(
             async with session_factory() as session:
                 await OrderService(session).close_and_cancel(order_id, provider, changed_by=None)
             settled += 1
+        except PaymentProviderError as e:
+            # Only safe fields: no traceback, the provider's message may echo request data.
+            logger.warning(
+                "order %s: could not expire it: %s (Stripe request %s)",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
         except Exception:
             logger.exception("order %s: could not expire it", order_id)
     return settled

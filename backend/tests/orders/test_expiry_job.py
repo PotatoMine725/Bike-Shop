@@ -1,12 +1,14 @@
 """`orders.expire_overdue` (#65, AC38, AC40, AC41): the safety net for a lost or late webhook."""
 
 import asyncio
+import logging
 
 import pytest
 from sqlalchemy import text
 
 from app.core.config import Settings
 from app.modules.orders import notify
+from app.modules.payments.provider import PaymentProviderError
 from app.workers import order_tasks
 from app.workers.celery_app import celery_app
 from app.workers.order_tasks import expire_overdue
@@ -193,3 +195,24 @@ async def test_celery_task_runs_the_job(session_factory, payments, make_order, m
 )
 def test_task_only_uses_a_test_key(key, configured):
     assert (order_tasks._provider(Settings(stripe_secret_key=key)) is not None) is configured
+
+
+async def test_failed_close_is_logged_without_the_provider_message(
+    session_factory, payments, make_order, caplog
+):
+    order = await make_order()
+    payments.error = PaymentProviderError(
+        "Invalid email: an.nguyen@example.com",
+        kind="InvalidRequestError",
+        request_id="req_123",
+    )
+
+    with caplog.at_level(logging.WARNING, logger="app.workers.order_tasks"):
+        assert await expire_overdue(session_factory, payments) == 0
+
+    [record] = [x for x in caplog.records if x.name == "app.workers.order_tasks"]
+    message = record.getMessage()
+    assert str(order["id"]) in message
+    assert "InvalidRequestError" in message and "req_123" in message
+    assert "an.nguyen@example.com" not in caplog.text
+    assert record.exc_info is None

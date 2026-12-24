@@ -172,7 +172,7 @@ class OrderService:
         await self.session.commit()
         if session_id is not None:
             if provider is None:
-                raise PaymentProviderError("no payment provider configured")
+                raise PaymentProviderError("no payment provider configured", kind="NotConfigured")
             session = await close_session(provider, session_id)
             if session.status == "complete":
                 paid_now = await self.mark_paid(order_id, paid_session(session))
@@ -198,8 +198,14 @@ class OrderService:
             raise ORDER_NOT_CANCELLABLE
         try:
             completed = await self.close_and_cancel(order_id, provider, changed_by=user_id)
-        except PaymentProviderError:
-            logger.warning("order %s: could not close its session", order_id, exc_info=True)
+        except PaymentProviderError as e:
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.warning(
+                "order %s: could not close its session: %s (Stripe request %s)",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
             raise PAYMENT_PROVIDER_ERROR from None
         if completed is not None:
             paid = completed.payment_status == "paid"

@@ -2,6 +2,7 @@
 provider before the order is cancelled."""
 
 import json
+import logging
 
 import pytest
 from sqlalchemy import text
@@ -241,3 +242,24 @@ async def test_cancel_needs_a_token(api, order):
     r = await api.post(f"/api/orders/{order['code']}/cancel")
 
     assert r.status_code == 401
+
+
+async def test_failed_close_is_logged_without_personal_data(
+    api, session_factory, payments, order, caplog
+):
+    payments.error = PaymentProviderError(
+        f"Invalid email: {CHECKOUT_BODY['contact_email']}",
+        kind="InvalidRequestError",
+        request_id="req_123",
+    )
+
+    with caplog.at_level(logging.WARNING, logger="app.modules.orders.service"):
+        r = await _cancel(api, order["user"], order["code"])
+
+    assert r.status_code == 502
+    [record] = [x for x in caplog.records if x.name == "app.modules.orders.service"]
+    message = record.getMessage()
+    assert str(order["id"]) in message
+    assert "InvalidRequestError" in message and "req_123" in message
+    assert CHECKOUT_BODY["contact_email"] not in message
+    assert record.exc_info is None
