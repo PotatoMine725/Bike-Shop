@@ -11,16 +11,6 @@ Id = Annotated[int, Field(ge=1, le=MAX_ID)]
 Quantity = Annotated[int, Field(ge=1, le=MAX_ITEM_QUANTITY)]
 
 
-class ErrorBody(BaseModel):
-    """The API's common error shape (see `ApiError`); documents error responses.
-
-    Same model as `ErrorBody` in catalog/schemas.py of #30: keep one once both are merged.
-    """
-
-    code: str
-    message: str
-
-
 class LineStatus(StrEnum):
     ok = "ok"
     insufficient_stock = "insufficient_stock"

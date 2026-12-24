@@ -4,6 +4,7 @@ import pytest
 
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
+from app.modules.orders.service import _check_lines
 
 
 def _line(price: int, quantity: int = 1, product_type: str = "bike") -> PricedLine:
@@ -64,3 +65,10 @@ def test_total_at_minimum_accepted():
 )
 def test_variant_label(attributes, label):
     assert variant_label(attributes) == label
+
+
+def test_missing_variant_message_names_no_product():
+    with pytest.raises(ApiError) as error:
+        _check_lines([(1, 1)], {})
+    assert error.value.code == "product_unavailable"
+    assert error.value.message == "Một sản phẩm trong giỏ đã ngừng bán."

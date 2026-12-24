@@ -122,7 +122,7 @@ class ToolContext:
     """Per-request context. `user_id` comes from the authenticated request, never from the
     model (CHAT-062)."""
 
-    user_id: int | None
+    user_id: str | None
     catalog: CatalogService
     orders: OrderService
     size_chart: SizeChart

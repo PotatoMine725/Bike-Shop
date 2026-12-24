@@ -21,6 +21,7 @@ jobs:
           filters: |
             frontend:
               - 'frontend/**'
+              - 'infra/Caddyfile'
               - '.github/workflows/frontend.yml'
 
   frontend:
@@ -42,3 +43,21 @@ jobs:
       - run: npm run typecheck      # tsc --noEmit
       - run: npm run test -- --run  # vitest
       - run: npm run build
+      - name: Smoke test production SPA routes and proxy compression
+        run: |
+          network="bike-shop-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          frontend="${network}-frontend"
+          proxy="${network}-proxy"
+          proxy_config=$(mktemp)
+          trap 'docker rm -f "$proxy" "$frontend" >/dev/null 2>&1 || true; docker network rm "$network" >/dev/null 2>&1 || true; rm -f "$proxy_config"' EXIT
+          docker network create "$network"
+          docker run -d --rm --name "$frontend" --network "$network" --network-alias frontend -p 127.0.0.1:8080:80 \
+            -v "$PWD/dist:/srv:ro" \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine
+          npm run test:spa -- http://127.0.0.1:8080
+          sed 's/^example\.com {/:80 {/' ../infra/Caddyfile > "$proxy_config"
+          docker run -d --rm --name "$proxy" --network "$network" -p 127.0.0.1:8081:80 \
+            -v "$proxy_config:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine
+          npm run test:compression -- http://127.0.0.1:8081

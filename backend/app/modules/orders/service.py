@@ -40,8 +40,8 @@ def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None
     for variant_id, quantity in lines:
         v = variants.get(variant_id)
         if v is None or not v.is_active:
-            name = v.product_name if v is not None else "này"
-            raise ApiError(409, "product_unavailable", f'Sản phẩm "{name}" đã ngừng bán.')
+            name = f'Sản phẩm "{v.product_name}"' if v is not None else "Một sản phẩm trong giỏ"
+            raise ApiError(409, "product_unavailable", f"{name} đã ngừng bán.")
         if v.stock < quantity:
             left = "đã hết hàng." if v.stock == 0 else f"chỉ còn {v.stock}."
             raise ApiError(409, "insufficient_stock", f'Sản phẩm "{v.product_name}" {left}')

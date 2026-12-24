@@ -45,7 +45,7 @@ class SSEEvent(BaseModel):
 @dataclass
 class TurnRequest:
     session_id: uuid.UUID
-    user_id: int | None
+    user_id: str | None
     content: str
     idempotency_key: uuid.UUID | None
 
