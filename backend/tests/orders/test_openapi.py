@@ -1,0 +1,20 @@
+from app.main import app
+
+ENDPOINTS = {
+    ("/api/orders/checkout", "post"): {"409", "422"},
+    ("/api/orders/quote", "post"): {"409", "422"},
+}
+ERROR_REF = "#/components/schemas/ErrorBody"
+
+
+def test_openapi_lists_order_endpoints():
+    paths = app.openapi()["paths"]
+    for (path, method), errors in ENDPOINTS.items():
+        op = paths[path][method]
+        assert op["security"] == [{"HTTPBearer": []}], (path, method)
+        assert "401" in op["responses"], (path, method)
+        for code in errors:
+            content = op["responses"][code]["content"]["application/json"]
+            assert content["schema"] == {"$ref": ERROR_REF}, (path, method, code)
+            assert op["responses"][code]["description"].startswith("`code`:"), (path, code)
+    assert "201" in paths["/api/orders/checkout"]["post"]["responses"]
