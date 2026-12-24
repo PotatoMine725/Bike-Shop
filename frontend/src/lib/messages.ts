@@ -317,7 +317,10 @@ export const messages = {
   stripeLoadError: 'Không thể kiểm tra trạng thái đơn hàng. Vui lòng thử lại.',
   stripeCancelHeadline: 'Bạn đã rời khỏi trang thanh toán Stripe',
   stripeCancelDescription:
-    'Đơn hàng của bạn vẫn đang được giữ trong 30 phút. Bạn có thể quay lại hoàn tất thanh toán hoặc huỷ đơn để giải phóng giỏ hàng.',
+    'Đơn hàng của bạn vẫn đang được giữ trong 35 phút. Bạn có thể quay lại hoàn tất thanh toán hoặc huỷ đơn để giải phóng giỏ hàng.',
+  stripeCancelDescriptionUntilPrefix: 'Đơn hàng của bạn vẫn đang được giữ đến',
+  stripeCancelDescriptionUntilSuffix:
+    '. Bạn có thể quay lại hoàn tất thanh toán hoặc huỷ đơn để giải phóng giỏ hàng.',
   stripeContinuePayment: 'Thanh toán tiếp',
   stripeCancelOrder: 'Huỷ đơn hàng',
   stripeCancellingOrder: 'Đang huỷ đơn…',

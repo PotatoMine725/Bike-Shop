@@ -10,6 +10,17 @@ import {
 import { useCancelOrder, useOrderStatus } from '@/features/checkout/useStripeOrder'
 import { messages } from '@/lib/messages'
 
+function formatHoldUntil(expiresAt: string | null | undefined): string | null {
+  if (!expiresAt) return null
+  const parsed = new Date(expiresAt)
+  if (Number.isNaN(parsed.getTime())) return null
+  return new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(parsed)
+}
+
 export function CheckoutCancelPage() {
   const [searchParams] = useSearchParams()
   const code = searchParams.get('code')?.trim() ?? ''
@@ -37,6 +48,7 @@ export function CheckoutCancelPage() {
   const safeCheckoutUrl = isSafeStripeCheckoutUrl(order?.payment?.checkout_url)
     ? order.payment.checkout_url
     : null
+  const holdUntil = formatHoldUntil(order?.expires_at)
 
   return (
     <div className="space-y-8">
@@ -135,7 +147,9 @@ export function CheckoutCancelPage() {
                 {messages.stripeCancelHeadline}
               </h2>
               <p className="max-w-xl text-sm text-neutral-600">
-                {messages.stripeCancelDescription}
+                {holdUntil
+                  ? `${messages.stripeCancelDescriptionUntilPrefix} ${holdUntil}${messages.stripeCancelDescriptionUntilSuffix}`
+                  : messages.stripeCancelDescription}
               </p>
               <p className="text-sm text-neutral-700">
                 {messages.stripeOrderCodeLabel}:{' '}

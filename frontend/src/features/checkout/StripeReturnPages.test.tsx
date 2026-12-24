@@ -180,6 +180,7 @@ test('shows safe Stripe payment link and cancel button on /checkout/cancel', asy
       code: 'BK2612-0042',
       status: 'pending_payment',
       total: 38_500_000,
+      expires_at: '2026-12-26T10:45:00Z',
       payment: {
         status: 'pending',
         checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_continue',
@@ -202,6 +203,7 @@ test('shows safe Stripe payment link and cancel button on /checkout/cancel', asy
 
   const continueLink = await screen.findByRole('link', { name: 'Thanh toán tiếp' })
   expect(continueLink).toHaveAttribute('href', 'https://checkout.stripe.com/c/pay/cs_test_continue')
+  expect(screen.getByText(/Đơn hàng của bạn vẫn đang được giữ đến \d{2}:\d{2}/)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Huỷ đơn hàng' }))
   expect(postSpy).toHaveBeenCalledWith('/orders/BK2612-0042/cancel', {})

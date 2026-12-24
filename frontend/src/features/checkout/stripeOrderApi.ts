@@ -5,6 +5,7 @@ export interface OrderPaymentStatusView {
   code: string
   status: string
   total: number
+  expires_at?: string | null
   payment: {
     status: string
     checkout_url: string | null
@@ -50,6 +51,7 @@ export function getMockOrderStatus(code: string): OrderPaymentStatusView {
       code: upper,
       status: 'pending_payment',
       total: 38_500_000,
+      expires_at: new Date(Date.now() + 35 * 60 * 1000).toISOString(),
       payment: {
         status: 'pending',
         checkout_url: 'https://checkout.stripe.com/c/pay/cs_test_demo',
