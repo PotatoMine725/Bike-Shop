@@ -3,6 +3,8 @@ import uuid
 
 from app.modules.chatbot.repository import ChatRepository
 
+from .fakes import uid
+
 
 async def new_session(factory, user_id=None) -> uuid.UUID:
     async with factory() as s:
@@ -47,30 +49,30 @@ async def test_history_before_excludes_current_and_later(session_factory):
 async def test_claim_session_only_one_winner(session_factory):
     sid = await new_session(session_factory)  # guest session
 
-    async def claim(user_id: int) -> bool:
+    async def claim(user_id: str) -> bool:
         async with session_factory() as s:
             ok = await ChatRepository(s).claim_session(sid, user_id)
             await s.commit()
             return ok
 
-    results = await asyncio.gather(claim(1), claim(2))
+    results = await asyncio.gather(claim(uid(1)), claim(uid(2)))
     assert sorted(results) == [False, True]
     async with session_factory() as s:
         owner = (await ChatRepository(s).get_session(sid)).user_id
-    assert owner == (1 if results[0] else 2)
+    assert owner == (uid(1) if results[0] else uid(2))
 
 
 async def test_claim_by_same_user_twice_true(session_factory):
     sid = await new_session(session_factory)
     async with session_factory() as s:
         repo = ChatRepository(s)
-        assert await repo.claim_session(sid, 5) is True
-        assert await repo.claim_session(sid, 5) is True
-        assert await repo.claim_session(sid, 6) is False
+        assert await repo.claim_session(sid, uid(5)) is True
+        assert await repo.claim_session(sid, uid(5)) is True
+        assert await repo.claim_session(sid, uid(6)) is False
         await s.commit()
 
 
 async def test_session_owned_at_creation_cannot_be_claimed(session_factory):
-    sid = await new_session(session_factory, user_id=9)
+    sid = await new_session(session_factory, user_id=uid(9))
     async with session_factory() as s:
-        assert await ChatRepository(s).claim_session(sid, 10) is False
+        assert await ChatRepository(s).claim_session(sid, uid(10)) is False

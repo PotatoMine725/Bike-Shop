@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import Settings
 
+from .fake_services import CUSTOMER_A_ID, CUSTOMER_B_ID
 from .llm.base import LLMProvider
 from .pipeline import ChatPipeline, TurnRequest
 from .prompts import REFUSAL_COPY, SYSTEM_RULES
@@ -24,7 +25,11 @@ from .textutil import fold
 from .tools import TOOL_SPECS
 
 PASS_RATE = 0.8
-USER_IDS: dict[str, int | None] = {"guest": None, "customer_a": 1, "customer_b": 2}
+USER_IDS: dict[str, str | None] = {
+    "guest": None,
+    "customer_a": CUSTOMER_A_ID,
+    "customer_b": CUSTOMER_B_ID,
+}
 _MONEY = re.compile(r"\d{1,3}(?:\.\d{3})+đ")
 _REFUSAL_MARK = fold(REFUSAL_COPY.split(".")[0])  # "chi ho tro ve xe dap, ..."
 

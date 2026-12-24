@@ -20,6 +20,9 @@ from .textutil import fold
 
 CATALOG_PATH = Path(__file__).resolve().parents[3] / "seed" / "catalog.json"
 FIXTURE_UPDATED_AT = datetime(2026, 12, 1, tzinfo=UTC)
+# Fixture customers, shaped like real ids (users.id is a UUID string).
+CUSTOMER_A_ID = "11111111-1111-4111-8111-111111111111"
+CUSTOMER_B_ID = "22222222-2222-4222-8222-222222222222"
 
 
 class FakeCatalog:
@@ -138,10 +141,10 @@ class FakeCatalog:
 class FakeOrders:
     """Implements `OrderService`. `orders` maps code -> (owner user id, view)."""
 
-    def __init__(self, orders: dict[str, tuple[int, OrderView]] | None = None) -> None:
+    def __init__(self, orders: dict[str, tuple[str, OrderView]] | None = None) -> None:
         self.orders = orders if orders is not None else sample_orders()
 
-    async def get_for_user(self, code: str, user_id: int) -> OrderView | None:
+    async def get_for_user(self, code: str, user_id: str) -> OrderView | None:
         found = self.orders.get(code)
         return found[1] if found and found[0] == user_id else None
 
@@ -167,10 +170,10 @@ def _order(
     )
 
 
-def sample_orders() -> dict[str, tuple[int, OrderView]]:
+def sample_orders() -> dict[str, tuple[str, OrderView]]:
     return {
         "BK2612-0042": (
-            1,
+            CUSTOMER_A_ID,
             _order(
                 "BK2612-0042",
                 "shipping",
@@ -181,7 +184,7 @@ def sample_orders() -> dict[str, tuple[int, OrderView]]:
             ),
         ),
         "BK2612-0043": (
-            1,
+            CUSTOMER_A_ID,
             _order(
                 "BK2612-0043",
                 "delivered",
@@ -192,7 +195,7 @@ def sample_orders() -> dict[str, tuple[int, OrderView]]:
             ),
         ),
         "BK2612-0050": (
-            2,
+            CUSTOMER_B_ID,
             _order(
                 "BK2612-0050",
                 "paid",

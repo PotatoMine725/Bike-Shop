@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 
+import { messages } from '@/lib/messages'
+
 import { useChat } from './useChat'
 
 // The panel (markdown renderer etc.) loads only once the visitor opens chat (CHAT-100).
@@ -31,7 +33,18 @@ export default function ChatWidget() {
         </button>
       )}
       {open && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <button
+              type="button"
+              aria-disabled="true"
+              autoFocus
+              className="fixed bottom-4 right-4 z-50 rounded-full bg-blue-600 px-4 py-3 text-sm text-white shadow-lg"
+            >
+              {messages.chatLoading}
+            </button>
+          }
+        >
           <ChatPanel chat={chat} onClose={() => setOpen(false)} />
         </Suspense>
       )}

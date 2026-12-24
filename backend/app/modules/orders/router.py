@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
-from app.modules.cart.schemas import ErrorBody
+from app.modules.catalog.schemas import ErrorBody
 from app.modules.orders.schemas import CheckoutIn, OrderOut, QuoteIn, QuoteOut
 from app.modules.orders.service import OrderService
 

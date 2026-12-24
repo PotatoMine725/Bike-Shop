@@ -40,7 +40,7 @@ class KbDocument(Base):
     content: Mapped[str] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(String(64))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
-    updated_by: Mapped[int | None] = mapped_column(BigInteger)  # FK to users added in Task 24
+    updated_by: Mapped[str | None] = mapped_column(String(255))  # users.id; FK added in Task 24
     indexed_hash: Mapped[str | None] = mapped_column(String(64))
     indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     embed_model: Mapped[str | None] = mapped_column(String(100))
@@ -80,7 +80,7 @@ class ChatSession(Base):
     __tablename__ = "chat_sessions"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[int | None] = mapped_column(BigInteger)  # FK to users added in Task 24
+    user_id: Mapped[str | None] = mapped_column(String(255))  # users.id; FK added in Task 24
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_active_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

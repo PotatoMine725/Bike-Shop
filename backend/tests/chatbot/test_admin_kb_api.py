@@ -11,15 +11,17 @@ from app.modules.chatbot.cli import seed_kb
 from app.modules.chatbot.models import KbChunk, KbDocument
 from app.modules.chatbot.size_chart import KB_DIR
 
+from .fakes import uid
+
 BASE = "/api/admin/kb-documents"
 
 
-def auth(role: str, user_id: int = 1) -> dict[str, str]:
+def auth(role: str, user_id: str = uid(1)) -> dict[str, str]:
     claims = {"sub": str(user_id), "role": role}
     return {"Authorization": f"Bearer {jwt.encode(claims, get_settings().jwt_secret, 'HS256')}"}
 
 
-ADMIN = auth("admin", 5)
+ADMIN = auth("admin", uid(5))
 
 
 @pytest.fixture
@@ -66,7 +68,7 @@ async def test_customer_gets_403_and_guest_401(api):
 async def test_create_faq_generates_slug_and_enqueues_reindex(api):
     out = await create(api, "Bảo hành bao lâu?")
     assert out["source_id"] == "bao-hanh-bao-lau" and out["source_type"] == "faq"
-    assert out["indexed"] is False and out["updated_by"] == 5 and out["is_active"] is True
+    assert out["indexed"] is False and out["updated_by"] == uid(5) and out["is_active"] is True
     assert api.sent == [("faq", "bao-hanh-bao-lau")]  # sent after the commit: row is visible
     assert (await api.get(f"{BASE}/{out['id']}", headers=ADMIN)).json()[
         "title"
