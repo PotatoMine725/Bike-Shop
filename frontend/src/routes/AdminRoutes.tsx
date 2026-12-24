@@ -3,6 +3,8 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
 import { managementSections } from '@/features/admin/navigation'
+import { AdminOrderDetail } from '@/features/admin/orders/AdminOrderDetail'
+import { AdminOrderList } from '@/features/admin/orders/AdminOrderList'
 import { AdminProductList } from '@/features/admin/products/AdminProductList'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { messages } from '@/lib/messages'
@@ -12,9 +14,11 @@ export default function AdminRoutes() {
     <Routes>
       <Route element={<AdminLayout />}>
         <Route index element={<AdminOverviewPage />} />
+        <Route path="orders" element={<AdminOrderList />} />
+        <Route path="orders/:id" element={<AdminOrderDetail />} />
         <Route path="products" element={<AdminProductList />} />
         {managementSections
-          .filter((section) => section.path !== 'products')
+          .filter((section) => section.path !== 'products' && section.path !== 'orders')
           .map((section) => (
             <Route
               key={section.path}

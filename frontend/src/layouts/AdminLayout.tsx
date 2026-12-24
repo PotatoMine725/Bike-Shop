@@ -89,7 +89,7 @@ export function AdminLayout() {
             <NavLink
               key={item.path}
               to={item.path ? `/admin/${item.path}` : '/admin'}
-              end
+              end={item.path !== 'orders'}
               onClick={selectNavigationItem}
               className="flex min-h-10 items-center gap-3 rounded-r-sm border-l-[3px] border-transparent px-3 text-sm font-medium transition-colors hover:bg-[var(--admin-color-sidebar-hover)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--admin-nav-focus)] aria-[current=page]:border-[color:var(--admin-nav-active-indicator)] aria-[current=page]:bg-[var(--admin-nav-active-background)] aria-[current=page]:font-semibold aria-[current=page]:text-[color:var(--admin-nav-active-text)] motion-reduce:transition-none"
             >
