@@ -114,7 +114,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 38_500_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['S', 'M', 'L'],
   },
   {
@@ -128,7 +129,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 29_900_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['M', 'L', 'XL'],
   },
   {
@@ -142,7 +144,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 18_400_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1666477934090-63f55266b21c?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['S', 'M', 'L'],
   },
   {
@@ -156,7 +159,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 12_900_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657103454905-dc1853cf3746?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['XS', 'S', 'M'],
   },
   {
@@ -170,7 +174,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 46_200_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.pexels.com/photos/5807638/pexels-photo-5807638.jpeg?auto=compress&cs=tinysrgb&w=900',
     frame_sizes: ['S', 'M', 'L'],
   },
   {
@@ -184,7 +189,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 24_500_000,
     in_stock: false,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1600672221069-552a7f041615?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['M', 'L'],
   },
   {
@@ -198,7 +204,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'phu-kien',
     min_price: 1_850_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.pexels.com/photos/5807629/pexels-photo-5807629.jpeg?auto=compress&cs=tinysrgb&w=900',
     frame_sizes: ['S', 'M', 'L'],
   },
   {
@@ -212,7 +219,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'phu-kien',
     min_price: 980_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.pexels.com/photos/9748609/pexels-photo-9748609.jpeg?auto=compress&cs=tinysrgb&w=900',
     frame_sizes: [],
   },
   {
@@ -226,7 +234,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 54_000_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['M', 'L', 'XL'],
   },
   {
@@ -240,7 +249,8 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     parent_category_slug: 'xe-dap',
     min_price: 22_800_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=900&q=85',
     frame_sizes: ['S', 'M', 'L'],
   },
 ]
