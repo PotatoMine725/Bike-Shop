@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { MemoryRouter, useNavigate } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 import App from '@/App'
+import { AdminLayout } from '@/layouts/AdminLayout'
 
 function renderPage(path: string | string[], extra?: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -33,6 +34,16 @@ test('renders the overview inside the admin layout at /admin', async () => {
   )
 })
 
+test('renders the dashboard statistics and date filter at /admin', async () => {
+  renderPage('/admin')
+
+  const summary = await screen.findByRole('region', { name: 'Kết quả kinh doanh' })
+  expect(within(summary).getByText('Dữ liệu demo')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Áp dụng' })).toBeInTheDocument()
+  const statuses = screen.getByRole('region', { name: 'Đơn hàng theo trạng thái' })
+  expect(within(statuses).getAllByRole('rowheader')).toHaveLength(7)
+})
+
 test('keeps the storefront home inside its original layout', () => {
   renderPage('/')
 
@@ -47,6 +58,19 @@ const managementRoutes = [
   ['/admin/orders', 'Đơn hàng'],
   ['/admin/users', 'Người dùng'],
 ] as const
+
+test('opens the functional product list from the admin sidebar', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+  const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
+  await user.click(within(navigation).getByRole('link', { name: 'Sản phẩm' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sản phẩm' })).toBeInTheDocument()
+  expect(await screen.findByText('Hiển thị 1–10 / 15 sản phẩm')).toBeInTheDocument()
+  expect(within(screen.getByRole('main')).getByRole('table')).toBeInTheDocument()
+  expect(
+    within(navigation).getByRole('link', { name: 'Sản phẩm', current: 'page' }),
+  ).toBeInTheDocument()
+})
 
 test.each(managementRoutes)('renders the management page at %s', async (path, title) => {
   renderPage(path)
@@ -156,6 +180,42 @@ test('closes the mobile menu when Escape is pressed outside the sidebar', async 
   await user.keyboard('{Escape}')
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
   expect(toggle).toHaveFocus()
+})
+
+test('preserves the mobile menu when a nested admin control handles Escape', async () => {
+  const user = userEvent.setup()
+  const handled = vi.fn()
+  render(
+    <MemoryRouter initialEntries={['/admin']}>
+      <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={
+              <button
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault()
+                    handled()
+                  }
+                }}
+              >
+                Nested control
+              </button>
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+  const toggle = screen.getByRole('button', { name: 'Mở menu quản trị' })
+  await user.click(toggle)
+  const control = screen.getByRole('button', { name: 'Nested control' })
+  control.focus()
+  await user.keyboard('{Escape}')
+  expect(handled).toHaveBeenCalledOnce()
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(control).toHaveFocus()
 })
 
 test('closes the mobile menu when navigating through an overview quick link', async () => {

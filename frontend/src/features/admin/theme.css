@@ -19,6 +19,8 @@
   --admin-color-border: var(--admin-neutral-200);
   --admin-color-brand: var(--admin-orange-500);
   --admin-color-accent: var(--admin-orange-800);
+  --admin-color-danger: #b91c1c;
+  --admin-color-danger-hover: #991b1b;
   --admin-color-focus: var(--admin-color-accent);
   --admin-color-sidebar: var(--admin-neutral-900);
   --admin-color-sidebar-text: var(--admin-neutral-300);
