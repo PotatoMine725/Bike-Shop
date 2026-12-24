@@ -17,6 +17,7 @@ import {
   type AccountProfile,
   type ChangePasswordPayload,
 } from '@/features/account/accountApi'
+import { clearStoredChatSession } from '@/features/chat/session'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -36,7 +37,7 @@ export function useAccountProfile() {
     authExpiredToken !== undefined && (!accessToken || accessToken === authExpiredToken)
 
   const queryKey = useMemo(
-    () => ['account', 'me', accessToken ?? 'anon'] as const,
+    () => ['account', 'me', accessToken ? 'auth' : 'anon'] as const,
     [accessToken],
   )
 
@@ -151,11 +152,13 @@ export function useAccountLogout(onLoggedOut: () => void) {
       },
       onSuccess: () => {
         clearSession()
+        clearStoredChatSession()
         onLoggedOut()
       },
       onError: (error) => {
         if (isUnauthorizedError(error)) {
           clearSession()
+          clearStoredChatSession()
           onLoggedOut()
           return
         }

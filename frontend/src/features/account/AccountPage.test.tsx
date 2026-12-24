@@ -154,12 +154,11 @@ test('rejects weak or mismatched password client-side without calling API', asyn
   expect(postSpy).not.toHaveBeenCalled()
 })
 
-test('shows server error on 400 password change failure and logs out cleanly', async () => {
+test('shows server error on 400 password change failure', async () => {
   vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: sampleProfile })
-  const postSpy = vi
-    .spyOn(apiClient, 'post')
-    .mockRejectedValueOnce(new ApiError('Current password is incorrect', 400, 'invalid_password'))
-    .mockResolvedValueOnce({ data: { message: 'Logout successfully' } })
+  vi.spyOn(apiClient, 'post').mockRejectedValueOnce(
+    new ApiError('Current password is incorrect', 400, 'invalid_password'),
+  )
 
   const user = userEvent.setup()
   renderAccountPage()
@@ -174,11 +173,25 @@ test('shows server error on 400 password change failure and logs out cleanly', a
   expect(
     await screen.findByText('Mật khẩu hiện tại không đúng hoặc mật khẩu mới không hợp lệ.'),
   ).toBeInTheDocument()
+})
 
+test('logs out cleanly and clears both auth session and stored chat session', async () => {
+  window.localStorage.setItem('bikeshop.chat.session', 'chat-session-prev-user')
+  vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: sampleProfile })
+  const postSpy = vi
+    .spyOn(apiClient, 'post')
+    .mockResolvedValueOnce({ data: { message: 'Logout successfully' } })
+
+  const user = userEvent.setup()
+  renderAccountPage()
+
+  await screen.findByText('Nguyễn Văn An')
   await user.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+
   expect(postSpy).toHaveBeenCalledWith('/auth/logout')
   expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
   expect(useAuthStore.getState().accessToken).toBeNull()
+  expect(window.localStorage.getItem('bikeshop.chat.session')).toBeNull()
 })
 
 test('prompts login on 401 unauthorized response', async () => {
