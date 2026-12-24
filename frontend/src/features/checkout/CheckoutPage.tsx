@@ -245,6 +245,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
                     id="checkout-ward"
                     type="text"
                     required
+                    maxLength={100}
                     value={form.ward}
                     onChange={(event) => updateField('ward', event.target.value)}
                     placeholder={messages.checkoutWardPlaceholder}
@@ -262,6 +263,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
                   <input
                     id="checkout-district"
                     type="text"
+                    maxLength={100}
                     value={form.district}
                     onChange={(event) => updateField('district', event.target.value)}
                     placeholder={messages.checkoutDistrictPlaceholder}
@@ -280,6 +282,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
                     id="checkout-province"
                     type="text"
                     required
+                    maxLength={100}
                     value={form.province}
                     onChange={(event) => updateField('province', event.target.value)}
                     placeholder={messages.checkoutProvincePlaceholder}

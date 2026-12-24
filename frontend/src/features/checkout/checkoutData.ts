@@ -132,19 +132,27 @@ export function mapCheckoutError(error: unknown): string {
     }
     if (error.code === 'cart_empty') return messages.checkoutEmptyCart
     if (error.code === 'validation_error' || error.status === 422) {
-      return error.message || messages.checkoutValidationError
+      if (/phone/i.test(error.message)) {
+        return messages.checkoutInvalidPhone
+      }
+      return messages.checkoutValidationError
     }
     if (error.message) return error.message
   }
   return messages.checkoutSubmitFailure
 }
 
+const MAX_MERGE_BATCH_SIZE = 100
+
 export async function mergePendingGuestCart(
   payload: CartMergePayload,
   signal?: AbortSignal,
 ): Promise<void> {
   if (payload.items.length === 0) return
-  await apiClient.post('/cart/merge', payload, { signal })
+  for (let start = 0; start < payload.items.length; start += MAX_MERGE_BATCH_SIZE) {
+    const batch = payload.items.slice(start, start + MAX_MERGE_BATCH_SIZE)
+    await apiClient.post('/cart/merge', { items: batch }, { signal })
+  }
 }
 
 export async function fetchServerCartSummary(signal?: AbortSignal): Promise<ServerCartSummary> {
