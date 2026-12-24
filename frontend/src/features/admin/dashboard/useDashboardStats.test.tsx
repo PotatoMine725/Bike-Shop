@@ -45,9 +45,13 @@ afterEach(() => {
 
 test('loads demo statistics and refetches by the selected date range', async () => {
   vi.stubEnv('DEV', true)
+  let resolveNext!: (data: DashboardStats) => void
+  const nextResult = new Promise<DashboardStats>((resolve) => {
+    resolveNext = resolve
+  })
   vi.mocked(getMockDashboardStats)
     .mockResolvedValueOnce(firstStats)
-    .mockResolvedValueOnce(secondStats)
+    .mockReturnValueOnce(nextResult)
   const { result, rerender } = renderHook(({ range }) => useDashboardStats(range), {
     initialProps: { range: firstRange },
     wrapper: createWrapper(),
@@ -58,6 +62,10 @@ test('loads demo statistics and refetches by the selected date range', async () 
   expect(getMockDashboardStats).toHaveBeenCalledWith(firstRange)
 
   rerender({ range: secondRange })
+  expect(result.current.data).toEqual(firstStats)
+  expect(result.current.isPlaceholderData).toBe(true)
+  expect(result.current.isFetching).toBe(true)
+  resolveNext(secondStats)
   await waitFor(() => expect(result.current.data).toEqual(secondStats))
   expect(getMockDashboardStats).toHaveBeenCalledWith(secondRange)
   expect(getMockDashboardStats).toHaveBeenCalledTimes(2)
