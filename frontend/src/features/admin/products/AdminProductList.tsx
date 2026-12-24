@@ -18,9 +18,11 @@ const countFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
 function ProductListPagination({
   result,
+  isUpdating,
   onPageChange,
 }: {
   result: AdminProductResult
+  isUpdating: boolean
   onPageChange: (page: number) => void
 }) {
   const start = (result.page - 1) * result.size + 1
@@ -43,7 +45,7 @@ function ProductListPagination({
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={result.page <= 1}
+          disabled={isUpdating || result.page <= 1}
           onClick={() => onPageChange(result.page - 1)}
           className={pageButtonClass}
         >
@@ -51,7 +53,7 @@ function ProductListPagination({
         </button>
         <button
           type="button"
-          disabled={end >= result.total}
+          disabled={isUpdating || end >= result.total}
           onClick={() => onPageChange(result.page + 1)}
           className={pageButtonClass}
         >
@@ -135,6 +137,7 @@ export function AdminProductList() {
                 )}
                 <ProductListPagination
                   result={products.data}
+                  isUpdating={products.isPlaceholderData}
                   onPageChange={(page) => setQuery((current) => ({ ...current, page }))}
                 />
               </>

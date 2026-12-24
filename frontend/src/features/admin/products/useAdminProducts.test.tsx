@@ -28,9 +28,13 @@ test('loads demo products and changes the query when page or filters change', as
   const initial = { items: [], total: 12, page: 1, size: 10 }
   const nextPage = { items: [], total: 12, page: 2, size: 10 }
   const changed = { items: [], total: 1, page: 1, size: 10 }
+  let resolveNext!: (data: typeof nextPage) => void
+  const nextResult = new Promise<typeof nextPage>((resolve) => {
+    resolveNext = resolve
+  })
   vi.mocked(getMockAdminProducts)
     .mockResolvedValueOnce(initial)
-    .mockResolvedValueOnce(nextPage)
+    .mockReturnValueOnce(nextResult)
     .mockResolvedValueOnce(changed)
   const { result, rerender } = renderHook(({ query }) => useAdminProducts(query), {
     initialProps: { query: defaultProductQuery },
@@ -38,8 +42,12 @@ test('loads demo products and changes the query when page or filters change', as
   })
   await waitFor(() => expect(result.current.data).toEqual(initial))
   expect(result.current.source).toBe('demo')
-  expect(result.current.categories).toEqual([{ id: 'road', name: 'Road' }])
+  await waitFor(() => expect(result.current.categories).toEqual([{ id: 'road', name: 'Road' }]))
   rerender({ query: { ...defaultProductQuery, page: 2 } })
+  expect(result.current.data).toEqual(initial)
+  expect(result.current.isPlaceholderData).toBe(true)
+  expect(result.current.isFetching).toBe(true)
+  resolveNext(nextPage)
   await waitFor(() => expect(result.current.data).toEqual(nextPage))
   const next = { ...defaultProductQuery, q: 'road' }
   rerender({ query: next })
