@@ -5,6 +5,32 @@ import { useCart } from '@/features/cart/useCart'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
 
+const FREE_SHIPPING_THRESHOLD = 5_000_000
+
+const HERO_BACKDROP_IMAGE =
+  'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=1600&q=85'
+
+const EMPTY_CATEGORY_SHORTCUTS = [
+  {
+    slug: 'road',
+    name: 'Xe đạp Road',
+    image:
+      'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    slug: 'mtb',
+    name: 'Xe đạp MTB',
+    image:
+      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    slug: 'touring',
+    name: 'Xe đạp Touring',
+    image:
+      'https://images.unsplash.com/photo-1666477934090-63f55266b21c?auto=format&fit=crop&w=600&q=80',
+  },
+] as const
+
 function statusBadge(status: CartLineStatus): { label: string; className: string } | null {
   if (status === 'insufficient_stock') {
     return { label: messages.cartStatusInsufficient, className: 'bg-amber-100 text-amber-800' }
@@ -23,7 +49,7 @@ function BikeThumbPlaceholder() {
     <svg
       aria-hidden="true"
       viewBox="0 0 220 130"
-      className="h-14 w-20 text-neutral-400"
+      className="h-14 w-20 text-neutral-300"
       fill="none"
       stroke="currentColor"
       strokeWidth="6"
@@ -45,19 +71,73 @@ export function CartPage() {
   const hasInvalidLines = cart.items.some((item) => item.status !== 'ok')
   const canCheckout = cart.items.length > 0 && !hasInvalidLines && !state.isMutating
 
+  const freeShipRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cart.subtotal)
+  const freeShipProgress = Math.min(100, Math.round((cart.subtotal / FREE_SHIPPING_THRESHOLD) * 100))
+
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl bg-neutral-950 px-6 py-8 text-white sm:px-10">
-        <h1 className="text-3xl font-black tracking-tight uppercase italic sm:text-4xl">
-          {messages.cart}
-        </h1>
-        <p className="mt-2 text-sm text-neutral-300">{messages.cartSubtitle}</p>
+      {/* Full-bleed dark editorial cart header */}
+      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+        <img
+          src={HERO_BACKDROP_IMAGE}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-neutral-950 via-neutral-950/90 to-neutral-950/55"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-orange-500 via-orange-500/60 to-transparent"
+        />
+
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-12">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-black tracking-tight uppercase italic sm:text-4xl">
+                {messages.cart}
+              </h1>
+              {state.status === 'success' && cart.total_quantity > 0 && (
+                <span className="rounded-full bg-orange-500 px-3 py-0.5 text-xs font-black tabular-nums text-white">
+                  {cart.total_quantity}
+                </span>
+              )}
+            </div>
+            <p className="mt-2 max-w-xl text-sm text-neutral-300">{messages.cartSubtitle}</p>
+          </div>
+
+          {/* 3-step checkout progress indicator */}
+          <ol className="flex items-center gap-2 text-xs font-bold sm:gap-3" aria-hidden="true">
+            <li className="flex items-center gap-2 text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-[11px] font-black text-white">
+                1
+              </span>
+              <span>{messages.cartStepCart}</span>
+            </li>
+            <li className="h-px w-6 bg-white/20" />
+            <li className="flex items-center gap-2 text-neutral-400">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 text-[11px]">
+                2
+              </span>
+              <span>{messages.cartStepCheckout}</span>
+            </li>
+            <li className="h-px w-6 bg-white/20" />
+            <li className="flex items-center gap-2 text-neutral-400">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 text-[11px]">
+                3
+              </span>
+              <span>{messages.cartStepDone}</span>
+            </li>
+          </ol>
+        </div>
       </section>
 
       {state.adjustments.length > 0 && (
         <div
           role="status"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-sm font-medium text-amber-900"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-900"
         >
           {messages.cartAdjustmentsNotice}
         </div>
@@ -68,16 +148,26 @@ export function CartPage() {
           <p role="status" className="text-sm font-medium text-neutral-600">
             {messages.cartLoading}
           </p>
-          <div className="h-48 animate-pulse rounded-xl bg-neutral-100" aria-hidden="true" />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12" aria-hidden="true">
+            <div className="space-y-4 lg:col-span-8">
+              {[1, 2].map((n) => (
+                <div
+                  key={n}
+                  className="h-32 animate-pulse rounded-2xl border border-neutral-200 bg-neutral-100"
+                />
+              ))}
+            </div>
+            <div className="h-72 animate-pulse rounded-2xl bg-neutral-200 lg:col-span-4" />
+          </div>
         </div>
       )}
 
       {state.status === 'auth_required' && (
-        <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-10 text-center">
-          <p className="text-base font-semibold text-neutral-800">{messages.cartAuthRequired}</p>
+        <div className="mx-auto max-w-xl rounded-2xl border border-neutral-200 bg-white p-10 text-center shadow-xs">
+          <p className="text-base font-bold text-neutral-900">{messages.cartAuthRequired}</p>
           <Link
             to="/login"
-            className="mt-5 inline-flex rounded-md bg-orange-500 px-6 py-3 text-sm font-bold tracking-wide text-white uppercase hover:bg-orange-600"
+            className="mt-6 inline-flex rounded-lg bg-orange-500 px-6 py-3 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
           >
             {messages.login}
           </Link>
@@ -87,13 +177,13 @@ export function CartPage() {
       {state.status === 'error' && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-6 text-red-800"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800"
         >
           <p className="text-sm font-medium">{state.errorMessage ?? messages.cartLoadError}</p>
           <button
             type="button"
             onClick={state.retry}
-            className="rounded-md bg-red-700 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase hover:bg-red-800"
+            className="rounded-lg bg-red-700 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase hover:bg-red-800"
           >
             {messages.retry}
           </button>
@@ -101,24 +191,76 @@ export function CartPage() {
       )}
 
       {state.status === 'success' && state.errorMessage && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {state.errorMessage}
         </p>
       )}
 
+      {/* Focused Empty State with Quick Category Shortcuts */}
       {state.status === 'success' && cart.items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-14 text-center">
-          <p className="text-lg font-bold text-neutral-900">{messages.cartEmpty}</p>
-          <p className="mt-2 text-sm text-neutral-600">{messages.cartEmptyHint}</p>
-          <Link
-            to="/products"
-            className="mt-6 inline-flex rounded-md bg-orange-500 px-6 py-3 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600"
-          >
-            {messages.continueShopping}
-          </Link>
+        <div className="space-y-8">
+          <div className="rounded-2xl border border-neutral-200/90 bg-white px-6 py-14 text-center shadow-xs">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-neutral-950 text-orange-400">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-8 w-8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="8" cy="21" r="1" />
+                <circle cx="19" cy="21" r="1" />
+                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+              </svg>
+            </div>
+            <p className="mt-5 text-xl font-black tracking-tight text-neutral-950">
+              {messages.cartEmpty}
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
+              {messages.cartEmptyHint}
+            </p>
+            <Link
+              to="/products"
+              className="mt-7 inline-flex items-center gap-2 rounded-lg bg-orange-500 px-7 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+            >
+              {messages.continueShopping}
+            </Link>
+          </div>
+
+          <div className="space-y-4">
+            <p className="text-sm font-bold text-neutral-700">{messages.cartEmptyQuickTitle}</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {EMPTY_CATEGORY_SHORTCUTS.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  to={`/products?category=${cat.slug}`}
+                  className="group relative flex h-36 items-end overflow-hidden rounded-2xl bg-neutral-950 p-5 text-white transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none"
+                >
+                  <img
+                    src={cat.image}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/35 to-transparent"
+                  />
+                  <span className="relative text-base font-black tracking-tight uppercase italic">
+                    {cat.name}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
+      {/* Active Cart Grid: Items + Sticky Order Summary */}
       {state.status === 'success' && cart.items.length > 0 && (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <ul className="space-y-4 lg:col-span-8">
@@ -128,47 +270,60 @@ export function CartPage() {
               const canIncrease =
                 !state.isMutating && item.status === 'ok' && item.quantity < maxAllowed
               const canDecrease = !state.isMutating && item.quantity > 1
-              const attrSummary = Object.values(item.attributes).filter(Boolean).join(' · ')
+              const attrValues = Object.values(item.attributes).filter(Boolean)
 
               return (
                 <li
                   key={item.id}
-                  className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+                  className={`flex flex-col gap-5 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
                     item.status === 'ok'
-                      ? 'border-neutral-200 bg-white'
+                      ? 'border-neutral-200/90 bg-white hover:border-neutral-300'
                       : 'border-red-200 bg-red-50/40'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-4">
-                    <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-neutral-100 p-2">
+                    <Link
+                      to={`/products/${item.product_slug}`}
+                      className="flex h-24 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100"
+                    >
                       {item.image_url ? (
                         <img
                           src={item.image_url}
                           alt={item.product_name}
-                          className="h-full w-full object-contain"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
                         <BikeThumbPlaceholder />
                       )}
-                    </div>
+                    </Link>
 
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 space-y-1.5">
                       <Link
                         to={`/products/${item.product_slug}`}
-                        className="block text-base font-extrabold text-neutral-950 hover:text-orange-600"
+                        className="block text-base leading-snug font-extrabold text-neutral-950 transition-colors hover:text-orange-600"
                       >
                         {item.product_name}
                       </Link>
-                      <p className="text-xs text-neutral-500">
-                        <span className="font-mono">{item.sku}</span>
-                        {attrSummary ? ` · ${attrSummary}` : ''}
-                      </p>
-                      <p className="text-sm font-bold text-orange-600">
+
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        {attrValues.map((val) => (
+                          <span
+                            key={val}
+                            className="rounded-md bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-700"
+                          >
+                            {val}
+                          </span>
+                        ))}
+                        <span className="font-mono text-neutral-400">{item.sku}</span>
+                      </div>
+
+                      <p className="text-sm font-bold tabular-nums text-orange-600">
                         {formatVnd(item.unit_price)}
                       </p>
+
                       {badge && (
                         <span
-                          className={`inline-block rounded px-2 py-0.5 text-xs font-bold uppercase ${badge.className}`}
+                          className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold ${badge.className}`}
                         >
                           {badge.label}
                         </span>
@@ -176,18 +331,18 @@ export function CartPage() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-nowrap sm:justify-end">
-                    <div className="inline-flex shrink-0 items-center rounded-md border border-neutral-300 bg-white">
+                  <div className="flex shrink-0 items-center justify-between gap-4 border-t border-neutral-100 pt-3 sm:flex-nowrap sm:justify-end sm:border-t-0 sm:pt-0">
+                    <div className="inline-flex shrink-0 items-center rounded-lg border border-neutral-300 bg-neutral-50">
                       <button
                         type="button"
                         aria-label={`${messages.cartDecreaseQuantity} ${item.product_name}`}
                         disabled={!canDecrease}
                         onClick={() => state.updateQuantity(item.id, item.quantity - 1)}
-                        className="px-3 py-1.5 text-sm font-bold text-neutral-700 hover:text-orange-600 disabled:opacity-40"
+                        className="flex h-9 w-9 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
                       >
                         −
                       </button>
-                      <span className="min-w-8 text-center text-sm font-bold text-neutral-900 tabular-nums">
+                      <span className="min-w-9 text-center text-sm font-extrabold tabular-nums text-neutral-950">
                         {item.quantity}
                       </span>
                       <button
@@ -195,13 +350,13 @@ export function CartPage() {
                         aria-label={`${messages.cartIncreaseQuantity} ${item.product_name}`}
                         disabled={!canIncrease}
                         onClick={() => state.updateQuantity(item.id, item.quantity + 1)}
-                        className="px-3 py-1.5 text-sm font-bold text-neutral-700 hover:text-orange-600 disabled:opacity-40"
+                        className="flex h-9 w-9 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
                       >
                         +
                       </button>
                     </div>
 
-                    <p className="w-28 shrink-0 text-right text-sm font-black text-neutral-950 tabular-nums">
+                    <p className="w-28 shrink-0 text-right text-base font-black tabular-nums text-neutral-950">
                       {formatVnd(item.line_total)}
                     </p>
 
@@ -209,7 +364,7 @@ export function CartPage() {
                       type="button"
                       disabled={state.isMutating}
                       onClick={() => state.removeItem(item.id)}
-                      className="w-10 shrink-0 text-right text-xs font-bold text-neutral-500 uppercase hover:text-red-600 disabled:opacity-40"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-bold text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                     >
                       {messages.removeItem}
                     </button>
@@ -219,19 +374,47 @@ export function CartPage() {
             })}
           </ul>
 
-          <aside className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white lg:col-span-4 lg:self-start">
+          <aside className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
             <h2 className="text-lg font-black tracking-wide uppercase">
               {messages.cartSummaryTitle}
             </h2>
 
+            {/* Free shipping threshold progress */}
+            <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3.5">
+              <p className="text-xs leading-relaxed font-medium text-neutral-200">
+                {freeShipRemaining === 0 ? (
+                  <span className="text-emerald-400">{messages.cartFreeShipUnlocked}</span>
+                ) : (
+                  <>
+                    {messages.cartFreeShipRemainingPrefix}{' '}
+                    <span className="font-bold tabular-nums text-orange-400">
+                      {formatVnd(freeShipRemaining)}
+                    </span>{' '}
+                    {messages.cartFreeShipRemainingSuffix}
+                  </>
+                )}
+              </p>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    freeShipRemaining === 0 ? 'bg-emerald-400' : 'bg-orange-500'
+                  }`}
+                  style={{ width: `${freeShipProgress}%` }}
+                />
+              </div>
+            </div>
+
             <dl className="space-y-3 border-y border-white/10 py-4 text-sm">
               <div className="flex items-center justify-between">
                 <dt className="text-neutral-400">{messages.cartTotalQuantity}</dt>
-                <dd className="font-bold">{cart.total_quantity}</dd>
+                <dd className="font-bold tabular-nums">{cart.total_quantity}</dd>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-baseline justify-between">
                 <dt className="text-neutral-400">{messages.cartSubtotal}</dt>
-                <dd data-testid="cart-subtotal" className="text-xl font-black text-orange-400">
+                <dd
+                  data-testid="cart-subtotal"
+                  className="text-2xl font-black tabular-nums text-orange-400"
+                >
                   {formatVnd(cart.subtotal)}
                 </dd>
               </div>
@@ -240,7 +423,7 @@ export function CartPage() {
             <p className="text-xs leading-relaxed text-neutral-400">{messages.cartShippingNote}</p>
 
             {hasInvalidLines && (
-              <p className="rounded-md bg-red-500/15 px-3 py-2 text-xs font-medium text-red-300">
+              <p className="rounded-lg border border-red-500/30 bg-red-500/15 px-3.5 py-2.5 text-xs font-medium text-red-200">
                 {messages.cartResolveIssuesHint}
               </p>
             )}
@@ -249,17 +432,32 @@ export function CartPage() {
               type="button"
               disabled={!canCheckout}
               onClick={() => navigate('/checkout')}
-              className="w-full rounded-md bg-orange-500 px-5 py-3 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
+              className="w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
             >
               {messages.proceedToCheckout}
             </button>
 
             <Link
               to="/products"
-              className="block text-center text-xs font-bold tracking-wider text-neutral-300 uppercase hover:text-orange-400"
+              className="block text-center text-xs font-bold tracking-wider text-neutral-300 uppercase transition-colors hover:text-orange-400"
             >
-              ← {messages.continueShopping}
+              {messages.continueShopping}
             </Link>
+
+            <ul className="space-y-2 border-t border-white/10 pt-4 text-xs text-neutral-400">
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                <span>{messages.cartTrustWarranty}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                <span>{messages.cartTrustReady}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                <span>{messages.cartTrustSecure}</span>
+              </li>
+            </ul>
           </aside>
         </div>
       )}
