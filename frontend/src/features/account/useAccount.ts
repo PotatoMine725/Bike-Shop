@@ -153,12 +153,14 @@ export function useAccountLogout(onLoggedOut: () => void) {
       onSuccess: () => {
         clearSession()
         clearStoredChatSession()
+        queryClient.removeQueries({ queryKey: ['account'] })
         onLoggedOut()
       },
       onError: (error) => {
         if (isUnauthorizedError(error)) {
           clearSession()
           clearStoredChatSession()
+          queryClient.removeQueries({ queryKey: ['account'] })
           onLoggedOut()
           return
         }

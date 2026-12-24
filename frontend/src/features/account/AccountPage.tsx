@@ -138,6 +138,7 @@ export function AccountPage() {
   })
 
   const { logout, isLoggingOut, logoutError } = useAccountLogout(() => {
+    markAuthRequired()
     navigate('/login')
   })
 

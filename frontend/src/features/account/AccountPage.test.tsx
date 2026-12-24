@@ -206,3 +206,62 @@ test('prompts login on 401 unauthorized response', async () => {
   ).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
 })
+
+test('clears cached account profile on logout so a subsequent user never sees previous user data', async () => {
+  const sharedClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, staleTime: 30_000 },
+      mutations: { retry: false },
+    },
+  })
+  const secondProfile: AccountProfile = {
+    id: 'usr-002',
+    username: 'binh.tran',
+    first_name: 'Bình',
+    last_name: 'Trần Thị',
+    dob: '1999-11-20',
+  }
+
+  const getSpy = vi
+    .spyOn(apiClient, 'get')
+    .mockResolvedValueOnce({ data: sampleProfile })
+    .mockResolvedValueOnce({ data: secondProfile })
+  vi.spyOn(apiClient, 'post').mockResolvedValueOnce({ data: { message: 'Logout successfully' } })
+
+  const user = userEvent.setup()
+  useAuthStore.setState({ accessToken: 'token-user-a', user: null })
+
+  const firstRender = render(
+    <QueryClientProvider client={sharedClient}>
+      <MemoryRouter initialEntries={['/account']}>
+        <Routes>
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/login" element={<h1>Đăng nhập</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+  expect(await screen.findByText('Nguyễn Văn An')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+  firstRender.unmount()
+
+  useAuthStore.setState({ accessToken: 'token-user-b', user: null })
+
+  render(
+    <QueryClientProvider client={sharedClient}>
+      <MemoryRouter initialEntries={['/account']}>
+        <Routes>
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/login" element={<h1>Đăng nhập</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+  expect(await screen.findByText('Trần Thị Bình')).toBeInTheDocument()
+  expect(screen.getByText('binh.tran')).toBeInTheDocument()
+  expect(screen.queryByText('Nguyễn Văn An')).not.toBeInTheDocument()
+  expect(getSpy).toHaveBeenCalledTimes(2)
+})
