@@ -132,7 +132,10 @@ async def _main(args: argparse.Namespace) -> None:
         if args.command == "reindex-all":
             print(
                 await reindex_all(
-                    factory, embedder, get_product_index_source(), embed_model=embed_model_name()
+                    factory,
+                    embedder,
+                    get_product_index_source(factory),
+                    embed_model=embed_model_name(),
                 )
             )
         elif args.command == "eval":
@@ -168,8 +171,16 @@ async def _main(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.modules.chatbot.cli")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("reindex-all", help="re-embed every KB document and active product")
-    ev = sub.add_parser("eval", help="run the 30-case evaluation against the configured LLM")
+    sub.add_parser(
+        "reindex-all",
+        help="re-embed every KB document and every active product in the catalog "
+        "(seed the catalog first: python -m app.modules.catalog.seed)",
+    )
+    ev = sub.add_parser(
+        "eval",
+        help="run the 30-case evaluation against the configured LLM (tools read the fixture "
+        "catalog; retrieval reads the DB, so run catalog seed, seed-kb and reindex-all first)",
+    )
     ev.add_argument("--out", default="eval-report.json", help="where to write the JSON report")
     seed = sub.add_parser("seed-kb", help="add FAQ/policy/guide documents from kb/*")
     seed.add_argument("--force", action="store_true", help="overwrite documents already in DB")

@@ -1,10 +1,12 @@
-"""Seams to other teams' services. The chatbot talks to these Protocols only; real
-implementations are wired in Task 24, fixture-backed fakes serve until then."""
+"""Seams to other teams' services. The chatbot talks to these Protocols only. Catalog and
+product indexing are wired to the real catalog; orders stay fixture-backed until TV2's
+OrderService exists (#66)."""
 
 from datetime import datetime
 from typing import Any, Protocol
 
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from .chunker import ProductIndexView
 
@@ -20,11 +22,12 @@ class ProductIndexSource(Protocol):
         included, when `since` is None."""
 
 
-def get_product_index_source() -> ProductIndexSource:
-    """Seam for workers and the CLI. Fixture-backed until Task 24 wires the real catalog."""
-    from .fake_services import default_catalog
+def get_product_index_source(session_factory: async_sessionmaker) -> ProductIndexSource:
+    """What the indexer reads (workers, CLI): the real catalog. The fixture-backed
+    `fake_services.default_catalog()` stays for tests and the offline eval."""
+    from app.modules.catalog.service import SqlCatalogService  # imports this module
 
-    return default_catalog()
+    return SqlCatalogService(session_factory)
 
 
 # --- Catalog and orders (owned by TV2; spec 8.1) -------------------------------------------
@@ -101,11 +104,11 @@ class OrderService(Protocol):
         """None when the order does not exist or belongs to someone else (same answer)."""
 
 
-def get_catalog_service() -> CatalogService:
-    """FastAPI dependency. Fixture-backed until Task 24 wires TV2's real service."""
-    from .fake_services import default_catalog
+def get_catalog_service(session_factory: async_sessionmaker, cache: Any = None) -> CatalogService:
+    """The chat tools' catalog: TV2's real service. `cache` is the Redis client, if any."""
+    from app.modules.catalog.service import SqlCatalogService  # imports this module
 
-    return default_catalog()
+    return SqlCatalogService(session_factory, cache)
 
 
 def get_order_service() -> OrderService:
