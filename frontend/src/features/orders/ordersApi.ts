@@ -8,6 +8,7 @@ export type OrderStatus =
   | 'shipping'
   | 'delivered'
   | 'cancelled'
+  | 'refunding'
   | 'refunded'
 
 export interface OrderSummary {
@@ -26,9 +27,9 @@ export interface OrderListResponse {
 }
 
 export interface OrderShippingAddress {
-  full_name?: string
+  recipient?: string
   phone?: string
-  address_line?: string
+  line?: string
   ward?: string
   district?: string | null
   province?: string
@@ -36,7 +37,7 @@ export interface OrderShippingAddress {
 
 export interface OrderDetailItem {
   product_name: string
-  variant_sku?: string
+  sku?: string
   variant_label?: string
   quantity: number
   unit_price: number
@@ -54,9 +55,11 @@ export interface OrderDetail {
   status: string
   subtotal?: number
   shipping_fee?: number
-  discount_amount?: number
+  discount?: number
   total: number
   created_at: string
+  expires_at?: string | null
+  contact_email?: string | null
   shipping_address?: OrderShippingAddress | null
   note?: string | null
   items?: OrderDetailItem[]
@@ -71,6 +74,7 @@ export const ORDER_STATUS_FILTERS: readonly (OrderStatus | '')[] = [
   'shipping',
   'delivered',
   'cancelled',
+  'refunding',
   'refunded',
 ]
 
@@ -109,13 +113,15 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     status: 'pending_payment',
     subtotal: 38_500_000,
     shipping_fee: 0,
-    discount_amount: 0,
+    discount: 0,
     total: 38_500_000,
     created_at: '2026-12-23T08:15:00Z',
+    expires_at: '2026-12-23T08:50:00Z',
+    contact_email: 'an.nguyen@example.com',
     shipping_address: {
-      full_name: 'Nguyễn Văn An',
+      recipient: 'Nguyễn Văn An',
       phone: '0901234567',
-      address_line: '12 Nguyễn Huệ',
+      line: '12 Nguyễn Huệ',
       ward: 'Phường Sài Gòn',
       district: 'Quận 1',
       province: 'TP. Hồ Chí Minh',
@@ -124,7 +130,7 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     items: [
       {
         product_name: 'Aerion R7 Carbon',
-        variant_sku: 'ROAD-001-S-DEN',
+        sku: 'ROAD-001-S-DEN',
         variant_label: 'Đen · S',
         quantity: 1,
         unit_price: 38_500_000,
@@ -142,13 +148,13 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     status: 'shipping',
     subtotal: 22_800_000,
     shipping_fee: 0,
-    discount_amount: 500_000,
+    discount: 500_000,
     total: 22_300_000,
     created_at: '2026-12-21T14:30:00Z',
     shipping_address: {
-      full_name: 'Nguyễn Văn An',
+      recipient: 'Nguyễn Văn An',
       phone: '0901234567',
-      address_line: '12 Nguyễn Huệ',
+      line: '12 Nguyễn Huệ',
       ward: 'Phường Sài Gòn',
       district: 'Quận 1',
       province: 'TP. Hồ Chí Minh',
@@ -157,7 +163,7 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     items: [
       {
         product_name: 'VeloPath Gravel GX',
-        variant_sku: 'TOUR-002-M-XANH',
+        sku: 'TOUR-002-M-XANH',
         variant_label: 'Xanh rêu · M',
         quantity: 1,
         unit_price: 22_800_000,
@@ -175,13 +181,13 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     status: 'delivered',
     subtotal: 1_960_000,
     shipping_fee: 35_000,
-    discount_amount: 0,
+    discount: 0,
     total: 1_995_000,
     created_at: '2026-12-18T09:10:00Z',
     shipping_address: {
-      full_name: 'Nguyễn Văn An',
+      recipient: 'Nguyễn Văn An',
       phone: '0901234567',
-      address_line: '12 Nguyễn Huệ',
+      line: '12 Nguyễn Huệ',
       ward: 'Phường Sài Gòn',
       district: 'Quận 1',
       province: 'TP. Hồ Chí Minh',
@@ -190,7 +196,7 @@ const MOCK_ORDER_DETAILS: OrderDetail[] = [
     items: [
       {
         product_name: 'Đèn trước Lumen Pro 1200',
-        variant_sku: 'ACC-010-DEN',
+        sku: 'ACC-010-DEN',
         variant_label: 'Đen',
         quantity: 2,
         unit_price: 980_000,

@@ -63,15 +63,15 @@ const samplePendingList: OrderListResponse = {
 const samplePendingDetail: OrderDetail = {
   code: 'BK2612-0042',
   status: 'pending_payment',
-  subtotal: 38_500_000,
+  subtotal: 39_000_000,
   shipping_fee: 0,
-  discount_amount: 0,
+  discount: 500_000,
   total: 38_500_000,
   created_at: '2026-12-23T08:15:00Z',
   shipping_address: {
-    full_name: 'Nguyễn Văn An',
+    recipient: 'Nguyễn Văn An',
     phone: '0901234567',
-    address_line: '12 Nguyễn Huệ',
+    line: '12 Nguyễn Huệ',
     ward: 'Phường Sài Gòn',
     district: 'Quận 1',
     province: 'TP. Hồ Chí Minh',
@@ -80,11 +80,11 @@ const samplePendingDetail: OrderDetail = {
   items: [
     {
       product_name: 'Aerion R7 Carbon',
-      variant_sku: 'ROAD-001-S-DEN',
+      sku: 'ROAD-001-S-DEN',
       variant_label: 'Đen · S',
       quantity: 1,
-      unit_price: 38_500_000,
-      line_total: 38_500_000,
+      unit_price: 39_000_000,
+      line_total: 39_000_000,
     },
   ],
   payment: {
@@ -170,6 +170,10 @@ test('renders order list, filters by status, and loads order detail with safe St
   await user.click(screen.getByRole('button', { name: /BK2612-0042/ }))
   expect(await screen.findByText('Aerion R7 Carbon')).toBeInTheDocument()
   expect(screen.getByText('Nguyễn Văn An')).toBeInTheDocument()
+  expect(screen.getByText(/12 Nguyễn Huệ/)).toBeInTheDocument()
+  expect(screen.getByText(/ROAD-001-S-DEN/)).toBeInTheDocument()
+  expect(screen.getByText('-500.000 ₫')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Đang hoàn tiền' })).toBeInTheDocument()
   const payLink = screen.getByRole('link', { name: 'Thanh toán tiếp' })
   expect(payLink).toHaveAttribute('href', 'https://checkout.stripe.com/c/pay/cs_test_orders')
 

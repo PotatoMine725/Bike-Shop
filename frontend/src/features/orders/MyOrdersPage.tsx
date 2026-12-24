@@ -27,6 +27,7 @@ const STATUS_LABELS: Record<OrderStatus | '', string> = {
   shipping: messages.ordersStatusShipping,
   delivered: messages.ordersStatusDelivered,
   cancelled: messages.ordersStatusCancelled,
+  refunding: messages.ordersStatusRefunding,
   refunded: messages.ordersStatusRefunded,
 }
 
@@ -37,6 +38,7 @@ const STATUS_BADGE_CLASSES: Record<string, string> = {
   shipping: 'bg-indigo-100 text-indigo-900 border-indigo-200',
   delivered: 'bg-emerald-100 text-emerald-900 border-emerald-200',
   cancelled: 'bg-neutral-200 text-neutral-700 border-neutral-300',
+  refunding: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200',
   refunded: 'bg-purple-100 text-purple-900 border-purple-200',
 }
 
@@ -354,16 +356,14 @@ export function MyOrdersPage() {
                         <ul className="mt-3 divide-y divide-neutral-100 rounded-xl border border-neutral-100 bg-neutral-50/60 px-4">
                           {detailOrder.items.map((item, idx) => (
                             <li
-                              key={`${item.variant_sku ?? item.product_name}-${idx}`}
+                              key={`${item.sku ?? item.product_name}-${idx}`}
                               className="flex items-start justify-between gap-4 py-3 text-sm"
                             >
                               <div>
                                 <p className="font-bold text-neutral-900">{item.product_name}</p>
                                 <p className="text-xs text-neutral-500">
-                                  {[item.variant_label, item.variant_sku]
-                                    .filter(Boolean)
-                                    .join(' · ')}{' '}
-                                  × {item.quantity}
+                                  {[item.variant_label, item.sku].filter(Boolean).join(' · ')} ×{' '}
+                                  {item.quantity}
                                 </p>
                               </div>
                               <span className="shrink-0 font-bold text-neutral-900 tabular-nums">
@@ -381,9 +381,9 @@ export function MyOrdersPage() {
                           {messages.ordersShippingHeading}
                         </h3>
                         <div className="mt-2 rounded-xl border border-neutral-100 bg-neutral-50/60 p-4 text-sm text-neutral-700">
-                          {detailOrder.shipping_address.full_name && (
+                          {detailOrder.shipping_address.recipient && (
                             <p className="font-bold text-neutral-950">
-                              {detailOrder.shipping_address.full_name}
+                              {detailOrder.shipping_address.recipient}
                             </p>
                           )}
                           {detailOrder.shipping_address.phone && (
@@ -393,7 +393,7 @@ export function MyOrdersPage() {
                           )}
                           <p className="mt-1 text-xs text-neutral-600">
                             {[
-                              detailOrder.shipping_address.address_line,
+                              detailOrder.shipping_address.line,
                               detailOrder.shipping_address.ward,
                               detailOrder.shipping_address.district,
                               detailOrder.shipping_address.province,
@@ -429,15 +429,14 @@ export function MyOrdersPage() {
                           </dd>
                         </div>
                       )}
-                      {typeof detailOrder.discount_amount === 'number' &&
-                        detailOrder.discount_amount > 0 && (
-                          <div className="flex justify-between">
-                            <dt className="text-neutral-400">{messages.ordersDiscountLabel}</dt>
-                            <dd className="font-semibold text-emerald-400 tabular-nums">
-                              -{formatVnd(detailOrder.discount_amount)}
-                            </dd>
-                          </div>
-                        )}
+                      {typeof detailOrder.discount === 'number' && detailOrder.discount > 0 && (
+                        <div className="flex justify-between">
+                          <dt className="text-neutral-400">{messages.ordersDiscountLabel}</dt>
+                          <dd className="font-semibold text-emerald-400 tabular-nums">
+                            -{formatVnd(detailOrder.discount)}
+                          </dd>
+                        </div>
+                      )}
                       <div className="flex justify-between border-t border-neutral-800 pt-3 text-base font-black text-white">
                         <dt>{messages.ordersTotalLabel}</dt>
                         <dd className="text-orange-500 tabular-nums">

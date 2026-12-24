@@ -117,6 +117,7 @@ export const messages = {
   ordersStatusShipping: 'Đang giao',
   ordersStatusDelivered: 'Đã giao',
   ordersStatusCancelled: 'Đã huỷ',
+  ordersStatusRefunding: 'Đang hoàn tiền',
   ordersStatusRefunded: 'Đã hoàn tiền',
   ordersItemCountSuffix: 'sản phẩm',
   ordersDetailTitle: 'Chi tiết đơn hàng',
