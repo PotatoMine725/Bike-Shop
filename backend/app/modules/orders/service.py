@@ -184,6 +184,10 @@ class OrderService:
         await self.session.commit()
         return None
 
+    async def list_overdue(self, limit: int = 50) -> list[int]:
+        """Orders the expiry job should settle now."""
+        return await self.repo.list_overdue(limit)
+
     async def cancel_own(self, user_id: str, code: str, provider: PaymentProvider) -> OrderOut:
         """The customer cancels their unpaid order. Also succeeds if the `expired` webhook or
         the expiry job cancels it while this request is running."""
