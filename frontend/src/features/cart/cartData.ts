@@ -83,14 +83,26 @@ export async function mergeGuestCartToServer(
   payload: CartMergePayload,
   signal?: AbortSignal,
 ): Promise<MergeCartResponse> {
-  const capped = {
-    items: payload.items.slice(0, MAX_MERGE_ITEMS).map((item) => ({
-      variant_id: item.variant_id,
-      quantity: Math.min(item.quantity, MAX_CART_LINE_QUANTITY),
-    })),
+  const normalized = payload.items.map((item) => ({
+    variant_id: item.variant_id,
+    quantity: Math.min(item.quantity, MAX_CART_LINE_QUANTITY),
+  }))
+
+  let latestCart: CartData = { items: [], total_quantity: 0, subtotal: 0 }
+  const allAdjustments: CartAdjustment[] = []
+
+  for (let start = 0; start < normalized.length; start += MAX_MERGE_ITEMS) {
+    const batch = normalized.slice(start, start + MAX_MERGE_ITEMS)
+    const response = await apiClient.post<MergeCartResponse>(
+      '/cart/merge',
+      { items: batch },
+      { signal },
+    )
+    latestCart = response.data.cart
+    allAdjustments.push(...response.data.adjustments)
   }
-  const response = await apiClient.post<MergeCartResponse>('/cart/merge', capped, { signal })
-  return response.data
+
+  return { cart: latestCart, adjustments: allAdjustments }
 }
 
 export async function updateServerCartItem(itemId: number, quantity: number): Promise<CartData> {
