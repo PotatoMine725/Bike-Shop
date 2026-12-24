@@ -2,7 +2,7 @@ import logging
 from typing import Annotated
 
 import stripe
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +27,14 @@ class WebhookAck(BaseModel):
     received: bool = True
 
 
+def _queue_paid_mail(order_id: int) -> None:
+    try:
+        notify.enqueue_order_email(order_id, "order_paid")
+    except Exception:
+        # The payment is saved and Stripe already has its answer; only the mail is lost.
+        logger.exception("order %s: could not queue the order_paid mail", order_id)
+
+
 def _error(code: str) -> dict:
     return {"model": ErrorBody, "description": f"`code`: {code}"}
 
@@ -41,6 +49,7 @@ def _error(code: str) -> dict:
 )
 async def stripe_webhook(
     request: Request,
+    background_tasks: BackgroundTasks,
     session: Annotated[AsyncSession, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
     stripe_signature: Annotated[str | None, Header()] = None,
@@ -65,9 +74,7 @@ async def stripe_webhook(
         logger.exception("stripe event %s (%s) failed; Stripe will retry", event.id, event.type)
         raise WEBHOOK_FAILED from None
     if paid_order_id is not None:
-        try:
-            notify.enqueue_order_email(paid_order_id, "order_paid")
-        except Exception:
-            # The payment is saved; a lost mail must not make Stripe resend the event.
-            logger.exception("order %s: could not queue the order_paid mail", paid_order_id)
+        # After the response and off the event loop: a slow broker delays neither Stripe's
+        # answer nor other requests. Added only after commit.
+        background_tasks.add_task(_queue_paid_mail, paid_order_id)
     return WebhookAck()

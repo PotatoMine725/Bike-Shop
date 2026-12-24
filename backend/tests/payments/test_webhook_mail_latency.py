@@ -1,0 +1,98 @@
+"""Queueing the mail must not delay the webhook answer or stall other requests (#64). These run
+a real uvicorn server: the in-process client only returns once background work has finished."""
+
+import asyncio
+import json
+import threading
+import time
+
+import httpx
+import pytest
+import uvicorn
+
+from app.db.session import get_session
+from app.main import app
+from app.modules.orders import notify
+from app.workers.celery_app import celery_app
+
+from .conftest import (
+    URL,
+    checkout_session,
+    event,
+    make_user,
+    order_state,
+    order_with_session,
+    sign,
+)
+
+
+@pytest.fixture
+async def server(session_factory, webhook_secret):
+    async def override_session():
+        async with session_factory() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_session
+    config = uvicorn.Config(app, port=0, lifespan="off", log_level="warning")
+    srv = uvicorn.Server(config)
+    task = asyncio.create_task(srv.serve())
+    while not srv.started:
+        await asyncio.sleep(0.01)
+    port = srv.servers[0].sockets[0].getsockname()[1]
+    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+        yield client
+    srv.should_exit = True
+    await task
+    app.dependency_overrides.pop(get_session, None)
+
+
+async def _paid_order(session_factory) -> tuple[int, str]:
+    user_id = await make_user(session_factory)
+    order_id = await order_with_session(session_factory, user_id, "cs_test_slow")
+    obj = checkout_session("cs_test_slow", order_id, 1_150_000, payment_intent="pi_test_slow")
+    return order_id, json.dumps(event("checkout.session.completed", obj))
+
+
+async def test_slow_mail_does_not_hold_the_response_or_other_requests(
+    server, session_factory, monkeypatch
+):
+    order_id, body = await _paid_order(session_factory)
+    release, started = threading.Event(), threading.Event()
+    released_by_test: list[bool] = []
+
+    def stuck_mail(*_args):
+        started.set()
+        released_by_test.append(release.wait(timeout=5))
+
+    monkeypatch.setattr(notify, "enqueue_order_email", stuck_mail)
+
+    r = await server.post(URL, content=body, headers={"Stripe-Signature": sign(body)})
+    assert await asyncio.to_thread(started.wait, 5)
+    health = await server.get("/api/health")
+    release.set()
+    while not released_by_test:
+        await asyncio.sleep(0.01)
+
+    assert (r.status_code, health.status_code) == (200, 200)
+    # False would mean the mail timed out before the test got its answers.
+    assert released_by_test == [True]
+    assert (await order_state(session_factory, order_id))[:2] == ("paid", "paid")
+
+
+async def test_unreachable_broker_answers_quickly(server, session_factory, monkeypatch, caplog):
+    order_id, body = await _paid_order(session_factory)
+    monkeypatch.setitem(celery_app.conf, "broker_url", "redis://127.0.0.1:1/0")
+    # Drop connections already pooled for the real broker, so the dead one is really used.
+    monkeypatch.setattr(celery_app, "_pool", None)
+    monkeypatch.setattr(celery_app.amqp, "_producer_pool", None)
+
+    start = time.perf_counter()
+    r = await server.post(URL, content=body, headers={"Stripe-Signature": sign(body)})
+    elapsed = time.perf_counter() - start
+
+    assert r.status_code == 200, r.text
+    assert elapsed < 2
+    assert (await order_state(session_factory, order_id))[:2] == ("paid", "paid")
+    async with asyncio.timeout(30):  # the failure is logged, after the response
+        while "could not queue order_paid mail" not in caplog.text:
+            await asyncio.sleep(0.05)
