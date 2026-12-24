@@ -59,6 +59,19 @@ const managementRoutes = [
   ['/admin/users', 'Người dùng'],
 ] as const
 
+test('opens the functional product list from the admin sidebar', async () => {
+  const user = userEvent.setup()
+  renderPage('/admin')
+  const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
+  await user.click(within(navigation).getByRole('link', { name: 'Sản phẩm' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Sản phẩm' })).toBeInTheDocument()
+  expect(await screen.findByText('Hiển thị 1–10 / 15 sản phẩm')).toBeInTheDocument()
+  expect(within(screen.getByRole('main')).getByRole('table')).toBeInTheDocument()
+  expect(
+    within(navigation).getByRole('link', { name: 'Sản phẩm', current: 'page' }),
+  ).toBeInTheDocument()
+})
+
 test.each(managementRoutes)('renders the management page at %s', async (path, title) => {
   renderPage(path)
 
