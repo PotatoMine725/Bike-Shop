@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { messages } from '@/lib/messages'
 import type { AdminUser, AdminUserPatch } from './types'
@@ -31,10 +31,16 @@ export function UserActionDialog({ action, onConfirm, onClose }: UserActionDialo
     inFlight = useRef(false)
   const [pending, setPending] = useState(false),
     [failed, setFailed] = useState(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = document.activeElement
+    const overlay = dialog.current?.parentElement
+    const background = Array.from(document.body.children).filter(
+      (element) => element !== overlay && !element.hasAttribute('inert'),
+    )
     cancel.current?.focus()
+    for (const element of background) element.setAttribute('inert', '')
     return () => {
+      for (const element of background) element.removeAttribute('inert')
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
     }
   }, [])

@@ -212,3 +212,38 @@ test('returns to the previous valid page after locking the final filtered users'
   expect(await screen.findByText('Hiển thị 1–10 / 10 người dùng')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled()
 }, 15000)
+
+test('isolates confirmation from the background and restores previous inert state and focus', async () => {
+  const user = userEvent.setup()
+  const { container } = renderList()
+  const trigger = await screen.findByRole('button', { name: 'Khóa customer01' })
+  const alreadyInert = document.createElement('div')
+  alreadyInert.setAttribute('inert', '')
+  document.body.append(alreadyInert)
+  try {
+    await user.click(trigger)
+    const dialog = screen.getByRole('alertdialog')
+    expect(container).toHaveAttribute('inert')
+    expect(dialog.closest('[inert]')).toBeNull()
+    await user.tab()
+    expect(within(dialog).getByRole('button', { name: 'Xác nhận' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(within(dialog).getByRole('button', { name: 'Hủy' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(container).not.toHaveAttribute('inert')
+    expect(alreadyInert).toHaveAttribute('inert')
+    expect(trigger).toHaveFocus()
+    expect(updateMockAdminUser).not.toHaveBeenCalled()
+  } finally {
+    alreadyInert.remove()
+  }
+})
+
+test('releases the background when the user page unmounts with a dialog open', async () => {
+  const user = userEvent.setup()
+  const { container, unmount } = renderList()
+  await user.click(await screen.findByRole('button', { name: 'Đổi quyền customer02' }))
+  expect(container).toHaveAttribute('inert')
+  unmount()
+  expect(container).not.toHaveAttribute('inert')
+})
