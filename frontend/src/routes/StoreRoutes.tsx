@@ -5,6 +5,7 @@ import { AuthPage } from '@/features/auth/AuthPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { CartPage } from '@/features/cart/CartPage'
+import { HomePage } from '@/features/catalog/HomePage'
 import { ProductDetailPage } from '@/features/catalog/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/ProductListPage'
 import { CheckoutCancelPage } from '@/features/checkout/CheckoutCancelPage'
@@ -18,15 +19,6 @@ const placeholders = [
   ['auth/callback', messages.authCallback],
   ['account', messages.account],
 ] as const
-
-function HomePage() {
-  return (
-    <>
-      <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">{messages.appName}</h1>
-      <p className="mt-3 text-lg text-slate-600">{messages.tagline}</p>
-    </>
-  )
-}
 
 function NotFoundPage() {
   return (
