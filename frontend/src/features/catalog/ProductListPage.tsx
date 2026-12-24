@@ -220,7 +220,8 @@ export function ProductListPage() {
           </div>
 
           {/* Quick category tabs */}
-          <nav
+          <div
+            role="group"
             aria-label={messages.catalogQuickCategories}
             className="mt-7 flex items-center gap-2 overflow-x-auto pb-1"
           >
@@ -242,7 +243,7 @@ export function ProductListPage() {
                 </button>
               )
             })}
-          </nav>
+          </div>
         </div>
       </section>
 
