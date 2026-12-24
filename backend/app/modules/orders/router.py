@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -8,6 +8,8 @@ from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
 from app.modules.catalog.schemas import ErrorBody
+from app.modules.chatbot.errors import ApiError, api_error_handler
+from app.modules.orders import notify
 from app.modules.orders.models import ORDER_STATUSES
 from app.modules.orders.schemas import CheckoutIn, OrderListOut, OrderOut, QuoteIn, QuoteOut
 from app.modules.orders.service import OrderService
@@ -88,8 +90,24 @@ async def get_my_order(code: str, user: CurrentUser, session: Session) -> OrderO
     ),
 )
 async def cancel_my_order(
-    code: str, user: CurrentUser, session: Session, provider: Provider
+    code: str,
+    user: CurrentUser,
+    session: Session,
+    provider: Provider,
+    request: Request,
+    background_tasks: BackgroundTasks,
 ) -> OrderOut:
     """Cancels an order that is still `pending_payment` and returns its stock. The Stripe
     session is closed first, so a cancelled order cannot be paid."""
-    return await OrderService(session).cancel_own(user.id, code, provider)
+    paid: list[int] = []
+    try:
+        return await OrderService(session).cancel_own(user.id, code, provider, paid.append)
+    except ApiError as e:
+        if not paid:
+            raise
+        # The customer had paid: the order is now `paid` and the answer is a 409. Tasks added
+        # to BackgroundTasks are dropped when a handler raises, so answer here and attach one.
+        background_tasks.add_task(notify.enqueue_order_email, paid[0], "order_paid")
+        response = await api_error_handler(request, e)
+        response.background = background_tasks
+        return response

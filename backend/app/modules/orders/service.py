@@ -1,6 +1,6 @@
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import Row
@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
-from app.modules.orders import notify
 from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.schemas import (
@@ -157,13 +156,20 @@ class OrderService:
         return True
 
     async def close_and_cancel(
-        self, order_id: int, provider: PaymentProvider | None, changed_by: str | None
+        self,
+        order_id: int,
+        provider: PaymentProvider | None,
+        changed_by: str | None,
+        on_paid: Callable[[int], None],
     ) -> CheckoutSession | None:
         """Cancels an order waiting for payment, first making sure it can no longer be paid.
 
         If the customer has paid already (the webhook is late or lost), nothing is cancelled:
         the session goes through `mark_paid` and is returned. Otherwise returns None; the order
         is then cancelled, unless it had stopped waiting for payment meanwhile.
+
+        `on_paid(order_id)` is called once, after commit, if this call made the order `paid`: the
+        caller queues the `order_paid` mail there, without blocking its event loop.
 
         Raises PaymentProviderError, leaving the order as it is, if the session cannot be
         closed. Commits; no transaction is open while the provider is called.
@@ -178,7 +184,7 @@ class OrderService:
                 paid_now = await self.mark_paid(order_id, paid_session(session))
                 await self.session.commit()
                 if paid_now:
-                    notify.enqueue_order_email(order_id, "order_paid")
+                    on_paid(order_id)
                 return session
         await self.cancel_order(order_id, changed_by)
         await self.session.commit()
@@ -188,7 +194,13 @@ class OrderService:
         """Orders the expiry job should settle now."""
         return await self.repo.list_overdue(limit)
 
-    async def cancel_own(self, user_id: str, code: str, provider: PaymentProvider) -> OrderOut:
+    async def cancel_own(
+        self,
+        user_id: str,
+        code: str,
+        provider: PaymentProvider,
+        on_paid: Callable[[int], None],
+    ) -> OrderOut:
         """The customer cancels their unpaid order. Also succeeds if the `expired` webhook or
         the expiry job cancels it while this request is running."""
         order_id = await self.repo.find_own_order(user_id, code)
@@ -197,7 +209,7 @@ class OrderService:
         if await self.repo.get_status(order_id) != "pending_payment":
             raise ORDER_NOT_CANCELLABLE
         try:
-            completed = await self.close_and_cancel(order_id, provider, changed_by=user_id)
+            completed = await self.close_and_cancel(order_id, provider, user_id, on_paid)
         except PaymentProviderError as e:
             # Only safe fields: the provider's message may echo the customer's email.
             log.warning(

@@ -8,12 +8,18 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings, get_settings
 from app.modules.chatbot.errors import ApiError
+from app.modules.orders import notify
 from app.modules.orders.service import OrderService
 from app.modules.payments.deps import get_payment_provider
 from app.modules.payments.provider import PaymentProvider, PaymentProviderError
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+
+
+def _queue_paid_mail(order_id: int) -> None:
+    # Blocking is fine here: the task's event loop has nothing else to run.
+    notify.enqueue_order_email(order_id, "order_paid")
 
 
 async def expire_overdue(
@@ -28,7 +34,9 @@ async def expire_overdue(
     for order_id in order_ids:
         try:
             async with session_factory() as session:
-                await OrderService(session).close_and_cancel(order_id, provider, changed_by=None)
+                await OrderService(session).close_and_cancel(
+                    order_id, provider, changed_by=None, on_paid=_queue_paid_mail
+                )
             settled += 1
         except PaymentProviderError as e:
             # Only safe fields: no traceback, the provider's message may echo request data.
