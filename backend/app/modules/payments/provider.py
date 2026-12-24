@@ -6,7 +6,18 @@ from typing import Protocol
 
 
 class PaymentProviderError(Exception):
-    """The provider refused the request, or did not answer (after the SDK's retries)."""
+    """The provider refused the request, or did not answer (after the SDK's retries).
+
+    `kind` (error class) and `request_id` (to look the call up on the Stripe dashboard) are safe
+    to log; the message may echo request data such as the customer's email, so it is not.
+    """
+
+    def __init__(
+        self, message: str, *, kind: str | None = None, request_id: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.request_id = request_id
 
 
 @dataclass(frozen=True)

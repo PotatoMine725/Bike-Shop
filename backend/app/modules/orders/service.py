@@ -1,3 +1,4 @@
+import logging
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -25,6 +26,8 @@ from app.modules.payments.provider import (
     PaymentProvider,
     PaymentProviderError,
 )
+
+log = logging.getLogger(__name__)
 
 ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
 
@@ -126,12 +129,19 @@ class OrderService:
         request = await self._checkout_request(order_id, frontend_url)
         try:
             session = await provider.create_session(request)
-        except PaymentProviderError:
+        except PaymentProviderError as e:
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.error(
+                "Checkout Session failed for order %s: %s (Stripe request %s); order cancelled",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
             # Stripe may still have created a session (timeout), but nobody has its URL, so
             # nobody can pay it; it expires on its own.
             await self.cancel_order(order_id, changed_by=None)
             await self.session.commit()
-            raise PAYMENT_PROVIDER_ERROR from None
+            raise PAYMENT_PROVIDER_ERROR from e
         await self.repo.set_checkout_session(order_id, session.id, session.url)
         await self.session.commit()
         return await self.get_detail(order_id)
