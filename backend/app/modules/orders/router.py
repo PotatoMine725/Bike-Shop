@@ -76,3 +76,20 @@ async def list_my_orders(
 @router.get("/{code}", responses=_errors(e404="order_not_found"))
 async def get_my_order(code: str, user: CurrentUser, session: Session) -> OrderOut:
     return await OrderService(session).get_own(user.id, code)
+
+
+@router.post(
+    "/{code}/cancel",
+    responses=_errors(
+        e404="order_not_found",
+        e409="order_not_cancellable, order_already_paid",
+        e502="payment_provider_error",
+        e503="payment_not_configured",
+    ),
+)
+async def cancel_my_order(
+    code: str, user: CurrentUser, session: Session, provider: Provider
+) -> OrderOut:
+    """Cancels an order that is still `pending_payment` and returns its stock. The Stripe
+    session is closed first, so a cancelled order cannot be paid."""
+    return await OrderService(session).cancel_own(user.id, code, provider)

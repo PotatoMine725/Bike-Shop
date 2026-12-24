@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
+from app.modules.orders import notify
 from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.schemas import (
@@ -23,9 +24,12 @@ from app.modules.orders.schemas import (
 )
 from app.modules.payments.provider import (
     CheckoutRequest,
+    CheckoutSession,
     PaidSession,
     PaymentProvider,
     PaymentProviderError,
+    close_session,
+    paid_session,
 )
 
 logger = logging.getLogger(__name__)
@@ -36,6 +40,16 @@ ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hà
 CART_EMPTY = ApiError(409, "cart_empty", "Giỏ hàng đang trống.")
 PAYMENT_PROVIDER_ERROR = ApiError(
     502, "payment_provider_error", "Cổng thanh toán đang gặp sự cố, vui lòng thử lại sau."
+)
+ORDER_NOT_CANCELLABLE = ApiError(
+    409,
+    "order_not_cancellable",
+    "Chỉ huỷ được đơn đang chờ thanh toán. Đơn đã thanh toán, vui lòng liên hệ cửa hàng.",
+)
+ORDER_ALREADY_PAID = ApiError(
+    409,
+    "order_already_paid",
+    "Đơn hàng đã được thanh toán, không huỷ được.",
 )
 
 
@@ -141,6 +155,55 @@ class OrderService:
         if cart_id is not None:
             await self.repo.remove_from_cart(cart_id, await self.repo.item_quantities(order_id))
         return True
+
+    async def close_and_cancel(
+        self, order_id: int, provider: PaymentProvider | None, changed_by: str | None
+    ) -> CheckoutSession | None:
+        """Cancels an order waiting for payment, first making sure it can no longer be paid.
+
+        If the customer has paid already (the webhook is late or lost), nothing is cancelled:
+        the session goes through `mark_paid` and is returned. Otherwise returns None; the order
+        is then cancelled, unless it had stopped waiting for payment meanwhile.
+
+        Raises PaymentProviderError, leaving the order as it is, if the session cannot be
+        closed. Commits; no transaction is open while the provider is called.
+        """
+        session_id = await self.repo.get_checkout_session_id(order_id)
+        await self.session.commit()
+        if session_id is not None:
+            if provider is None:
+                raise PaymentProviderError("no payment provider configured")
+            session = await close_session(provider, session_id)
+            if session.status == "complete":
+                paid_now = await self.mark_paid(order_id, paid_session(session))
+                await self.session.commit()
+                if paid_now:
+                    notify.enqueue_order_email(order_id, "order_paid")
+                return session
+        await self.cancel_order(order_id, changed_by)
+        await self.session.commit()
+        return None
+
+    async def cancel_own(self, user_id: str, code: str, provider: PaymentProvider) -> OrderOut:
+        """The customer cancels their unpaid order. Also succeeds if the `expired` webhook or
+        the expiry job cancels it while this request is running."""
+        order_id = await self.repo.find_own_order(user_id, code)
+        if order_id is None:
+            raise ORDER_NOT_FOUND
+        if await self.repo.get_status(order_id) != "pending_payment":
+            raise ORDER_NOT_CANCELLABLE
+        try:
+            completed = await self.close_and_cancel(order_id, provider, changed_by=user_id)
+        except PaymentProviderError:
+            logger.warning("order %s: could not close its session", order_id, exc_info=True)
+            raise PAYMENT_PROVIDER_ERROR from None
+        if completed is not None:
+            paid = completed.payment_status == "paid"
+            raise ORDER_ALREADY_PAID if paid else ORDER_NOT_CANCELLABLE
+        order = await self.get_detail(order_id)
+        if order.status != "cancelled":
+            raise ORDER_NOT_CANCELLABLE
+        return order
 
     async def quote(self, user_id: str) -> QuoteOut:
         """Amounts of the current cart, computed exactly like checkout. Locks and writes

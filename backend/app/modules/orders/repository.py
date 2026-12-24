@@ -205,6 +205,14 @@ class OrderRepository:
             .values(stripe_session_id=session_id, checkout_url=url, updated_at=func.now())
         )
 
+    async def get_status(self, order_id: int) -> str | None:
+        return await self.session.scalar(select(Order.status).where(Order.id == order_id))
+
+    async def get_checkout_session_id(self, order_id: int) -> str | None:
+        return await self.session.scalar(
+            select(Payment.stripe_session_id).where(Payment.order_id == order_id)
+        )
+
     async def find_own_order(self, user_id: str, code: str) -> int | None:
         """Id of the user's order with this code (codes are upper case); None otherwise."""
         return await self.session.scalar(
