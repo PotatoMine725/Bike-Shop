@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AuthPage } from '@/features/auth/AuthPage'
+import { ProductDetailPage } from '@/features/catalog/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/ProductListPage'
 import { CheckoutCancelPage } from '@/features/checkout/CheckoutCancelPage'
 import { CheckoutSuccessPage } from '@/features/checkout/CheckoutSuccessPage'
@@ -10,7 +11,6 @@ import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
 
 const placeholders = [
-  ['products/:slug', messages.productDetail],
   ['cart', messages.cart],
   ['checkout', messages.checkout],
   ['forgot-password', messages.forgotPassword],
@@ -48,6 +48,7 @@ export function StoreRoutes() {
       <Route element={<StoreLayout />}>
         <Route index element={<HomePage />} />
         <Route path="products" element={<ProductListPage />} />
+        <Route path="products/:slug" element={<ProductDetailPage />} />
         <Route path="account/orders" element={<MyOrdersPage />} />
         <Route path="checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
