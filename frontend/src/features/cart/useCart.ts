@@ -80,6 +80,7 @@ export function useCart(): CartState {
       if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
         setMutationError(error.message)
         void activeClient.invalidateQueries({ queryKey: cartQueryKey })
+        void activeClient.invalidateQueries({ queryKey: ['checkout'] })
         return
       }
       setMutationError(error instanceof Error ? error.message : messages.cartUpdateError)
@@ -94,6 +95,7 @@ export function useCart(): CartState {
       onSuccess: (cart) => {
         setMutationError(null)
         activeClient.setQueryData(cartQueryKey, cart)
+        void activeClient.invalidateQueries({ queryKey: ['checkout'] })
       },
       onError: handleMutationError,
     },
@@ -106,6 +108,7 @@ export function useCart(): CartState {
       onSuccess: (cart) => {
         setMutationError(null)
         activeClient.setQueryData(cartQueryKey, cart)
+        void activeClient.invalidateQueries({ queryKey: ['checkout'] })
       },
       onError: handleMutationError,
     },
