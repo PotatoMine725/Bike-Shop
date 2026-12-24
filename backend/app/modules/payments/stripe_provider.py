@@ -55,6 +55,8 @@ def _session(s: Any) -> CheckoutSession:
         amount_total=s.amount_total,
         currency=s.currency,
         payment_intent_id=intent if isinstance(intent, str) or intent is None else intent.id,
+        # A StripeObject is not a dict: read the metadata by attribute.
+        order_id=getattr(getattr(s, "metadata", None), "order_id", None),
     )
 
 
