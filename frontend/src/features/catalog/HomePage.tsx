@@ -5,35 +5,38 @@ import { useHomeCatalog } from '@/features/catalog/useHomeCatalog'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
 
-const HERO_SHOWCASE_SLIDES = [
+const HERO_FALLBACK_IMAGES = [
+  'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85',
+  'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1600&q=85',
+  'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=1600&q=85',
+] as const
+
+const HERO_DEFAULT_SLIDES = [
   {
-    slug: 'aerion-r7-carbon',
+    slug: null as string | null,
     tag: '01 · ROAD',
     name: messages.homeHeroHighlightName,
-    price: messages.homeHeroHighlightPrice,
+    price: null as string | null,
     spec: messages.homeHeroHighlightSpec,
-    image:
-      'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85',
+    image: HERO_FALLBACK_IMAGES[0],
   },
   {
-    slug: 'vanquish-comp-mtb',
+    slug: null as string | null,
     tag: '02 · MTB',
     name: messages.homeHeroSlide2Name,
-    price: messages.homeHeroSlide2Price,
+    price: null as string | null,
     spec: messages.homeHeroSlide2Spec,
-    image:
-      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1600&q=85',
+    image: HERO_FALLBACK_IMAGES[1],
   },
   {
-    slug: 'nomad-tourer-pro',
+    slug: null as string | null,
     tag: '03 · TOURING',
     name: messages.homeHeroSlide3Name,
-    price: messages.homeHeroSlide3Price,
+    price: null as string | null,
     spec: messages.homeHeroSlide3Spec,
-    image:
-      'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=1600&q=85',
+    image: HERO_FALLBACK_IMAGES[2],
   },
-] as const
+]
 
 function recommendQuickFrameSize(heightCm: number): string {
   if (heightCm < 160) return 'XS'
@@ -355,15 +358,29 @@ export function HomePage() {
   const [activeProductTab, setActiveProductTab] = useState<string>('all')
   const [riderHeightCm, setRiderHeightCm] = useState(172)
 
+  const heroSlides =
+    products.length > 0
+      ? products.slice(0, 3).map((product, index) => ({
+          slug: product.slug as string | null,
+          tag: `0${index + 1} · ${product.category.toUpperCase()}`,
+          name: product.name,
+          price: formatVnd(product.min_price) as string | null,
+          spec: `${product.brand} · ${product.category}`,
+          image: product.image_url ?? HERO_FALLBACK_IMAGES[index % HERO_FALLBACK_IMAGES.length],
+        }))
+      : HERO_DEFAULT_SLIDES
+
+  const safeHeroIndex = activeHeroIndex % heroSlides.length
+
   useEffect(() => {
-    if (heroPaused || prefersReducedMotion()) return
+    if (heroPaused || heroSlides.length <= 1 || prefersReducedMotion()) return
     const timer = window.setInterval(() => {
-      setActiveHeroIndex((prev) => (prev + 1) % HERO_SHOWCASE_SLIDES.length)
+      setActiveHeroIndex((prev) => (prev + 1) % heroSlides.length)
     }, 4500)
     return () => window.clearInterval(timer)
-  }, [heroPaused])
+  }, [heroPaused, heroSlides.length])
 
-  const activeHeroSlide = HERO_SHOWCASE_SLIDES[activeHeroIndex]
+  const activeHeroSlide = heroSlides[safeHeroIndex]
   const recommendedSize = recommendQuickFrameSize(riderHeightCm)
 
   const productTabs = Array.from(
@@ -493,14 +510,14 @@ export function HomePage() {
                   transform: `perspective(1100px) rotateY(${heroTilt.x * 7}deg) rotateX(${heroTilt.y * -5}deg) translate3d(${heroTilt.x * 14}px, ${heroTilt.y * 10}px, 0)`,
                 }}
               >
-                {HERO_SHOWCASE_SLIDES.map((slide, index) => (
+                {heroSlides.map((slide, index) => (
                   <img
-                    key={slide.slug}
+                    key={`${slide.slug ?? slide.tag}-${index}`}
                     src={slide.image}
                     alt={slide.name}
-                    aria-hidden={index !== activeHeroIndex}
+                    aria-hidden={index !== safeHeroIndex}
                     className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out ${
-                      index === activeHeroIndex
+                      index === safeHeroIndex
                         ? 'scale-100 opacity-100'
                         : 'pointer-events-none scale-105 opacity-0'
                     }`}
@@ -520,11 +537,13 @@ export function HomePage() {
                     <p className="text-xs text-neutral-300">{activeHeroSlide.spec}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <p className="text-lg font-black text-orange-400 tabular-nums">
-                      {activeHeroSlide.price}
-                    </p>
+                    {activeHeroSlide.price && (
+                      <p className="text-lg font-black text-orange-400 tabular-nums">
+                        {activeHeroSlide.price}
+                      </p>
+                    )}
                     <Link
-                      to={`/products/${activeHeroSlide.slug}`}
+                      to={activeHeroSlide.slug ? `/products/${activeHeroSlide.slug}` : '/products'}
                       className="rounded-lg bg-white/10 px-3 py-1.5 text-[11px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-500"
                     >
                       {messages.homeHeroViewBike}
@@ -534,33 +553,35 @@ export function HomePage() {
               </div>
 
               {/* Interactive Flagship Bike Switcher */}
-              <div className="grid grid-cols-3 gap-2.5">
-                {HERO_SHOWCASE_SLIDES.map((slide, index) => {
-                  const isActive = index === activeHeroIndex
-                  return (
-                    <button
-                      key={slide.slug}
-                      type="button"
-                      onClick={() => setActiveHeroIndex(index)}
-                      aria-pressed={isActive}
-                      className={`rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                        isActive
-                          ? 'border-orange-500 bg-neutral-900 text-white shadow-lg shadow-orange-500/15'
-                          : 'border-white/10 bg-neutral-900/60 text-neutral-400 hover:border-white/30 hover:text-white'
-                      }`}
-                    >
-                      <p
-                        className={`text-[10px] font-black tracking-widest uppercase ${
-                          isActive ? 'text-orange-400' : 'text-neutral-500'
+              {heroSlides.length > 1 && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {heroSlides.map((slide, index) => {
+                    const isActive = index === safeHeroIndex
+                    return (
+                      <button
+                        key={`${slide.slug ?? slide.tag}-${index}`}
+                        type="button"
+                        onClick={() => setActiveHeroIndex(index)}
+                        aria-pressed={isActive}
+                        className={`rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                          isActive
+                            ? 'border-orange-500 bg-neutral-900 text-white shadow-lg shadow-orange-500/15'
+                            : 'border-white/10 bg-neutral-900/60 text-neutral-400 hover:border-white/30 hover:text-white'
                         }`}
                       >
-                        {slide.tag}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs font-bold">{slide.name}</p>
-                    </button>
-                  )
-                })}
-              </div>
+                        <p
+                          className={`truncate text-[10px] font-black tracking-widest uppercase ${
+                            isActive ? 'text-orange-400' : 'text-neutral-500'
+                          }`}
+                        >
+                          {slide.tag}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs font-bold">{slide.name}</p>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -880,10 +901,10 @@ export function HomePage() {
 
             <div className="pt-1">
               <Link
-                to="/compare"
+                to="/products"
                 className="inline-flex items-center justify-center rounded-lg border border-white/25 px-6 py-3 text-xs font-black tracking-wider text-white uppercase transition-colors hover:border-orange-500 hover:text-orange-400 active:scale-[0.98]"
               >
-                {messages.homeWorkshopCta}
+                {messages.homeViewAllProducts}
               </Link>
             </div>
           </ScrollReveal>
@@ -955,12 +976,6 @@ export function HomePage() {
                 className="inline-flex items-center justify-center rounded-lg bg-neutral-950 px-7 py-3.5 text-xs font-black tracking-wider text-white uppercase transition-colors hover:bg-neutral-800 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {messages.homePromoCta}
-              </Link>
-              <Link
-                to="/compare"
-                className="inline-flex items-center justify-center rounded-lg border-2 border-white px-7 py-3.5 text-xs font-black tracking-wider text-white uppercase transition-colors hover:bg-white hover:text-orange-600 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                {messages.homePromoCompareCta}
               </Link>
             </div>
           </div>
