@@ -6,13 +6,13 @@ import { CartPage } from '@/features/cart/CartPage'
 import { ProductDetailPage } from '@/features/catalog/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/ProductListPage'
 import { CheckoutCancelPage } from '@/features/checkout/CheckoutCancelPage'
+import { CheckoutPage } from '@/features/checkout/CheckoutPage'
 import { CheckoutSuccessPage } from '@/features/checkout/CheckoutSuccessPage'
 import { MyOrdersPage } from '@/features/orders/MyOrdersPage'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
 
 const placeholders = [
-  ['checkout', messages.checkout],
   ['forgot-password', messages.forgotPassword],
   ['reset-password', messages.resetPassword],
   ['auth/callback', messages.authCallback],
@@ -50,6 +50,7 @@ export function StoreRoutes() {
         <Route path="products" element={<ProductListPage />} />
         <Route path="products/:slug" element={<ProductDetailPage />} />
         <Route path="cart" element={<CartPage />} />
+        <Route path="checkout" element={<CheckoutPage />} />
         <Route path="account/orders" element={<MyOrdersPage />} />
         <Route path="checkout/success" element={<CheckoutSuccessPage />} />
         <Route path="checkout/cancel" element={<CheckoutCancelPage />} />

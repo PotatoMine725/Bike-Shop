@@ -1,0 +1,173 @@
+import { ApiError, apiClient } from '@/api/client'
+import { messages } from '@/lib/messages'
+import type { CartMergePayload } from '@/stores/cartStore'
+
+const FREE_SHIPPING_THRESHOLD = 5_000_000
+const STANDARD_BIKE_SHIPPING_FEE = 150_000
+
+export interface ShippingAddress {
+  recipient: string
+  phone: string
+  line: string
+  ward: string
+  district: string | null
+  province: string
+}
+
+export interface CheckoutPayload {
+  contact_email: string
+  shipping_address: ShippingAddress
+  note: string | null
+}
+
+export interface OrderQuote {
+  subtotal: number
+  discount: number
+  shipping_fee: number
+  total: number
+}
+
+export interface CheckoutResult {
+  code: string
+  status: string
+  total: number
+  payment: {
+    status: string
+    checkout_url: string | null
+  }
+}
+
+export interface CheckoutCartItem {
+  variant_id: number
+  sku: string
+  product_name: string
+  unit_price: number
+  quantity: number
+}
+
+export interface ServerCartSummary {
+  items: CheckoutCartItem[]
+  total_quantity: number
+  subtotal: number
+}
+
+export interface CheckoutFormValues {
+  contactEmail: string
+  recipient: string
+  phone: string
+  line: string
+  ward: string
+  district: string
+  province: string
+  note: string
+}
+
+export function computeMockQuote(items: CheckoutCartItem[]): OrderQuote {
+  const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
+  if (subtotal <= 0) {
+    return { subtotal: 0, discount: 0, shipping_fee: 0, total: 0 }
+  }
+  const shipping_fee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_BIKE_SHIPPING_FEE
+  return {
+    subtotal,
+    discount: 0,
+    shipping_fee,
+    total: subtotal + shipping_fee,
+  }
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const VN_PHONE_CLEAN_PATTERN = /^(0|\+84)\d{9,10}$/
+const PHONE_ALLOWED_CHARS = /^[0-9+\s.-]+$/
+
+export function validateCheckoutValues(values: CheckoutFormValues): string | null {
+  const email = values.contactEmail.trim()
+  const recipient = values.recipient.trim()
+  const phone = values.phone.trim()
+  const line = values.line.trim()
+  const ward = values.ward.trim()
+  const province = values.province.trim()
+
+  if (!email || !recipient || !phone || !line || !ward || !province) {
+    return messages.checkoutValidationError
+  }
+  if (!EMAIL_PATTERN.test(email)) {
+    return messages.checkoutInvalidEmail
+  }
+  const cleanedPhone = phone.replace(/[\s.-]/g, '')
+  if (!PHONE_ALLOWED_CHARS.test(phone) || !VN_PHONE_CLEAN_PATTERN.test(cleanedPhone)) {
+    return messages.checkoutInvalidPhone
+  }
+  return null
+}
+
+export function buildCheckoutPayload(values: CheckoutFormValues): CheckoutPayload {
+  const district = values.district.trim()
+  const note = values.note.trim()
+  return {
+    contact_email: values.contactEmail.trim(),
+    shipping_address: {
+      recipient: values.recipient.trim(),
+      phone: values.phone.trim(),
+      line: values.line.trim(),
+      ward: values.ward.trim(),
+      district: district.length > 0 ? district : null,
+      province: values.province.trim(),
+    },
+    note: note.length > 0 ? note : null,
+  }
+}
+
+export function mapCheckoutError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return messages.checkoutAuthRequired
+    if (error.code === 'insufficient_stock' || error.code === 'product_unavailable') {
+      return error.message || messages.checkoutStockError
+    }
+    if (error.code === 'pending_order_exists') {
+      return error.message || messages.checkoutPendingOrderExists
+    }
+    if (error.code === 'order_total_too_low') {
+      return error.message || messages.checkoutOrderTotalTooLow
+    }
+    if (error.code === 'cart_empty') return messages.checkoutEmptyCart
+    if (error.code === 'validation_error' || error.status === 422) {
+      return error.message || messages.checkoutValidationError
+    }
+    if (error.message) return error.message
+  }
+  return messages.checkoutSubmitFailure
+}
+
+export async function mergePendingGuestCart(
+  payload: CartMergePayload,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (payload.items.length === 0) return
+  await apiClient.post('/cart/merge', payload, { signal })
+}
+
+export async function fetchServerCartSummary(signal?: AbortSignal): Promise<ServerCartSummary> {
+  const response = await apiClient.get<ServerCartSummary>('/cart', { signal })
+  return response.data
+}
+
+export async function fetchOrderQuote(signal?: AbortSignal): Promise<OrderQuote> {
+  const response = await apiClient.post<OrderQuote>('/orders/quote', {}, { signal })
+  return response.data
+}
+
+export async function submitOrderCheckout(payload: CheckoutPayload): Promise<CheckoutResult> {
+  const response = await apiClient.post<CheckoutResult>('/orders/checkout', payload)
+  return response.data
+}
+
+export function createMockCheckoutResult(total: number): CheckoutResult {
+  const randomSuffix = String(Math.floor(1000 + Math.random() * 9000))
+  return {
+    code: `BK2612-${randomSuffix}`,
+    status: 'pending_payment',
+    total,
+    payment: { status: 'pending', checkout_url: null },
+  }
+}
