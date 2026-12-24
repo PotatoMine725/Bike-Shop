@@ -109,17 +109,17 @@ Quy ước: nhánh `main` (production) – `develop` – `feature/<tên>`; merge
 | Người dùng | `social_accounts` | user_id, provider (`google`/`facebook`), provider_user_id | UNIQUE(provider, provider_user_id); 1 user – n tài khoản MXH |
 | Người dùng | `refresh_tokens` | user_id, token_hash, expires_at, revoked_at, user_agent | Hỗ trợ đăng xuất mọi thiết bị |
 | Người dùng | `email_tokens` | user_id, type (`verify`/`reset`), token_hash, expires_at, used_at | Token dùng 1 lần |
-| Người dùng | `addresses` | user_id, recipient, phone, line, ward, district, province, is_default | 1 user – n địa chỉ |
+| Người dùng | `addresses` | user_id, recipient, phone, line, ward, district, province, is_default | 1 user – n địa chỉ. **Chưa làm:** địa chỉ nhập ở bước checkout, lưu JSONB trên đơn (`ward` bắt buộc, `district` tuỳ chọn) |
 | Danh mục | `categories` | parent_id, name, slug | Cây: Xe đạp › Road / MTB / Touring / Trẻ em / Điện; Linh kiện › Phanh / Líp…; Phụ kiện › Mũ / Đèn… |
 | Danh mục | `brands` | name, slug, logo_url |  |
 | Sản phẩm | `products` | category_id, brand_id, name, slug, type (`bike`/`part`/`accessory`), description, specs JSONB, min_price, avg_rating, is_active | GIN index trên specs + tsvector cho tìm kiếm |
 | Sản phẩm | `product_variants` | product_id, sku, attributes JSONB (size, color), price, compare_at_price, stock, weight_g | sku UNIQUE; CHECK stock >= 0 |
 | Sản phẩm | `product_images` | product_id, variant_id (null), url, sort_order |  |
 | Mua hàng | `carts`, `cart_items` | user_id; cart_id, variant_id, quantity | 1 user – 1 giỏ; guest lưu localStorage, merge khi login |
-| Mua hàng | `orders` | code, user_id, status, subtotal, discount, shipping_fee, total, coupon_id, shipping_address JSONB, payment_method, note | code UNIQUE (vd `BK2612-0042`) |
+| Mua hàng | `orders` | code, user_id, status, subtotal, discount, shipping_fee, total, coupon_id, shipping_address JSONB, payment_method, note, contact_email, expires_at | code UNIQUE (vd `BK2612-0042`); `contact_email` do khách nhập, dùng để gửi mail đơn; `expires_at` là hạn thanh toán |
 | Mua hàng | `order_items` | order_id, variant_id, product_name, variant_label, unit_price, quantity | Snapshot |
 | Mua hàng | `order_status_history` | order_id, from_status, to_status, changed_by, created_at | Timeline đơn cho khách + audit |
-| Thanh toán | `payments` | order_id, provider, stripe_session_id, stripe_payment_intent_id, amount, currency, status |  |
+| Thanh toán | `payments` | order_id, provider, amount, currency, status (`pending`/`paid`/`cancelled`/`refunded`/`review`), idempotency_key, stripe_session_id, checkout_url, stripe_payment_intent_id, paid_at, refund_idempotency_key, stripe_refund_id, refunded_at, review_reason | order_id, stripe_session_id, stripe_payment_intent_id, stripe_refund_id đều UNIQUE: mỗi đơn đúng 1 dòng |
 | Thanh toán | `stripe_events` | event_id, type, processed_at | event_id UNIQUE → chống xử lý webhook trùng |
 | Khác | `coupons` | code, type (`percent`/`fixed`), value, min_order, max_uses, used_count, starts_at, expires_at |  |
 | Khác | `reviews` | product_id, user_id, order_item_id, rating 1–5, comment | UNIQUE(product_id, user_id); chỉ khi đã nhận hàng |
@@ -128,13 +128,13 @@ Quy ước: nhánh `main` (production) – `develop` – `feature/<tên>`; merge
 | AI | `kb_chunks` | document_id, chunk_index, content, embedding `vector(1024)`, metadata JSONB | HNSW index (cosine) |
 | AI | `chat_sessions`, `chat_messages` | user_id (null nếu guest); session_id, role, content, tool_calls JSONB, created_at | Lưu lịch sử + đánh giá chất lượng |
 
-Trạng thái đơn: `pending_payment → paid → processing → shipping → delivered`; nhánh phụ `cancelled` (hết hạn thanh toán / khách huỷ trước khi giao) và `refunded`. Mọi chuyển trạng thái đi qua 1 hàm `change_status()` để ghi history và gửi email.
+Trạng thái đơn: `pending_payment → paid → processing → shipping → delivered`; nhánh phụ `cancelled` (hết hạn thanh toán / khách huỷ) và `paid`/`processing → refunding → refunded` (hoàn tiền). Khách chỉ tự huỷ được đơn đang chờ thanh toán; đơn đã trả tiền muốn huỷ thì liên hệ cửa hàng để admin hoàn tiền. Mọi chuyển trạng thái đi qua 1 hàm `change_status()` để ghi history và gửi email.
 
 ## Xác thực & phân quyền
 
 Dùng **JWT access token ngắn hạn + refresh token xoay vòng**. Access token (15 phút) gửi qua header `Authorization: Bearer`, FE giữ trong bộ nhớ; refresh token (7 ngày) nằm trong cookie `httpOnly; Secure; SameSite=Lax`, lưu dạng hash trong `refresh_tokens` để thu hồi được.
 
-**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị.
+**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** auth chưa có cột này; khi đăng nhập bằng username, `users.email` có thể trống).
 
 **Google / Facebook login:**
 - `POST /api/auth/google` nhận Google ID token; BE xác minh token, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
@@ -163,14 +163,14 @@ FE chỉ ẩn/hiện giao diện (`AdminRoute`); quyền thật luôn kiểm ở
 Dùng **Stripe Checkout (trang thanh toán do Stripe host)**: web không bao giờ chạm vào số thẻ, nên không phải lo PCI. Nguồn sự thật duy nhất về việc “đã trả tiền” là **webhook**, không phải trang redirect `success`.
 
 1. Khách bấm “Đặt hàng” → `POST /api/orders/checkout` với giỏ hàng, địa chỉ, coupon.
-2. BE **tính lại toàn bộ giá từ DB** (không tin giá FE gửi), kiểm tồn kho bằng `SELECT … FOR UPDATE`, giữ hàng (trừ stock), tạo order `pending_payment`.
-3. BE tạo Checkout Session: `currency="vnd"` (VND là zero-decimal, gửi đúng số đồng), `metadata.order_id`, `expires_at` = 30 phút, `success_url`, `cancel_url` → trả `url` cho FE redirect.
+2. BE **tính lại toàn bộ giá từ DB** (không tin giá FE gửi), kiểm tồn kho bằng `SELECT … FOR UPDATE`, giữ hàng (trừ stock), tạo order `pending_payment`, giữ hàng 35 phút (`orders.expires_at`).
+3. BE tạo Checkout Session: `currency="vnd"` (VND là zero-decimal, gửi đúng số đồng), `metadata.order_id`, `expires_at` = 35 phút (Stripe đòi ít nhất 30 phút kể từ lúc tạo session, đặt sát 30 dễ bị từ chối), `success_url`, `cancel_url` → trả `url` cho FE redirect.
 4. Stripe gọi `POST /api/payments/stripe/webhook`. BE xác minh chữ ký bằng `stripe.Webhook.construct_event(payload, sig_header, STRIPE_WEBHOOK_SECRET)`, ghi `event_id` vào `stripe_events` (trùng thì bỏ qua).
 5. `checkout.session.completed` → order `paid`, cập nhật `payments`, tăng `used_count` coupon, xoá giỏ, đẩy job gửi email xác nhận.
 6. `checkout.session.expired` → order `cancelled`, hoàn lại tồn kho.
 7. Trang `success` của FE chỉ hiển thị và poll `GET /api/orders/{code}` tới khi trạng thái là `paid`.
 
-Hoàn tiền: admin bấm “Refund” → BE gọi `stripe.Refund.create(payment_intent=…)` → order `refunded`. Khi dev local, dùng `stripe listen --forward-to localhost:8000/api/payments/stripe/webhook` để nhận webhook; thẻ test `4242 4242 4242 4242`.
+Hoàn tiền: chỉ hoàn **toàn bộ**, chỉ từ đơn `paid` hoặc `processing`, và trả hàng về kho. Admin bấm “Refund” → BE gọi `stripe.Refund.create(payment_intent=…)` → order `refunding` → `refunded` khi Stripe xác nhận thành công (refund có thể `pending` trước khi `succeeded`/`failed`). Đơn đang giao hoặc đã giao thì đổi trả theo chính sách, xử lý ngoài hệ thống. Khi dev local, dùng `stripe listen --forward-to localhost:8000/api/payments/stripe/webhook` để nhận webhook; thẻ test `4242 4242 4242 4242`.
 
 ## Email (Mailtrap)
 
@@ -229,17 +229,17 @@ Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Public |
 | Auth | `POST /auth/verify-email`, `POST /auth/forgot-password`, `POST /auth/reset-password` | Public |
 | Auth | `POST /auth/google` (Google ID token), `POST /auth/facebook` (Facebook access token) | Public |
-| User | `GET/PATCH /me`, `PATCH /me/password`, `GET/POST/PATCH/DELETE /me/addresses` | Customer |
+| User | `GET/PATCH /me`, `PATCH /me/password`, `GET/POST/PATCH/DELETE /me/addresses` (chưa làm: chưa có sổ địa chỉ) | Customer |
 | Catalog | `GET /categories`, `GET /brands` | Public |
-| Catalog | `GET /products?q=&category=&brand=&min_price=&max_price=&size=&sort=`, `GET /products/{slug}` | Public |
+| Catalog | `GET /products?q=&category=&brand=&min_price=&max_price=&frame_size=&sort=&page=&page_size=` → `{ items, page, page_size, total }`, `GET /products/{slug}` | Public |
 | Catalog | `GET /products/{id}/reviews`, `POST /products/{id}/reviews` | Public / Customer |
-| Cart | `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/merge` | Customer |
-| Order | `POST /coupons/validate`, `POST /orders/checkout`, `GET /orders`, `GET /orders/{code}`, `POST /orders/{code}/cancel` | Customer |
+| Cart | `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/merge`. Mọi thao tác ghi trả 200 kèm giỏ mới (dạng như `GET /cart`); riêng `DELETE` cũng trả 200 kèm giỏ, không phải 204, để FE khỏi gọi lại `GET` | Customer |
+| Order | `POST /coupons/validate`, `POST /orders/quote` (xem trước phí ship và tổng tiền), `POST /orders/checkout`, `GET /orders`, `GET /orders/{code}`, `POST /orders/{code}/cancel` | Customer |
 | Payment | `POST /payments/stripe/webhook` | Stripe (xác minh chữ ký) |
 | Wishlist | `GET /wishlist`, `POST/DELETE /wishlist/{product_id}` | Customer |
 | Chat | `POST /chat/sessions`, `POST /chat/sessions/{id}/messages` (SSE), `GET /chat/sessions/{id}` | Public (rate limit) |
 | Admin | `CRUD /admin/products`, `/admin/variants`, `/admin/categories`, `/admin/brands`, `POST /admin/uploads` | Admin |
-| Admin | `GET /admin/orders`, `PATCH /admin/orders/{id}/status`, `POST /admin/orders/{id}/refund` | Admin |
+| Admin | `GET /admin/orders?q=&status=&date_from=&date_to=`, `GET /admin/orders/{id}`, `PATCH /admin/orders/{id}/status`, `POST /admin/orders/{id}/refund` | Admin |
 | Admin | `GET/PATCH /admin/users` (khoá tài khoản, đổi role), `CRUD /admin/coupons`, `CRUD /admin/kb-documents` | Admin |
 | Admin | `GET /admin/stats?from=&to=` (doanh thu, số đơn, top sản phẩm, hết hàng) | Admin |
 

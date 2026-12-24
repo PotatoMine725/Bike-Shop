@@ -32,7 +32,7 @@ from app.modules.payments.provider import (
     paid_session,
 )
 
-logger = logging.getLogger(__name__)
+log = logging.getLogger(__name__)
 
 ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
 
@@ -58,8 +58,8 @@ def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None
     for variant_id, quantity in lines:
         v = variants.get(variant_id)
         if v is None or not v.is_active:
-            name = v.product_name if v is not None else "này"
-            raise ApiError(409, "product_unavailable", f'Sản phẩm "{name}" đã ngừng bán.')
+            name = f'Sản phẩm "{v.product_name}"' if v is not None else "Một sản phẩm trong giỏ"
+            raise ApiError(409, "product_unavailable", f"{name} đã ngừng bán.")
         if v.stock < quantity:
             left = "đã hết hàng." if v.stock == 0 else f"chỉ còn {v.stock}."
             raise ApiError(409, "insufficient_stock", f'Sản phẩm "{v.product_name}" {left}')
@@ -143,13 +143,13 @@ class OrderService:
         if reason is not None:
             if await self.repo.lock_status(order_id) in ("pending_payment", "cancelled"):
                 await self.repo.set_payment_review(order_id, reason)
-            logger.error("order %s: session %s not applied (%s)", order_id, paid.session_id, reason)
+            log.error("order %s: session %s not applied (%s)", order_id, paid.session_id, reason)
             return False
         if not await self.change_status(order_id, ["pending_payment"], "paid", changed_by):
             if await self.repo.lock_status(order_id) == "cancelled":
                 # Paid too late: the stock is back on sale. Never resurrect the order.
                 await self.repo.set_payment_review(order_id, "paid_after_cancel")
-                logger.error("order %s: paid after it was cancelled", order_id)
+                log.error("order %s: paid after it was cancelled", order_id)
             return False
         await self.repo.set_payment_paid(order_id, paid.payment_intent_id)
         if cart_id is not None:
@@ -240,12 +240,19 @@ class OrderService:
         request = await self._checkout_request(order_id, frontend_url)
         try:
             session = await provider.create_session(request)
-        except PaymentProviderError:
+        except PaymentProviderError as e:
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.error(
+                "Checkout Session failed for order %s: %s (Stripe request %s); order cancelled",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
             # Stripe may still have created a session (timeout), but nobody has its URL, so
             # nobody can pay it; it expires on its own.
             await self.cancel_order(order_id, changed_by=None)
             await self.session.commit()
-            raise PAYMENT_PROVIDER_ERROR from None
+            raise PAYMENT_PROVIDER_ERROR from e
         await self.repo.set_checkout_session(order_id, session.id, session.url)
         await self.session.commit()
         return await self.get_detail(order_id)

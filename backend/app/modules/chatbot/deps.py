@@ -14,7 +14,7 @@ from .errors import ApiError
 
 @dataclass
 class Principal:
-    user_id: int | None
+    user_id: str | None  # users.id: a UUID string
     ip: str
     role: str | None = None
 
@@ -31,6 +31,13 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _subject(claims: dict) -> str:
+    sub = claims["sub"]
+    if not isinstance(sub, str) or not sub:
+        raise ValueError("token subject must be a non-empty string")
+    return sub
+
+
 async def get_principal(request: Request) -> Principal:
     ip = _client_ip(request)
     header = request.headers.get("authorization", "")
@@ -39,7 +46,7 @@ async def get_principal(request: Request) -> Principal:
         return Principal(user_id=None, ip=ip)
     try:
         claims = jwt.decode(token.strip(), get_settings().jwt_secret, algorithms=["HS256"])
-        return Principal(user_id=int(claims["sub"]), ip=ip, role=claims.get("role"))
+        return Principal(user_id=_subject(claims), ip=ip, role=claims.get("role"))
     except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         return Principal(user_id=None, ip=ip)
 

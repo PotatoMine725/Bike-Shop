@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime
 
 from app.modules.chatbot.chunker import ProductIndexView
@@ -28,3 +29,8 @@ class FakeProductSource:
 
     async def list_changed_since(self, since: datetime | None) -> list[tuple[int, datetime]]:
         return [(i, t) for i, t in sorted(self.updated_at.items()) if since is None or t > since]
+
+
+def uid(n: int) -> str:
+    """A stable user id in the shape the auth module issues (a UUID string)."""
+    return str(uuid.UUID(int=n))

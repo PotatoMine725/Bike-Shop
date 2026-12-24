@@ -78,7 +78,9 @@ class StripePaymentProvider:
         try:
             return _session(await asyncio.to_thread(fn, *args, **kwargs))
         except stripe.StripeError as e:
-            raise PaymentProviderError(str(e)) from e
+            raise PaymentProviderError(
+                str(e), kind=type(e).__name__, request_id=getattr(e, "request_id", None)
+            ) from e
 
     async def create_session(self, request: CheckoutRequest) -> CheckoutSession:
         return await self._call(

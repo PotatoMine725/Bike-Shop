@@ -7,7 +7,7 @@ from app.core.config import Settings, get_settings
 from app.db.session import get_session
 from app.modules.auth.models import User
 from app.modules.auth.router import get_current_user
-from app.modules.cart.schemas import ErrorBody
+from app.modules.catalog.schemas import ErrorBody
 from app.modules.orders.models import ORDER_STATUSES
 from app.modules.orders.schemas import CheckoutIn, OrderListOut, OrderOut, QuoteIn, QuoteOut
 from app.modules.orders.service import OrderService

@@ -1,5 +1,7 @@
 """Checkout creates a Stripe Checkout Session after the order commits (#63, AC15–AC19)."""
 
+import logging
+
 import pytest
 from sqlalchemy import text
 
@@ -142,3 +144,30 @@ def test_test_keys_give_the_stripe_provider(key):
     from app.modules.payments.stripe_provider import StripePaymentProvider
 
     assert isinstance(get_payment_provider(Settings(stripe_secret_key=key)), StripePaymentProvider)
+
+
+async def test_failed_session_is_logged_without_personal_data(
+    api, session_factory, catalog, payments, caplog
+):
+    user_id = await make_user(session_factory)
+    v = await catalog.variant(stock=5)
+    await put_line(session_factory, user_id, v, 1)
+    payments.error = PaymentProviderError(
+        f"Invalid email: {CHECKOUT_BODY['contact_email']}",
+        kind="InvalidRequestError",
+        request_id="req_123",
+    )
+
+    with caplog.at_level(logging.ERROR, logger="app.modules.orders.service"):
+        r = await _checkout(api, user_id)
+
+    assert r.status_code == 502
+    [(order_id,)] = await fetch_all(session_factory, "SELECT id FROM orders")
+    [record] = [x for x in caplog.records if x.name == "app.modules.orders.service"]
+    message = record.getMessage()
+    assert record.levelno == logging.ERROR
+    assert str(order_id) in message
+    assert "InvalidRequestError" in message and "req_123" in message
+    # Neither the provider's message (it may echo request data) nor the traceback is logged.
+    assert CHECKOUT_BODY["contact_email"] not in message
+    assert record.exc_info is None
