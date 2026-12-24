@@ -50,7 +50,7 @@ test('renders the first ten orders with status, payment and links to details', a
   expect(within(row).getByText('Chưa thanh toán')).toBeInTheDocument()
   expect(within(row).getByRole('link', { name: 'Xem đơn BK2612-0001' })).toHaveAttribute(
     'href',
-    '/admin/orders/order-01',
+    '/admin/orders/1',
   )
   expect(screen.getByRole('region', { name: 'Bảng danh sách đơn hàng' })).toHaveAttribute(
     'tabindex',

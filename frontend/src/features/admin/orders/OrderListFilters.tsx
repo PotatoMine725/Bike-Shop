@@ -62,8 +62,8 @@ export function OrderListFilters({
         {m.from}
         <input
           type="date"
-          value={filters.from}
-          onChange={(event) => onChange({ ...filters, from: event.target.value })}
+          value={filters.date_from}
+          onChange={(event) => onChange({ ...filters, date_from: event.target.value })}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={fieldClass}
@@ -73,8 +73,8 @@ export function OrderListFilters({
         {m.to}
         <input
           type="date"
-          value={filters.to}
-          onChange={(event) => onChange({ ...filters, to: event.target.value })}
+          value={filters.date_to}
+          onChange={(event) => onChange({ ...filters, date_to: event.target.value })}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={fieldClass}

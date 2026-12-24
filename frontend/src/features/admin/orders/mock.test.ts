@@ -1,3 +1,4 @@
+import { resetDemoOrders } from './mock'
 import {
   filterAdminOrders,
   getMockAdminOrder,
@@ -9,7 +10,7 @@ import { businessOrderDate, validOrderDateRange } from './dates'
 import { defaultOrderQuery, type AdminOrder } from './types'
 
 const order = (
-  id: string,
+  id: number,
   created_at: string,
   status: AdminOrder['status'] = 'paid',
 ): AdminOrder => ({
@@ -17,12 +18,12 @@ const order = (
   code: `BK-${id}`,
   created_at,
   status,
-  payment_state: status === 'pending_payment' ? 'unpaid' : 'paid',
-  payment_method: 'stripe',
-  refund_amount: 0,
-  customer: { name: 'Khách Đường Trường', email: 'demo@example.test' },
+  payment: { status: status === 'pending_payment' ? 'unpaid' : 'paid' },
+  user: { id: 1, username: 'demo', email: 'demo@example.test' },
+  contact_email: 'demo@example.test',
   shipping_address: {
-    recipient: 'Khách mẫu',
+    recipient: 'Khách Đường Trường',
+    ward: 'Phường mẫu',
     phone: '0000000000',
     line: 'Địa chỉ mẫu',
     district: 'Quận mẫu',
@@ -39,11 +40,13 @@ const order = (
   history: [],
 })
 
+beforeEach(() => resetDemoOrders())
+
 test('filters inclusive business dates in UTC+7 and combines status and normalized search', () => {
   const rows = [
-    order('a', '2026-12-19T16:59:59Z'),
-    order('b', '2026-12-19T17:00:00Z'),
-    order('c', '2026-12-20T02:00:00Z', 'shipping'),
+    order(1, '2026-12-19T16:59:59Z'),
+    order(2, '2026-12-19T17:00:00Z'),
+    order(3, '2026-12-20T02:00:00Z', 'shipping'),
   ]
   expect(businessOrderDate(rows[0].created_at)).toBe('2026-12-19')
   expect(businessOrderDate(rows[1].created_at)).toBe('2026-12-20')
@@ -51,16 +54,19 @@ test('filters inclusive business dates in UTC+7 and combines status and normaliz
     ...defaultOrderQuery,
     q: ' KHACH DUONG TRUONG ',
     status: 'paid' as const,
-    from: '2026-12-20',
-    to: '2026-12-20',
+    date_from: '2026-12-20',
+    date_to: '2026-12-20',
   }
-  expect(filterAdminOrders(rows, query).items.map((item) => item.id)).toEqual(['b'])
+  expect(filterAdminOrders(rows, query).items.map((item) => item.id)).toEqual([2])
   expect(
-    filterAdminOrders(rows, { ...defaultOrderQuery, q: 'bk-c' }).items.map((item) => item.id),
-  ).toEqual(['c'])
+    filterAdminOrders(rows, { ...defaultOrderQuery, q: 'bk-3' }).items.map((item) => item.id),
+  ).toEqual([3])
   expect(
-    filterAdminOrders(rows, { ...defaultOrderQuery, q: 'DEMO@EXAMPLE.TEST', from: '2026-12-20' })
-      .total,
+    filterAdminOrders(rows, {
+      ...defaultOrderQuery,
+      q: 'DEMO@EXAMPLE.TEST',
+      date_from: '2026-12-20',
+    }).total,
   ).toBe(2)
   expect(validOrderDateRange('2026-12-20', '2026-12-20')).toBe(true)
   expect(validOrderDateRange('2026-12-21', '2026-12-20')).toBe(false)
@@ -68,31 +74,25 @@ test('filters inclusive business dates in UTC+7 and combines status and normaliz
 
 test('sorts newest first before paginating and leaves source data unchanged', () => {
   const rows = Array.from({ length: 14 }, (_, i) =>
-    order(String(i + 1), `2026-12-${String(i + 1).padStart(2, '0')}T03:00:00Z`),
+    order(i + 1, `2026-12-${String(i + 1).padStart(2, '0')}T03:00:00Z`),
   )
   expect(filterAdminOrders(rows, defaultOrderQuery).items.map((item) => item.id)).toEqual([
-    '14',
-    '13',
-    '12',
-    '11',
-    '10',
-    '9',
-    '8',
-    '7',
-    '6',
-    '5',
+    14, 13, 12, 11, 10, 9, 8, 7, 6, 5,
   ])
   expect(filterAdminOrders(rows, { ...defaultOrderQuery, page: 2 })).toMatchObject({
     total: 14,
     page: 2,
-    items: rows.slice(0, 4).reverse(),
+    items: rows
+      .slice(0, 4)
+      .reverse()
+      .map(({ id }) => ({ id })),
   })
-  expect(rows[0].id).toBe('1')
+  expect(rows[0].id).toBe(1)
   expect(filterAdminOrders(rows, { ...defaultOrderQuery, q: 'missing' })).toEqual({
     items: [],
     total: 0,
     page: 1,
-    size: 10,
+    page_size: 10,
   })
 })
 
@@ -102,16 +102,37 @@ test('demo list covers all statuses, has consistent totals, and detail matches t
   const rows = [...first.items, ...second.items]
   expect(first.items).toHaveLength(10)
   expect(first.total).toBe(15)
-  expect(new Set(rows.map((item) => item.status)).size).toBe(7)
+  expect(new Set(rows.map((item) => item.status)).size).toBe(8)
   for (const item of rows) {
-    expect(item.subtotal).toBe(
-      item.items.reduce((sum, line) => sum + line.unit_price * line.quantity, 0),
+    const detail = (await getMockAdminOrder(item.id))!
+    expect(Object.keys(item).sort()).toEqual(
+      [
+        'id',
+        'code',
+        'created_at',
+        'status',
+        'payment_status',
+        'total',
+        'contact_email',
+        'recipient',
+      ].sort(),
     )
-    expect(item.total).toBe(item.subtotal - item.discount + item.shipping_fee)
-    expect(item.history.at(-1)?.to_status).toBe(item.status)
-    expect(await getMockAdminOrder(item.id)).toEqual(item)
+    expect(detail).toMatchObject({
+      id: item.id,
+      code: item.code,
+      status: item.status,
+      total: item.total,
+      contact_email: item.contact_email,
+      payment: { status: item.payment_status },
+      shipping_address: { recipient: item.recipient, ward: expect.any(String) },
+    })
+    expect(detail.subtotal).toBe(
+      detail.items.reduce((sum, line) => sum + line.unit_price * line.quantity, 0),
+    )
+    expect(item.total).toBe(detail.subtotal - detail.discount + detail.shipping_fee)
+    expect(detail.history.at(-1)?.to_status).toBe(item.status)
   }
-  expect(await getMockAdminOrder('missing')).toBeNull()
+  expect(await getMockAdminOrder(9999)).toBeNull()
 })
 
 test('updates list and detail from one fixture, rejects invalid duplicate transitions and refunds', async () => {
@@ -130,8 +151,8 @@ test('updates list and detail from one fixture, rejects invalid duplicate transi
   const refunded = await refundMockOrder(selected.id)
   expect(refunded).toMatchObject({
     status: 'refunded',
-    payment_state: 'refunded',
-    refund_amount: selected.total,
+    payment: { status: 'refunded' },
+    total: selected.total,
   })
   await expect(refundMockOrder(selected.id)).rejects.toThrow()
 })

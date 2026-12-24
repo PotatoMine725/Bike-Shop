@@ -3,20 +3,21 @@ import {
   canRefundOrder,
   changeOrderStatus,
   refundOrder,
+  completeRefund,
 } from './orderWorkflow'
 import { type AdminOrder } from './types'
 
 const order: AdminOrder = {
-  id: 'a',
+  id: 1,
   code: 'BK2612-0001',
   created_at: '2026-12-19T02:00:00Z',
   status: 'paid',
-  payment_state: 'paid',
-  payment_method: 'stripe',
-  refund_amount: 0,
-  customer: { name: 'Khách mẫu', email: 'demo@example.test' },
+  payment: { status: 'paid' },
+  user: { id: 1, username: 'demo', email: 'demo@example.test' },
+  contact_email: 'demo@example.test',
   shipping_address: {
     recipient: 'Khách mẫu',
+    ward: 'Phường mẫu',
     phone: '0000000000',
     line: 'Địa chỉ mẫu',
     district: 'Quận mẫu',
@@ -47,12 +48,12 @@ const order: AdminOrder = {
 }
 const now = new Date('2026-12-20T03:00:00Z')
 
-test('permits only the next shipment step and cancellation before shipping', () => {
+test('permits only the next shipment step and cancellation before payment', () => {
   expect(allowedNextStatuses('pending_payment')).toEqual(['cancelled'])
-  expect(allowedNextStatuses('paid')).toEqual(['processing', 'cancelled'])
-  expect(allowedNextStatuses('processing')).toEqual(['shipping', 'cancelled'])
+  expect(allowedNextStatuses('paid')).toEqual(['processing'])
+  expect(allowedNextStatuses('processing')).toEqual(['shipping'])
   expect(allowedNextStatuses('shipping')).toEqual(['delivered'])
-  for (const status of ['delivered', 'cancelled', 'refunded'] as const)
+  for (const status of ['delivered', 'cancelled', 'refunding', 'refunded'] as const)
     expect(allowedNextStatuses(status)).toEqual([])
 })
 
@@ -71,28 +72,58 @@ test('immutably records each valid state transition and rejects skipping, repeti
   expect(() => changeOrderStatus(result, 'processing', now)).toThrow()
   expect(() =>
     changeOrderStatus(
-      { ...order, status: 'pending_payment', payment_state: 'unpaid' },
+      { ...order, status: 'pending_payment', payment: { status: 'unpaid' } },
       'paid',
       now,
     ),
   ).toThrow()
-  expect(changeOrderStatus(result, 'cancelled', now).payment_state).toBe('paid')
+  expect(() => changeOrderStatus(result, 'cancelled', now)).toThrow()
 })
 
-test('refunds a captured payment once, including a cancelled paid order, with the exact total', () => {
-  const cancelled = changeOrderStatus(order, 'cancelled', now)
-  expect(canRefundOrder(cancelled)).toBe(true)
-  const refunded = refundOrder(cancelled, now)
+test('refunds only once via refunding with the full total', () => {
+  const pending = refundOrder(order, now)
+  expect(pending.status).toBe('refunding')
+  expect(canRefundOrder(pending)).toBe(false)
+  expect(() => refundOrder(pending, now)).toThrow()
+  const refunded = completeRefund(pending, now)
   expect(refunded).toMatchObject({
     status: 'refunded',
-    payment_state: 'refunded',
-    refund_amount: 1950000,
+    payment: { status: 'refunded' },
     total: 1950000,
   })
-  expect(refunded.history.at(-1)).toMatchObject({ from_status: 'cancelled', to_status: 'refunded' })
+  expect(refunded.history.at(-1)).toMatchObject({ from_status: 'refunding', to_status: 'refunded' })
   expect(canRefundOrder(refunded)).toBe(false)
   expect(() => refundOrder(refunded, now)).toThrow()
-  const unpaid = { ...order, status: 'pending_payment' as const, payment_state: 'unpaid' as const }
+  const unpaid = {
+    ...order,
+    status: 'pending_payment' as const,
+    payment: { status: 'unpaid' as const },
+  }
   expect(canRefundOrder(unpaid)).toBe(false)
   expect(() => refundOrder(unpaid, now)).toThrow()
+})
+
+test('rejects paid cancellation and refunds after dispatch or cancellation', () => {
+  for (const status of ['paid', 'processing'] as const) {
+    expect(() => changeOrderStatus({ ...order, status }, 'cancelled')).toThrow()
+    expect(canRefundOrder({ ...order, status })).toBe(true)
+  }
+  for (const status of ['shipping', 'cancelled', 'delivered'] as const) {
+    expect(canRefundOrder({ ...order, status })).toBe(false)
+    expect(() => refundOrder({ ...order, status })).toThrow()
+  }
+})
+
+test('permits cancellation for an unpaid order and blocks duplicate refund completion', () => {
+  const unpaid = {
+    ...order,
+    status: 'pending_payment' as const,
+    payment: { status: 'unpaid' as const },
+  }
+  expect(changeOrderStatus(unpaid, 'cancelled', now)).toMatchObject({
+    status: 'cancelled',
+    payment: { status: 'unpaid' },
+  })
+  expect(() => completeRefund(order, now)).toThrow()
+  expect(() => completeRefund(completeRefund(refundOrder(order, now), now), now)).toThrow()
 })

@@ -12,7 +12,7 @@ const notice =
 export function AdminOrderDetail() {
   const m = messages.adminOrderManagement
   const { id } = useParams<{ id: string }>()
-  const query = useAdminOrder(id ?? '')
+  const query = useAdminOrder(Number(id))
   const actions = useAdminOrderActions()
   const isDemo = query.source === 'demo'
   const order = isDemo ? query.data : undefined
@@ -84,7 +84,8 @@ export function AdminOrderDetail() {
                 await actions.mutateAsync({ kind: 'status', id: order.id, status })
               }}
               onRefund={async () => {
-                await actions.mutateAsync({ kind: 'refund', id: order.id })
+                const result = await actions.mutateAsync({ kind: 'refund', id: order.id })
+                return result.status
               }}
             />
             <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

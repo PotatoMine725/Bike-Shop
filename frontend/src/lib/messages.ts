@@ -163,6 +163,10 @@ export const messages = {
     confirmCancel: 'Xác nhận hủy',
     confirmRefund: 'Xác nhận hoàn tiền',
     processing: 'Đang xử lý…',
+    statusConflict: 'Trạng thái đơn hàng đã thay đổi. Vui lòng kiểm tra lại đơn hàng.',
+    providerError:
+      'Cổng thanh toán đang gặp sự cố. Hãy kiểm tra trạng thái hoàn tiền trước khi thử lại.',
+    refundPending: 'Đang hoàn tiền. Vui lòng chờ xác nhận từ cổng thanh toán.',
     actionError: 'Không thể cập nhật đơn hàng. Vui lòng thử lại.',
     statusSuccess: 'Đã cập nhật trạng thái đơn hàng.',
     refundSuccess: 'Đã hoàn tiền đơn hàng trong bản demo.',
@@ -176,6 +180,7 @@ export const messages = {
       shipping: 'Đang giao',
       delivered: 'Đã giao',
       cancelled: 'Đã hủy',
+      refunding: 'Đang hoàn tiền',
       refunded: 'Đã hoàn tiền',
     },
     paymentLabels: { unpaid: 'Chưa thanh toán', paid: 'Đã thanh toán', refunded: 'Đã hoàn tiền' },

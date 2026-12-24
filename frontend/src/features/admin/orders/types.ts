@@ -5,6 +5,7 @@ export const ADMIN_ORDER_STATUSES = [
   'shipping',
   'delivered',
   'cancelled',
+  'refunding',
   'refunded',
 ] as const
 export type AdminOrderStatus = (typeof ADMIN_ORDER_STATUSES)[number]
@@ -25,27 +26,32 @@ export interface AdminOrderHistory {
   created_at: string
 }
 
-export interface AdminOrder {
-  id: string
+export interface AdminOrderSummary {
+  id: number
   code: string
   created_at: string
   status: AdminOrderStatus
-  payment_state: OrderPaymentState
-  payment_method: 'stripe'
-  refund_amount: number
-  customer: { name: string; email: string }
+  payment_status: OrderPaymentState
+  total: number
+  contact_email: string
+  recipient: string
+}
+
+export interface AdminOrder extends Omit<AdminOrderSummary, 'payment_status' | 'recipient'> {
+  payment: { status: OrderPaymentState }
+  user: { id: number; username: string; email: string } | null
   shipping_address: {
     recipient: string
     phone: string
     line: string
-    district: string
+    ward: string
+    district: string | null
     province: string
   }
   items: AdminOrderItem[]
   subtotal: number
   discount: number
   shipping_fee: number
-  total: number
   note: string
   history: AdminOrderHistory[]
 }
@@ -53,27 +59,27 @@ export interface AdminOrder {
 export interface AdminOrderFilters {
   q: string
   status: AdminOrderStatus | 'all'
-  from: string
-  to: string
+  date_from: string
+  date_to: string
 }
 
 export interface AdminOrderQuery extends AdminOrderFilters {
   page: number
-  size: number
+  page_size: number
 }
 
 export interface AdminOrderResult {
-  items: AdminOrder[]
+  items: AdminOrderSummary[]
   total: number
   page: number
-  size: number
+  page_size: number
 }
 
 export const defaultOrderQuery: AdminOrderQuery = {
   q: '',
   status: 'all',
-  from: '',
-  to: '',
+  date_from: '',
+  date_to: '',
   page: 1,
-  size: 10,
+  page_size: 10,
 }

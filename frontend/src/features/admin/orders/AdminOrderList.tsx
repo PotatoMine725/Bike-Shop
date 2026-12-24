@@ -17,14 +17,16 @@ const buttonClass =
 
 function OrderPagination({
   result,
+  updating,
   onPage,
 }: {
+  updating: boolean
   result: AdminOrderResult
   onPage: (page: number) => void
 }) {
   const m = messages.adminOrderManagement
-  const start = (result.page - 1) * result.size + 1
-  const end = Math.min(result.page * result.size, result.total)
+  const start = (result.page - 1) * result.page_size + 1
+  const end = Math.min(result.page * result.page_size, result.total)
   return (
     <nav
       aria-label={m.pagination}
@@ -42,7 +44,7 @@ function OrderPagination({
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={result.page <= 1}
+          disabled={updating || result.page <= 1}
           onClick={() => onPage(result.page - 1)}
           className={buttonClass}
         >
@@ -50,7 +52,7 @@ function OrderPagination({
         </button>
         <button
           type="button"
-          disabled={end >= result.total}
+          disabled={updating || end >= result.total}
           onClick={() => onPage(result.page + 1)}
           className={buttonClass}
         >
@@ -69,12 +71,12 @@ export function AdminOrderList() {
   const orders = useAdminOrders(query)
   const isDemo = orders.source === 'demo'
   function apply() {
-    if (!validOrderDateRange(filters.from, filters.to)) {
+    if (!validOrderDateRange(filters.date_from, filters.date_to)) {
       setError(m.invalidDateRange)
       return
     }
     setError('')
-    setQuery({ ...filters, q: filters.q.trim(), page: 1, size: defaultOrderQuery.size })
+    setQuery({ ...filters, q: filters.q.trim(), page: 1, page_size: defaultOrderQuery.page_size })
   }
   function reset() {
     setFilters(defaultOrderQuery)
@@ -82,8 +84,8 @@ export function AdminOrderList() {
     setError('')
   }
 
-  if (orders.data && orders.data.page === query.page) {
-    const lastPage = Math.max(1, Math.ceil(orders.data.total / orders.data.size))
+  if (!orders.isPlaceholderData && orders.data && orders.data.page === query.page) {
+    const lastPage = Math.max(1, Math.ceil(orders.data.total / orders.data.page_size))
     if (query.page > lastPage) setQuery({ ...query, page: lastPage })
   }
 
@@ -132,7 +134,7 @@ export function AdminOrderList() {
               </div>
             )}
             {orders.data && (
-              <>
+              <div aria-busy={orders.isPlaceholderData}>
                 {orders.data.items.length > 0 ? (
                   <OrderListTable orders={orders.data.items} />
                 ) : (
@@ -145,9 +147,10 @@ export function AdminOrderList() {
                 )}
                 <OrderPagination
                   result={orders.data}
+                  updating={orders.isPlaceholderData}
                   onPage={(page) => setQuery((current) => ({ ...current, page }))}
                 />
-              </>
+              </div>
             )}
           </>
         )}

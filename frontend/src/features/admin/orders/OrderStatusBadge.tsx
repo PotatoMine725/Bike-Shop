@@ -8,6 +8,7 @@ const statusColors: Record<AdminOrderStatus, string> = {
   shipping: 'bg-blue-50 text-blue-800',
   delivered: 'bg-green-50 text-green-800',
   cancelled: 'bg-neutral-100 text-neutral-600',
+  refunding: 'bg-amber-50 text-amber-800',
   refunded: 'bg-neutral-100 text-neutral-700',
 }
 

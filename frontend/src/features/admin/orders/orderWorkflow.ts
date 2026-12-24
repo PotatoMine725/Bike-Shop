@@ -3,11 +3,12 @@ import type { AdminOrder, AdminOrderStatus } from './types'
 
 const nextStatuses: Record<AdminOrderStatus, readonly AdminOrderStatus[]> = {
   pending_payment: ['cancelled'],
-  paid: ['processing', 'cancelled'],
-  processing: ['shipping', 'cancelled'],
+  paid: ['processing'],
+  processing: ['shipping'],
   shipping: ['delivered'],
   delivered: [],
   cancelled: [],
+  refunding: [],
   refunded: [],
 }
 
@@ -17,9 +18,7 @@ export function allowedNextStatuses(status: AdminOrderStatus): readonly AdminOrd
 
 export function canRefundOrder(order: AdminOrder): boolean {
   return (
-    order.payment_state === 'paid' &&
-    order.status !== 'pending_payment' &&
-    order.status !== 'refunded'
+    order.payment.status === 'paid' && (order.status === 'paid' || order.status === 'processing')
   )
 }
 
@@ -45,15 +44,26 @@ export function changeOrderStatus(
   now = new Date(),
 ): AdminOrder {
   if (!allowedNextStatuses(order.status).includes(status))
-    throw new Error('Invalid order status transition')
+    throw Object.assign(new Error('Invalid order status transition'), {
+      status: 409,
+      code: 'invalid_status_transition',
+    })
   return appendStatus(order, status, now)
 }
 
 export function refundOrder(order: AdminOrder, now = new Date()): AdminOrder {
-  if (!canRefundOrder(order)) throw new Error('Order is not refundable')
+  if (!canRefundOrder(order))
+    throw Object.assign(new Error('Order is not refundable'), {
+      status: 409,
+      code: 'order_not_refundable',
+    })
+  return appendStatus(order, 'refunding', now)
+}
+
+export function completeRefund(order: AdminOrder, now = new Date()): AdminOrder {
+  if (order.status !== 'refunding') throw new Error('No pending refund')
   return {
     ...appendStatus(order, 'refunded', now),
-    payment_state: 'refunded',
-    refund_amount: order.total,
+    payment: { ...order.payment, status: 'refunded' },
   }
 }

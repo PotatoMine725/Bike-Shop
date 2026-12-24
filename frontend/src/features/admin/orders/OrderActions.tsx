@@ -1,3 +1,4 @@
+import { isOrderConflict, orderErrorMessage } from './orderErrors'
 import { useId, useRef, useState } from 'react'
 import { messages } from '@/lib/messages'
 import { formatOrderMoney } from './format'
@@ -8,7 +9,7 @@ import type { AdminOrder, AdminOrderStatus } from './types'
 interface OrderActionsProps {
   order: AdminOrder
   onChangeStatus: (status: AdminOrderStatus) => Promise<void>
-  onRefund: () => Promise<void>
+  onRefund: () => Promise<AdminOrderStatus>
 }
 const button =
   'min-h-10 rounded-sm border border-[color:var(--admin-color-border)] px-4 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-color-focus)] disabled:opacity-50'
@@ -18,7 +19,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
     titleId = useId(),
     inFlight = useRef(false)
   const [pending, setPending] = useState(false),
-    [error, setError] = useState(false),
+    [error, setError] = useState(''),
     [feedback, setFeedback] = useState(''),
     [confirmation, setConfirmation] = useState<'cancel' | 'refund' | null>(null)
   const statuses = allowedNextStatuses(order.status)
@@ -32,25 +33,33 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
     if (inFlight.current) return
     inFlight.current = true
     setPending(true)
-    setError(false)
+    setError('')
     setFeedback('')
     try {
       await onChangeStatus(status)
       setFeedback(m.statusSuccess)
-    } catch {
-      setError(true)
+    } catch (cause) {
+      setError(orderErrorMessage(cause))
     } finally {
       inFlight.current = false
       setPending(false)
     }
   }
   async function confirm() {
+    try {
+      await submitConfirmation()
+    } catch (cause) {
+      if (!isOrderConflict(cause)) throw cause
+      setError(orderErrorMessage(cause))
+    }
+  }
+  async function submitConfirmation() {
     if (confirmation === 'cancel') {
       await onChangeStatus('cancelled')
       setFeedback(m.statusSuccess)
     } else if (confirmation === 'refund') {
-      await onRefund()
-      setFeedback(m.refundSuccess)
+      const status = await onRefund()
+      setFeedback(status === 'refunding' ? m.refundPending : m.refundSuccess)
     }
   }
   return (
@@ -62,8 +71,8 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
         {m.process}
       </h2>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-700">
-          {m.actionError}
+        <p role="alert" className="mt-2 text-sm text-[color:var(--admin-color-danger)]">
+          {error}
         </p>
       )}
       {feedback && (
@@ -93,7 +102,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
               type="button"
               disabled={pending || confirmation !== null}
               onClick={() => {
-                setError(false)
+                setError('')
                 setFeedback('')
                 setConfirmation('cancel')
               }}
@@ -107,7 +116,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
               type="button"
               disabled={pending || confirmation !== null}
               onClick={() => {
-                setError(false)
+                setError('')
                 setFeedback('')
                 setConfirmation('refund')
               }}

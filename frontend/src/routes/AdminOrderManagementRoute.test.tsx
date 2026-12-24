@@ -1,3 +1,4 @@
+import { resetDemoOrders } from '@/features/admin/orders/mock'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -18,6 +19,8 @@ function renderPage(path: string) {
 }
 beforeEach(() => vi.stubEnv('DEV', true))
 afterEach(() => vi.unstubAllEnvs())
+
+beforeEach(() => resetDemoOrders())
 
 test('opens orders from the admin sidebar, processes and refunds a demo order, then shows its updated list status', async () => {
   const user = userEvent.setup()
@@ -58,7 +61,7 @@ test('opens orders from the admin sidebar, processes and refunds a demo order, t
 }, 15000)
 
 test('opens a direct order detail URL and keeps navigation in the admin layout', async () => {
-  renderPage('/admin/orders/order-04')
+  renderPage('/admin/orders/4')
   expect(
     await screen.findByRole(
       'heading',

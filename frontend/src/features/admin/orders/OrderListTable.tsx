@@ -3,9 +3,9 @@ import { messages } from '@/lib/messages'
 import { formatOrderDateTime } from './dates'
 import { formatOrderMoney } from './format'
 import { OrderPaymentLabel, OrderStatusBadge } from './OrderStatusBadge'
-import type { AdminOrder } from './types'
+import type { AdminOrderSummary } from './types'
 
-export function OrderListTable({ orders }: { orders: readonly AdminOrder[] }) {
+export function OrderListTable({ orders }: { orders: readonly AdminOrderSummary[] }) {
   const m = messages.adminOrderManagement
   return (
     <div
@@ -50,9 +50,9 @@ export function OrderListTable({ orders }: { orders: readonly AdminOrder[] }) {
                 {formatOrderDateTime(order.created_at)}
               </td>
               <td className="max-w-52 px-4 py-3 break-words">
-                <p className="font-medium">{order.customer.name}</p>
+                <p className="font-medium">{order.recipient}</p>
                 <p className="mt-0.5 text-xs text-[color:var(--admin-color-muted)]">
-                  {order.customer.email}
+                  {order.contact_email}
                 </p>
               </td>
               <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
@@ -62,7 +62,7 @@ export function OrderListTable({ orders }: { orders: readonly AdminOrder[] }) {
                 <OrderStatusBadge status={order.status} />
               </td>
               <td className="px-4 py-3">
-                <OrderPaymentLabel state={order.payment_state} />
+                <OrderPaymentLabel state={order.payment_status} />
               </td>
               <td className="px-4 py-3">
                 <Link

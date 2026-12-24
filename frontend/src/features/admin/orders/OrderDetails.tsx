@@ -98,10 +98,10 @@ export function OrderSummary({ order }: { order: AdminOrder }) {
           <dt>{m.total}</dt>
           <dd className="tabular-nums">{formatOrderMoney(order.total)}</dd>
         </div>
-        {order.refund_amount > 0 && (
+        {order.status === 'refunded' && (
           <div className="flex justify-between gap-3 py-3 text-[color:var(--admin-color-muted)]">
             <dt>{m.refundedAmount}</dt>
-            <dd className="tabular-nums">{formatOrderMoney(order.refund_amount)}</dd>
+            <dd className="tabular-nums">{formatOrderMoney(order.total)}</dd>
           </div>
         )}
       </dl>
@@ -120,8 +120,8 @@ export function OrderCustomer({ order }: { order: AdminOrder }) {
       <div className="space-y-3 px-4 py-4 text-sm break-words sm:px-5">
         <div>
           <p className="text-xs text-[color:var(--admin-color-muted)]">{m.customer}</p>
-          <p className="font-medium">{order.customer.name}</p>
-          <p>{order.customer.email}</p>
+          <p className="font-medium">{order.user?.username ?? order.shipping_address.recipient}</p>
+          <p>{order.contact_email}</p>
         </div>
         <div>
           <p className="text-xs text-[color:var(--admin-color-muted)]">{m.recipient}</p>
@@ -132,7 +132,13 @@ export function OrderCustomer({ order }: { order: AdminOrder }) {
           <p className="text-xs text-[color:var(--admin-color-muted)]">{m.address}</p>
           <p>{order.shipping_address.line}</p>
           <p>
-            {order.shipping_address.district}, {order.shipping_address.province}
+            {[
+              order.shipping_address.ward,
+              order.shipping_address.district,
+              order.shipping_address.province,
+            ]
+              .filter(Boolean)
+              .join(', ')}
           </p>
         </div>
         {order.note && (
@@ -156,13 +162,9 @@ export function OrderPayment({ order }: { order: AdminOrder }) {
       </h2>
       <dl className="space-y-3 px-4 py-4 text-sm sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt>{m.paymentMethod}</dt>
-          <dd className="font-medium">{m.stripe}</dd>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
           <dt>{m.payment}</dt>
           <dd>
-            <OrderPaymentLabel state={order.payment_state} />
+            <OrderPaymentLabel state={order.payment.status} />
           </dd>
         </div>
       </dl>
