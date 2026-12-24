@@ -134,7 +134,40 @@ async def test_sdk_errors_become_provider_errors(error):
         await _provider(_Sessions(error)).create_session(REQUEST)
 
 
-def test_real_client_retries_twice_with_ten_second_timeout():
+async def test_provider_error_keeps_kind_and_request_id():
+    error = stripe.InvalidRequestError("Invalid email: an.nguyen@example.com", param="x")
+    error.request_id = "req_123"
+
+    with pytest.raises(PaymentProviderError) as raised:
+        await _provider(_Sessions(error)).create_session(REQUEST)
+
+    assert (raised.value.kind, raised.value.request_id) == ("InvalidRequestError", "req_123")
+    assert raised.value.__cause__ is error
+
+
+def test_real_client_retries_twice_with_ten_second_timeout(monkeypatch):
     provider = StripePaymentProvider("sk_test_x")
     assert provider.max_network_retries == 2
     assert provider.timeout_s == 10
+
+    # The client actually built gets those values.
+    built: dict = {}
+
+    def fake_http_client(**kwargs):
+        built["http"] = kwargs
+        return "http-client"
+
+    def fake_stripe_client(api_key, **kwargs):
+        built["client"] = (api_key, kwargs)
+        return SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=None)))
+
+    monkeypatch.setattr(stripe, "RequestsClient", fake_http_client)
+    monkeypatch.setattr(stripe, "StripeClient", fake_stripe_client)
+
+    StripePaymentProvider("sk_test_x")
+
+    assert built["http"] == {"timeout": 10}
+    assert built["client"] == (
+        "sk_test_x",
+        {"max_network_retries": 2, "http_client": "http-client"},
+    )

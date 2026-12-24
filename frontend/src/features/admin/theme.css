@@ -1,0 +1,33 @@
+.admin-shell {
+  /* Brand and neutral primitives. */
+  --admin-orange-500: #f97316;
+  --admin-orange-800: #9a3412;
+  --admin-neutral-900: #202020;
+  --admin-neutral-800: #2d2d2d;
+  --admin-neutral-700: #3f3f3f;
+  --admin-neutral-600: #525252;
+  --admin-neutral-300: #d4d4d4;
+  --admin-neutral-200: #e5e5e5;
+  --admin-neutral-50: #f7f7f5;
+  --admin-white: #ffffff;
+
+  /* Semantic colors, scoped to the admin workspace. */
+  --admin-color-background: var(--admin-neutral-50);
+  --admin-color-surface: var(--admin-white);
+  --admin-color-text: var(--admin-neutral-900);
+  --admin-color-muted: var(--admin-neutral-600);
+  --admin-color-border: var(--admin-neutral-200);
+  --admin-color-brand: var(--admin-orange-500);
+  --admin-color-accent: var(--admin-orange-800);
+  --admin-color-focus: var(--admin-color-accent);
+  --admin-color-sidebar: var(--admin-neutral-900);
+  --admin-color-sidebar-text: var(--admin-neutral-300);
+  --admin-color-sidebar-border: var(--admin-neutral-700);
+  --admin-color-sidebar-hover: var(--admin-neutral-800);
+
+  /* Navigation states. */
+  --admin-nav-active-background: var(--admin-color-sidebar-hover);
+  --admin-nav-active-indicator: var(--admin-color-brand);
+  --admin-nav-active-text: var(--admin-color-brand);
+  --admin-nav-focus: var(--admin-color-brand);
+}

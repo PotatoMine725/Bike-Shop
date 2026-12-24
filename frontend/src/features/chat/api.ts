@@ -42,18 +42,19 @@ async function toError(res: Response): Promise<ChatApiError> {
   return new ChatApiError(res.status, code, message, Number.isFinite(ra) && ra > 0 ? ra : undefined)
 }
 
-export async function createSession(): Promise<{ id: string }> {
+export async function createSession(signal?: AbortSignal): Promise<{ id: string }> {
   if (isMock()) return mockCreateSession()
-  const res = await fetch(`${BASE}/sessions`, { method: 'POST', headers: headers() })
+  const res = await fetch(`${BASE}/sessions`, { method: 'POST', headers: headers(), signal })
   if (!res.ok) throw await toError(res)
   return res.json()
 }
 
 export async function getSession(
   id: string,
+  signal?: AbortSignal,
 ): Promise<{ id: string; messages: ChatMessage[] } | null> {
   if (isMock()) return mockGetSession(id)
-  const res = await fetch(`${BASE}/sessions/${encodeURIComponent(id)}`, { headers: headers() })
+  const res = await fetch(`${BASE}/sessions/${encodeURIComponent(id)}`, { headers: headers(), signal })
   if (res.status === 404) return null
   if (!res.ok) throw await toError(res)
   return res.json()

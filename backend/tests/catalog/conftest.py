@@ -4,7 +4,9 @@ import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import httpx
 import pytest
+import redis.asyncio as aioredis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -68,3 +70,23 @@ async def _truncate_catalog(factory) -> None:
     async with factory() as s:
         await s.execute(text(f"TRUNCATE {', '.join(CATALOG_TABLES)} RESTART IDENTITY CASCADE"))
         await s.commit()
+
+
+@pytest.fixture
+async def redis_client():
+    client = aioredis.from_url(get_settings().redis_url)
+    await client.flushdb()
+    yield client
+    await client.flushdb()
+    await client.aclose()
+
+
+@pytest.fixture
+async def api(session_factory, redis_client):
+    """HTTP client on the real app; `lifespan` does not run, so state is set here."""
+    from app.main import app
+
+    app.state.session_factory = session_factory
+    app.state.redis = redis_client
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        yield c
