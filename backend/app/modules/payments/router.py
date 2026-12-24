@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
-from app.modules.cart.schemas import ErrorBody
+from app.modules.catalog.schemas import ErrorBody
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders import notify
 from app.modules.payments.deps import PAYMENT_NOT_CONFIGURED
