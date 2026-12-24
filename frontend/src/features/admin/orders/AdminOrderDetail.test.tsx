@@ -28,7 +28,7 @@ function renderDetail(id: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/admin/orders/${id}`]}>
         <Routes>
@@ -37,6 +37,7 @@ function renderDetail(id: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return { ...view, client }
 }
 
 beforeEach(() => resetDemoOrders())
@@ -229,5 +230,33 @@ test('does not submit another refund for a pending provider response', async () 
   await user.click(await screen.findByRole('button', { name: 'Hoàn tiền' }))
   await user.click(screen.getByRole('button', { name: 'Xác nhận hoàn tiền' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Đang hoàn tiền')
+  expect(screen.queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
+})
+
+test('keeps the order visible after a failed refresh and retries without stale actions', async () => {
+  const user = userEvent.setup()
+  const { client } = renderDetail('2')
+  const items = await screen.findByRole('region', { name: 'Sản phẩm trong đơn' })
+  vi.mocked(getMockAdminOrder).mockRejectedValueOnce(new Error('Offline'))
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ['admin', 'orders', 'detail', 2] })
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Không thể tải chi tiết đơn hàng.')
+  expect(items).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByRole('button', { name: 'Hoàn tiền' })).toBeEnabled()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(getMockAdminOrder).toHaveBeenCalledTimes(3)
+})
+
+test('rejects inconsistent detail before exposing shipment or refund controls', async () => {
+  const { getMockAdminOrder: loadOrder } = await vi.importActual<typeof import('./mock')>('./mock')
+  const order = await loadOrder(2)
+  if (!order) throw new Error('Missing paid order fixture')
+  vi.mocked(getMockAdminOrder).mockResolvedValueOnce({ ...order, payment: { status: 'unpaid' } })
+  renderDetail('2')
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Bắt đầu xử lý' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
 })

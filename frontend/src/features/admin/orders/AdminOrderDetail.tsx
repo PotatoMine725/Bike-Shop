@@ -58,36 +58,41 @@ export function AdminOrderDetail() {
           <p role="status" className={notice}>
             {m.loading}
           </p>
-        ) : query.isError ? (
+        ) : !order && !query.isError ? (
+          <p role="status" className={notice}>
+            {m.notFound}
+          </p>
+        ) : null}
+        {isDemo && query.isError && (
           <div className={notice}>
             <p role="alert" className="text-red-700">
-              {m.detailError}
+              {order ? m.detailRefreshError : m.detailError}
             </p>
             <button
               type="button"
+              disabled={query.isFetching}
               onClick={() => void query.refetch()}
               className="mt-2 font-semibold text-[color:var(--admin-color-accent)]"
             >
               {m.retry}
             </button>
           </div>
-        ) : !order ? (
-          <p role="status" className={notice}>
-            {m.notFound}
-          </p>
-        ) : (
+        )}
+        {order && (
           <>
-            <OrderActions
-              key={order.id}
-              order={order}
-              onChangeStatus={async (status) => {
-                await actions.mutateAsync({ kind: 'status', id: order.id, status })
-              }}
-              onRefund={async () => {
-                const result = await actions.mutateAsync({ kind: 'refund', id: order.id })
-                return result.status
-              }}
-            />
+            {!query.isError && (
+              <OrderActions
+                key={order.id}
+                order={order}
+                onChangeStatus={async (status) => {
+                  await actions.mutateAsync({ kind: 'status', id: order.id, status })
+                }}
+                onRefund={async () => {
+                  const result = await actions.mutateAsync({ kind: 'refund', id: order.id })
+                  return result.status
+                }}
+              />
+            )}
             <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <div className="min-w-0 space-y-4">
                 <OrderItems order={order} />

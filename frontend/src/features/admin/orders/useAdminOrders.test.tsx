@@ -98,3 +98,40 @@ test('keeps the previous table while a page or a filter is loading', async () =>
   expect(result.current.data?.page).toBe(2)
   await waitFor(() => expect(result.current.data?.total).toBe(0))
 })
+
+test('rejects contradictory payment labels before caching the list', async () => {
+  vi.stubEnv('DEV', true)
+  const page = await getMockAdminOrders(defaultOrderQuery)
+  const first = page.items[0]
+  vi.mocked(getMockAdminOrders).mockResolvedValueOnce({
+    ...page,
+    items: [{ ...first, status: 'cancelled', payment_status: 'paid' }],
+  })
+  const { wrapper } = setup()
+  const { result } = renderHook(() => useAdminOrders(defaultOrderQuery), { wrapper })
+  await waitFor(() => expect(result.current.isError).toBe(true))
+  expect(result.current.data).toBeUndefined()
+})
+
+test('keeps a consistent cached order when a mutation returns an invalid payment state', async () => {
+  vi.stubEnv('DEV', true)
+  const { wrapper } = setup()
+  const { result } = renderHook(
+    () => ({ detail: useAdminOrder(2), actions: useAdminOrderActions() }),
+    { wrapper },
+  )
+  await waitFor(() => expect(result.current.detail.data?.status).toBe('paid'))
+  const order = result.current.detail.data
+  if (!order) throw new Error('Missing paid order fixture')
+  vi.mocked(changeMockOrderStatus).mockResolvedValueOnce({
+    ...order,
+    status: 'processing',
+    payment: { status: 'unpaid' },
+  })
+  await act(async () => {
+    await expect(
+      result.current.actions.mutateAsync({ kind: 'status', id: 2, status: 'processing' }),
+    ).rejects.toThrow('Inconsistent order and payment status')
+  })
+  expect(result.current.detail.data).toEqual(order)
+})

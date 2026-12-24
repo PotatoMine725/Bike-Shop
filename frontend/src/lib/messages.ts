@@ -125,6 +125,7 @@ export const messages = {
     detail: 'Chi tiết đơn hàng',
     backToList: 'Về danh sách đơn hàng',
     detailUnavailable: 'Chi tiết đơn hàng sẽ hiển thị khi API được tích hợp.',
+    detailRefreshError: 'Không thể tải chi tiết đơn hàng. Đang hiển thị dữ liệu cũ. Hãy thử lại trước khi xử lý đơn.',
     detailError: 'Không thể tải chi tiết đơn hàng.',
     notFound: 'Không tìm thấy đơn hàng.',
     products: 'Sản phẩm trong đơn',

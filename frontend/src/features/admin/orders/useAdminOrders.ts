@@ -6,7 +6,31 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { isOrderConflict, isProviderError } from './orderErrors'
-import type { AdminOrderQuery, AdminOrderStatus } from './types'
+import type {
+  AdminOrder,
+  AdminOrderSummary,
+  AdminOrderQuery,
+  AdminOrderStatus,
+  OrderPaymentState,
+} from './types'
+
+const expectedPayment: Record<AdminOrderStatus, OrderPaymentState> = {
+  pending_payment: 'unpaid',
+  cancelled: 'unpaid',
+  paid: 'paid',
+  processing: 'paid',
+  shipping: 'paid',
+  delivered: 'paid',
+  refunding: 'paid',
+  refunded: 'refunded',
+}
+
+function validatePayment(order: AdminOrder | AdminOrderSummary) {
+  const payment = 'payment' in order ? order.payment.status : order.payment_status
+  if (!payment || expectedPayment[order.status] !== payment) {
+    throw new Error('Inconsistent order and payment status')
+  }
+}
 
 export const adminOrderListKey = (query: AdminOrderQuery) =>
   ['admin', 'orders', 'list', query] as const
@@ -16,7 +40,12 @@ export function useAdminOrders(query: AdminOrderQuery) {
   const result = useQuery({
     queryKey: adminOrderListKey(query),
     queryFn: import.meta.env.DEV
-      ? async () => (await import('./mock')).getMockAdminOrders(query)
+      ? async () => {
+          const { getMockAdminOrders } = await import('./mock')
+          const page = await getMockAdminOrders(query)
+          page.items.forEach(validatePayment)
+          return page
+        }
       : skipToken,
     placeholderData: isDemo ? keepPreviousData : undefined,
   })
@@ -28,7 +57,12 @@ export function useAdminOrder(id: number) {
   const result = useQuery({
     queryKey: ['admin', 'orders', 'detail', id],
     queryFn: import.meta.env.DEV
-      ? async () => (await import('./mock')).getMockAdminOrder(id)
+      ? async () => {
+          const { getMockAdminOrder } = await import('./mock')
+          const order = await getMockAdminOrder(id)
+          if (order) validatePayment(order)
+          return order
+        }
       : skipToken,
   })
   return { ...result, source: isDemo ? ('demo' as const) : ('unavailable' as const) }
@@ -39,9 +73,12 @@ type OrderOperation =
 
 async function performOrderOperation(operation: OrderOperation) {
   const { changeMockOrderStatus, refundMockOrder } = await import('./mock')
-  return operation.kind === 'status'
-    ? changeMockOrderStatus(operation.id, operation.status)
-    : refundMockOrder(operation.id)
+  const order =
+    operation.kind === 'status'
+      ? await changeMockOrderStatus(operation.id, operation.status)
+      : await refundMockOrder(operation.id)
+  validatePayment(order)
+  return order
 }
 
 export function useAdminOrderActions() {
