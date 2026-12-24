@@ -11,6 +11,7 @@ import { ProductListPage } from '@/features/catalog/ProductListPage'
 import { CheckoutCancelPage } from '@/features/checkout/CheckoutCancelPage'
 import { CheckoutPage } from '@/features/checkout/CheckoutPage'
 import { CheckoutSuccessPage } from '@/features/checkout/CheckoutSuccessPage'
+import { ComparePage } from '@/features/compare/ComparePage'
 import { MyOrdersPage } from '@/features/orders/MyOrdersPage'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
@@ -41,6 +42,7 @@ export function StoreRoutes() {
         <Route index element={<HomePage />} />
         <Route path="products" element={<ProductListPage />} />
         <Route path="products/:slug" element={<ProductDetailPage />} />
+        <Route path="compare" element={<ComparePage />} />
         <Route path="cart" element={<CartPage />} />
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="account/orders" element={<MyOrdersPage />} />
