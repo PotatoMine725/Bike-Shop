@@ -1,0 +1,104 @@
+import { apiClient } from '@/api/client'
+import type { CartMergePayload, GuestCartItem } from '@/stores/cartStore'
+
+export const MAX_CART_LINE_QUANTITY = 99
+export const MAX_MERGE_ITEMS = 100
+
+export type CartLineStatus = 'ok' | 'insufficient_stock' | 'out_of_stock' | 'unavailable'
+
+export interface CartItem {
+  id: number
+  variant_id: number
+  sku: string
+  attributes: Record<string, string>
+  product_slug: string
+  product_name: string
+  image_url: string | null
+  unit_price: number
+  compare_at_price: number | null
+  quantity: number
+  stock: number
+  line_total: number
+  status: CartLineStatus
+}
+
+export interface CartData {
+  items: CartItem[]
+  total_quantity: number
+  subtotal: number
+}
+
+export interface CartAdjustment {
+  variant_id: number
+  requested: number
+  quantity: number
+  reason: 'unavailable' | 'out_of_stock' | 'quantity_reduced'
+}
+
+export interface MergeCartResponse {
+  cart: CartData
+  adjustments: CartAdjustment[]
+}
+
+export function buildGuestCartData(stored: GuestCartItem[]): CartData {
+  const items: CartItem[] = stored.map((entry) => {
+    const status: CartLineStatus =
+      entry.stock <= 0
+        ? 'out_of_stock'
+        : entry.quantity > entry.stock
+          ? 'insufficient_stock'
+          : 'ok'
+
+    return {
+      id: entry.variant_id,
+      variant_id: entry.variant_id,
+      sku: entry.sku,
+      attributes: entry.attributes ?? {},
+      product_slug: entry.product_slug,
+      product_name: entry.product_name,
+      image_url: entry.image_url ?? null,
+      unit_price: entry.unit_price,
+      compare_at_price: null,
+      quantity: entry.quantity,
+      stock: entry.stock,
+      line_total: entry.unit_price * entry.quantity,
+      status,
+    }
+  })
+
+  const total_quantity = items.reduce((sum, item) => sum + item.quantity, 0)
+  const subtotal = items
+    .filter((item) => item.status === 'ok')
+    .reduce((sum, item) => sum + item.line_total, 0)
+
+  return { items, total_quantity, subtotal }
+}
+
+export async function fetchServerCart(signal?: AbortSignal): Promise<CartData> {
+  const response = await apiClient.get<CartData>('/cart', { signal })
+  return response.data
+}
+
+export async function mergeGuestCartToServer(
+  payload: CartMergePayload,
+  signal?: AbortSignal,
+): Promise<MergeCartResponse> {
+  const capped = {
+    items: payload.items.slice(0, MAX_MERGE_ITEMS).map((item) => ({
+      variant_id: item.variant_id,
+      quantity: Math.min(item.quantity, MAX_CART_LINE_QUANTITY),
+    })),
+  }
+  const response = await apiClient.post<MergeCartResponse>('/cart/merge', capped, { signal })
+  return response.data
+}
+
+export async function updateServerCartItem(itemId: number, quantity: number): Promise<CartData> {
+  const response = await apiClient.patch<CartData>(`/cart/items/${itemId}`, { quantity })
+  return response.data
+}
+
+export async function deleteServerCartItem(itemId: number): Promise<CartData> {
+  const response = await apiClient.delete<CartData>(`/cart/items/${itemId}`)
+  return response.data
+}
