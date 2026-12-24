@@ -1,0 +1,144 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { DashboardStatsView } from './DashboardStatsView'
+import { getMockDashboardStats } from './mock'
+import type { DashboardStats } from './types'
+
+vi.mock('./mock', () => ({ getMockDashboardStats: vi.fn() }))
+
+const stats: DashboardStats = {
+  revenue: 12_500_000,
+  total_orders: 3,
+  orders_by_status: {
+    pending_payment: 1,
+    paid: 1,
+    processing: 0,
+    shipping: 0,
+    delivered: 1,
+    cancelled: 0,
+    refunded: 0,
+  },
+}
+
+const empty: DashboardStats = {
+  revenue: 0,
+  total_orders: 0,
+  orders_by_status: {
+    pending_payment: 0,
+    paid: 0,
+    processing: 0,
+    shipping: 0,
+    delivered: 0,
+    cancelled: 0,
+    refunded: 0,
+  },
+}
+
+function renderDashboard() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <DashboardStatsView title="Tổng quan">
+        <a href="/admin/products">Quản lý sản phẩm</a>
+      </DashboardStatsView>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => vi.stubEnv('DEV', true))
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.resetAllMocks()
+})
+
+test('announces loading and then renders the metrics and order counts', async () => {
+  let resolveStats!: (value: DashboardStats) => void
+  vi.mocked(getMockDashboardStats).mockReturnValue(
+    new Promise<DashboardStats>((resolve) => {
+      resolveStats = resolve
+    }),
+  )
+  renderDashboard()
+
+  expect(screen.getByRole('status')).toHaveTextContent('Đang tải thống kê…')
+  expect(screen.getByRole('link', { name: 'Quản lý sản phẩm' })).toBeInTheDocument()
+
+  resolveStats(stats)
+  expect(await screen.findByText('12.500.000đ')).toBeInTheDocument()
+  expect(screen.getByText('Dữ liệu demo')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Đơn hàng theo trạng thái' })).toBeInTheDocument()
+})
+
+test('shows the empty message and zero-valued statistics for an empty range', async () => {
+  vi.mocked(getMockDashboardStats).mockResolvedValue(empty)
+  renderDashboard()
+
+  expect(
+    await screen.findByText('Không có đơn hàng trong khoảng thời gian đã chọn.'),
+  ).toBeInTheDocument()
+  expect(screen.getByText('0đ')).toBeInTheDocument()
+  const table = screen.getByRole('table')
+  expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(7)
+})
+
+test('allows retry after a statistics request fails', async () => {
+  const user = userEvent.setup()
+  vi.mocked(getMockDashboardStats)
+    .mockRejectedValueOnce(new Error('Unavailable'))
+    .mockResolvedValueOnce(stats)
+  renderDashboard()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Không thể tải thống kê. Vui lòng thử lại.',
+  )
+  expect(screen.getByRole('link', { name: 'Quản lý sản phẩm' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByText('12.500.000đ')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(getMockDashboardStats).toHaveBeenCalledTimes(2)
+})
+
+test('keeps the current data until a valid changed range is applied', async () => {
+  const user = userEvent.setup()
+  const changedStats: DashboardStats = {
+    revenue: 23_000_000,
+    total_orders: 4,
+    orders_by_status: { ...stats.orders_by_status, delivered: 2 },
+  }
+  vi.mocked(getMockDashboardStats).mockResolvedValueOnce(stats).mockResolvedValueOnce(changedStats)
+  renderDashboard()
+  expect(await screen.findByText('12.500.000đ')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2020-01-01' } })
+  fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2019-12-31' } })
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
+  )
+  expect(screen.getByText('12.500.000đ')).toBeInTheDocument()
+  expect(getMockDashboardStats).toHaveBeenCalledTimes(1)
+
+  fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2020-01-07' } })
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  expect(await screen.findByText('23.000.000đ')).toBeInTheDocument()
+  expect(getMockDashboardStats).toHaveBeenLastCalledWith({ from: '2020-01-01', to: '2020-01-07' })
+  const delivered = screen.getByRole('row', { name: /Đã giao/ })
+  expect(within(delivered).getByRole('cell', { name: '2' })).toBeInTheDocument()
+})
+
+test('shows the integration notice and no demo data in production', () => {
+  vi.stubEnv('DEV', false)
+  renderDashboard()
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Thống kê sẽ hiển thị khi API được tích hợp.',
+  )
+  expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Kết quả kinh doanh' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Áp dụng' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Quản lý sản phẩm' })).toBeInTheDocument()
+  expect(getMockDashboardStats).not.toHaveBeenCalled()
+})

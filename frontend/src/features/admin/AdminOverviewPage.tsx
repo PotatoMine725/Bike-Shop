@@ -1,20 +1,15 @@
 import { Link } from 'react-router-dom'
 
-import { PlaceholderPage } from '@/components/PlaceholderPage'
+import { DashboardStatsView } from '@/features/admin/dashboard/DashboardStatsView'
 import { AdminIcon, managementSections } from '@/features/admin/navigation'
 import { messages } from '@/lib/messages'
 
 export function AdminOverviewPage() {
   return (
-    <>
-      <PlaceholderPage
-        title={messages.adminOverview}
-        className="text-2xl font-semibold tracking-tight"
-      />
-
+    <DashboardStatsView title={messages.adminOverview}>
       <section
         aria-labelledby="admin-management-title"
-        className="mt-6 overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]"
+        className="overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]"
       >
         <h2
           id="admin-management-title"
@@ -48,6 +43,6 @@ export function AdminOverviewPage() {
           ))}
         </ul>
       </section>
-    </>
+    </DashboardStatsView>
   )
 }
