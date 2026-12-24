@@ -52,7 +52,7 @@ describe('useChat', () => {
     const { result } = renderHook(() => useChat())
     await act(async () => result.current.setOpen(true))
     await waitFor(() => expect(result.current.messages).toHaveLength(2))
-    expect(mocked.getSession).toHaveBeenCalledWith('s1')
+    expect(mocked.getSession).toHaveBeenCalledWith('s1', expect.any(AbortSignal))
     expect(mocked.createSession).not.toHaveBeenCalled()
   })
 
@@ -221,5 +221,89 @@ describe('useChat', () => {
     unmount()
     await act(async () => resolve({ id: 'late' }))
     expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('stalled_session_setup_times_out_with_a_retryable_error', async () => {
+    vi.useFakeTimers()
+    try {
+      mocked.createSession.mockReturnValueOnce(new Promise(() => {}))
+      const { result } = renderHook(() => useChat())
+      let pending!: Promise<void>
+      act(() => {
+        pending = result.current.send('xin chào')
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001)
+        await pending
+      })
+      expect(result.current.status).toBe('error')
+      expect(result.current.error?.code).toBe('session_timeout')
+
+      mocked.sendMessage.mockReturnValue(fromEvents([token('ok'), done]))
+      await act(async () => result.current.retry())
+      expect(result.current.status).toBe('idle')
+      expect(mocked.createSession).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('timeout_aborts_the_in_flight_session_request', async () => {
+    vi.useFakeTimers()
+    try {
+      let signal: AbortSignal | undefined
+      mocked.createSession.mockImplementationOnce((s?: AbortSignal) => {
+        signal = s
+        return new Promise(() => {})
+      })
+      const { result } = renderHook(() => useChat())
+      await act(async () => result.current.setOpen(true))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001)
+      })
+      expect(signal?.aborted).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('timeout_while_opening_is_visible_and_retry_starts_a_new_setup', async () => {
+    vi.useFakeTimers()
+    try {
+      mocked.createSession.mockReturnValueOnce(new Promise(() => {}))
+      const { result } = renderHook(() => useChat())
+      await act(async () => result.current.setOpen(true))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001)
+      })
+      expect(result.current.error?.code).toBe('session_timeout')
+
+      await act(async () => result.current.retry())
+      expect(mocked.createSession).toHaveBeenCalledTimes(2)
+      expect(result.current.error).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('an_old_timeout_does_not_drop_a_newer_session', async () => {
+    vi.useFakeTimers()
+    try {
+      mocked.createSession
+        .mockReturnValueOnce(new Promise(() => {})) // setup A stalls
+        .mockResolvedValue({ id: 'b' })
+      mocked.sendMessage.mockImplementation(() => fromEvents([token('ok'), done]))
+      const { result } = renderHook(() => useChat())
+      await act(async () => result.current.setOpen(true))
+      act(() => result.current.reset())
+      await act(async () => result.current.send('one'))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_001) // A's deadline fires after B is in place
+      })
+      await act(async () => result.current.send('two'))
+      expect(mocked.createSession).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

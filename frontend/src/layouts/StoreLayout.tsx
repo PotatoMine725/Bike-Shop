@@ -1,15 +1,13 @@
 import { useState, useSyncExternalStore } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-
-import { messages } from '@/lib/messages'
+import { Outlet, useNavigate } from 'react-router-dom'
 
 import { logout } from '@/features/auth/api'
 import { clearAccessToken, getAccessToken, subscribeToAuthChanges } from '@/features/auth/session'
 import { ChatWidget } from '@/features/chat'
 import { clearStoredChatSession } from '@/features/chat/session'
-
-const linkStyle =
-  'flex min-h-14 items-center gap-2 border-b-2 border-transparent hover:text-blue-700 aria-[current=page]:border-blue-700 aria-[current=page]:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700'
+import { StoreFooter } from '@/layouts/StoreFooter'
+import { StoreHeader } from '@/layouts/StoreHeader'
+import { messages } from '@/lib/messages'
 
 export function StoreLayout() {
   const navigate = useNavigate()
@@ -34,54 +32,23 @@ export function StoreLayout() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 text-slate-900 sm:px-8">
-      <nav className="flex flex-wrap gap-x-4 border-b border-slate-200 text-sm font-semibold sm:gap-x-8 sm:text-base">
-        <NavLink to="/" end className={linkStyle}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 40 26"
-            className="w-8 text-blue-700 sm:w-10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="8" cy="18" r="6.5" />
-            <circle cx="32" cy="18" r="6.5" />
-            <path d="M8 18 16 8h12L20 18H8Zm12 0L14 4m-3 0h6m15 14L26 2h5" />
-          </svg>
-          {messages.home}
-        </NavLink>
-        <NavLink to="/products" className={linkStyle}>
-          {messages.products}
-        </NavLink>
-        <NavLink to="/cart" className={linkStyle}>
-          {messages.cart}
-        </NavLink>
-        {accessToken ? (
-          <button
-            className={`${linkStyle} disabled:cursor-not-allowed disabled:opacity-60`}
-            disabled={loggingOut}
-            onClick={() => void handleLogout()}
-            type="button"
-          >
-            {loggingOut ? messages.authProcessing : messages.logout}
-          </button>
-        ) : (
-          <NavLink to="/login" className={linkStyle}>
-            {messages.login}
-          </NavLink>
-        )}
-      </nav>
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-neutral-900">
+      <StoreHeader accessToken={accessToken} loggingOut={loggingOut} onLogout={handleLogout} />
+
       {logoutError && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {logoutError}
-        </p>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8">
+          <p role="alert" className="rounded-md bg-red-50 px-4 py-2 text-sm text-red-700">
+            {logoutError}
+          </p>
+        </div>
       )}
-      <main className="py-12 sm:py-20">
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-8 sm:py-16">
         <Outlet />
       </main>
+
+      <StoreFooter />
+
       {/* key: remount on login/logout so a previous transcript never leaks across accounts */}
       <ChatWidget key={accessToken ?? 'guest'} />
     </div>
