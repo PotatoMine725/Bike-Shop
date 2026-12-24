@@ -2,6 +2,8 @@ import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AuthPage } from '@/features/auth/AuthPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { CartPage } from '@/features/cart/CartPage'
 import { ProductDetailPage } from '@/features/catalog/ProductDetailPage'
 import { ProductListPage } from '@/features/catalog/ProductListPage'
@@ -13,8 +15,6 @@ import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
 
 const placeholders = [
-  ['forgot-password', messages.forgotPassword],
-  ['reset-password', messages.resetPassword],
   ['auth/callback', messages.authCallback],
   ['account', messages.account],
 ] as const
@@ -56,6 +56,8 @@ export function StoreRoutes() {
         <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         {placeholders.map(([path, title]) => (
           <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
         ))}
