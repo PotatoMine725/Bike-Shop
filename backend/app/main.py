@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
+from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.chatbot.admin_router import router as admin_kb_router
 from app.modules.chatbot.errors import ApiError, api_error_handler
@@ -61,7 +62,7 @@ app.add_exception_handler(ApiError, api_error_handler)
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    """Chatbot endpoints use the API's common `{code, message}` error shape (CHAT-086)."""
+    """Chatbot, catalog and cart endpoints use the API's common `{code, message}` error shape."""
     if request.url.path.startswith(
         (
             "/api/admin/kb-documents",
@@ -69,6 +70,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/products",
             "/api/categories",
             "/api/brands",
+            "/api/cart",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}
@@ -90,6 +92,7 @@ async def health() -> dict[str, str]:
 
 api.include_router(auth_router)
 api.include_router(catalog_router)
+api.include_router(cart_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 app.include_router(api)
