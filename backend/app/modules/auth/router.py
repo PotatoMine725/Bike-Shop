@@ -17,6 +17,7 @@ from app.modules.auth.models import User
 from app.modules.auth.repository import InvalidatedTokenRepository, UserRepository
 from app.modules.auth.schemas import (
     ChangePasswordRequest,
+    CurrentUserResponse,
     FacebookLoginRequest,
     FacebookLoginResponse,
     GoogleLoginRequest,
@@ -234,5 +235,9 @@ async def change_password(
 
 
 @router.get("/me")
-async def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
-    return _user_response(current_user)
+async def me(
+    session: Session,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> CurrentUserResponse:
+    roles = await UserRepository(session).list_roles(current_user.id)
+    return CurrentUserResponse(**_user_response(current_user).model_dump(), roles=roles)

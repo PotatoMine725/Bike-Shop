@@ -1,10 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import InvalidatedToken, User, UserRole
+from app.modules.auth.models import InvalidatedToken, Role, User, UserRole
 
 
 class UserRepository:
@@ -34,11 +34,34 @@ class UserRepository:
         )
         return found is not None
 
-    async def add(self, user: User) -> User:
+    async def lock_role(self, role_name: str) -> bool:
+        """Holds the role row until the transaction ends; False if the role does not exist."""
+        found = await self.session.scalar(
+            select(Role.name).where(Role.name == role_name).with_for_update()
+        )
+        return found is not None
+
+    async def role_is_held(self, role_name: str) -> bool:
+        found = await self.session.scalar(
+            select(UserRole.user_id).where(UserRole.role_name == role_name).limit(1)
+        )
+        return found is not None
+
+    async def list_roles(self, user_id: str) -> list[str]:
+        names = await self.session.scalars(
+            select(UserRole.role_name)
+            .where(UserRole.user_id == user_id)
+            .order_by(UserRole.role_name)
+        )
+        return list(names)
+
+    async def insert(self, user: User) -> None:
+        """Flushes so that a taken username or social id fails here; the caller commits."""
         self.session.add(user)
-        await self.session.commit()
-        await self.session.refresh(user)
-        return user
+        await self.session.flush()
+
+    async def grant_role(self, user_id: str, role_name: str) -> None:
+        await self.session.execute(insert(UserRole).values(user_id=user_id, role_name=role_name))
 
 
 class InvalidatedTokenRepository:
