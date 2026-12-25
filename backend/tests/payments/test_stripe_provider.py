@@ -134,6 +134,35 @@ async def test_sdk_errors_become_provider_errors(error):
         await _provider(_Sessions(error)).create_session(REQUEST)
 
 
+@pytest.mark.parametrize(
+    "extra, order_id",
+    [({"metadata": {"order_id": "42"}}, "42"), ({"metadata": {}}, None), ({}, None)],
+    ids=["ours", "no order_id", "no metadata"],
+)
+async def test_retrieved_session_carries_the_order_id(extra, order_id):
+    """Read from a real StripeObject, which is not a dict."""
+    obj = stripe.checkout.Session.construct_from(
+        {
+            "id": "cs_test_1",
+            "object": "checkout.session",
+            "url": None,
+            "status": "complete",
+            "payment_status": "paid",
+            "amount_total": 38_650_000,
+            "currency": "vnd",
+            "payment_intent": "pi_test_1",
+            **extra,
+        },
+        "sk_test_x",
+    )
+    sessions = _Sessions()
+    sessions.retrieve = lambda session_id: obj
+
+    session = await _provider(sessions).retrieve_session("cs_test_1")
+
+    assert session.order_id == order_id
+
+
 async def test_provider_error_keeps_kind_and_request_id():
     error = stripe.InvalidRequestError("Invalid email: an.nguyen@example.com", param="x")
     error.request_id = "req_123"

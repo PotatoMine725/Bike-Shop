@@ -1,6 +1,6 @@
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import Row
@@ -23,9 +23,12 @@ from app.modules.orders.schemas import (
 )
 from app.modules.payments.provider import (
     CheckoutRequest,
+    CheckoutSession,
     PaidSession,
     PaymentProvider,
     PaymentProviderError,
+    close_session,
+    paid_session,
 )
 
 log = logging.getLogger(__name__)
@@ -37,6 +40,19 @@ CART_EMPTY = ApiError(409, "cart_empty", "Giỏ hàng đang trống.")
 PAYMENT_PROVIDER_ERROR = ApiError(
     502, "payment_provider_error", "Cổng thanh toán đang gặp sự cố, vui lòng thử lại sau."
 )
+ORDER_NOT_CANCELLABLE = ApiError(
+    409,
+    "order_not_cancellable",
+    "Chỉ huỷ được đơn đang chờ thanh toán. Đơn đã thanh toán, vui lòng liên hệ cửa hàng.",
+)
+ORDER_ALREADY_PAID = ApiError(
+    409,
+    "order_already_paid",
+    "Đơn hàng đã được thanh toán, không huỷ được.",
+)
+
+
+ORDER_CANCELLED = ApiError(409, "order_cancelled", "Đơn hàng đã bị huỷ, vui lòng đặt lại.")
 
 
 def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None:
@@ -142,6 +158,83 @@ class OrderService:
             await self.repo.remove_from_cart(cart_id, await self.repo.item_quantities(order_id))
         return True
 
+    async def close_and_cancel(
+        self,
+        order_id: int,
+        provider: PaymentProvider | None,
+        changed_by: str | None,
+        on_paid: Callable[[int], None],
+    ) -> CheckoutSession | None:
+        """Cancels an order waiting for payment, first making sure it can no longer be paid.
+
+        If the customer has paid already (the webhook is late or lost), nothing is cancelled:
+        the session goes through `mark_paid` and is returned. Otherwise returns None; the order
+        is then cancelled, unless it had stopped waiting for payment meanwhile.
+
+        `on_paid(order_id)` is called once, after commit, if this call made the order `paid`: the
+        caller queues the `order_paid` mail there, without blocking its event loop.
+
+        Raises PaymentProviderError, leaving the order as it is, if the session cannot be
+        closed. Commits; no transaction is open while the provider is called.
+        """
+        session_id = await self.repo.get_checkout_session_id(order_id)
+        if session_id is None:
+            # Checkout may be saving one right now. It does so under the order row lock, so
+            # look again while holding it, and cancel in the same transaction.
+            await self.repo.lock_status(order_id)
+            session_id = await self.repo.get_checkout_session_id(order_id)
+        if session_id is not None:
+            await self.session.commit()
+            if provider is None:
+                raise PaymentProviderError("no payment provider configured", kind="NotConfigured")
+            session = await close_session(provider, session_id)
+            if session.status == "complete":
+                paid_now = await self.mark_paid(order_id, paid_session(session))
+                await self.session.commit()
+                if paid_now:
+                    on_paid(order_id)
+                return session
+        await self.cancel_order(order_id, changed_by)
+        await self.session.commit()
+        return None
+
+    async def list_overdue(self, limit: int = 50) -> list[int]:
+        """Orders the expiry job should settle now."""
+        return await self.repo.list_overdue(limit)
+
+    async def cancel_own(
+        self,
+        user_id: str,
+        code: str,
+        provider: PaymentProvider,
+        on_paid: Callable[[int], None],
+    ) -> OrderOut:
+        """The customer cancels their unpaid order. Also succeeds if the `expired` webhook or
+        the expiry job cancels it while this request is running."""
+        order_id = await self.repo.find_own_order(user_id, code)
+        if order_id is None:
+            raise ORDER_NOT_FOUND
+        if await self.repo.get_status(order_id) != "pending_payment":
+            raise ORDER_NOT_CANCELLABLE
+        try:
+            completed = await self.close_and_cancel(order_id, provider, user_id, on_paid)
+        except PaymentProviderError as e:
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.warning(
+                "order %s: could not close its session: %s (Stripe request %s)",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
+            raise PAYMENT_PROVIDER_ERROR from None
+        if completed is not None:
+            paid = completed.payment_status == "paid"
+            raise ORDER_ALREADY_PAID if paid else ORDER_NOT_CANCELLABLE
+        order = await self.get_detail(order_id)
+        if order.status != "cancelled":
+            raise ORDER_NOT_CANCELLABLE
+        return order
+
     async def quote(self, user_id: str) -> QuoteOut:
         """Amounts of the current cart, computed exactly like checkout. Locks and writes
         nothing, so the figures may differ from a checkout made later."""
@@ -167,7 +260,9 @@ class OrderService:
         Prices come from the DB, never from the client. The cart is left as it is: it is only
         trimmed once the order is paid (#64). Stripe is called only after the order commits, with
         no transaction open, so no lock is held while waiting for it. If the session cannot be
-        created, the order is cancelled (stock returned) and the customer can order again.
+        created, the order is cancelled (stock returned) and the customer can order again. If the
+        order was cancelled while the session was being created, the session is closed and no
+        payment link is given out.
         """
         order_id = await self._create_order(user_id, data)
         request = await self._checkout_request(order_id, frontend_url)
@@ -186,9 +281,31 @@ class OrderService:
             await self.cancel_order(order_id, changed_by=None)
             await self.session.commit()
             raise PAYMENT_PROVIDER_ERROR from e
+        # Under the order row lock: a cancel either sees the session or has already happened.
+        if await self.repo.lock_status(order_id) != "pending_payment":
+            await self.session.commit()
+            await self._close_unused_session(order_id, provider, session.id)
+            raise ORDER_CANCELLED
         await self.repo.set_checkout_session(order_id, session.id, session.url)
         await self.session.commit()
         return await self.get_detail(order_id)
+
+    async def _close_unused_session(
+        self, order_id: int, provider: PaymentProvider, session_id: str
+    ) -> None:
+        """Closes a session whose order was cancelled before it could be saved. Nobody has its
+        URL and it expires on its own, so a failure is only logged."""
+        try:
+            await close_session(provider, session_id)
+        except PaymentProviderError as e:
+            log.error(
+                "order %s: cancelled, but its session %s could not be closed: %s "
+                "(Stripe request %s)",
+                order_id,
+                session_id,
+                e.kind,
+                e.request_id,
+            )
 
     async def _checkout_request(self, order_id: int, frontend_url: str) -> CheckoutRequest:
         """What Stripe needs, read after the order committed. Ends the read transaction."""

@@ -44,6 +44,7 @@ class CheckoutSession:
     amount_total: int | None
     currency: str | None
     payment_intent_id: str | None
+    order_id: str | None = None  # metadata.order_id
 
 
 @dataclass(frozen=True)
@@ -64,3 +65,37 @@ class PaymentProvider(Protocol):
     async def retrieve_session(self, session_id: str) -> CheckoutSession: ...
 
     async def expire_session(self, session_id: str) -> CheckoutSession: ...
+
+
+def paid_session(session: CheckoutSession) -> PaidSession:
+    return PaidSession(
+        session_id=session.id,
+        payment_status=session.payment_status,
+        amount_total=session.amount_total,
+        currency=session.currency,
+        order_id=session.order_id,
+        payment_intent_id=session.payment_intent_id,
+    )
+
+
+async def close_session(provider: PaymentProvider, session_id: str) -> CheckoutSession:
+    """Makes sure the session cannot be paid from now on, and returns its final state:
+    `expired`, or `complete` if the customer got there first.
+
+    Raises PaymentProviderError if the provider did not answer or the session is still `open`;
+    the order must then be left as it is. Call it with no transaction open.
+    """
+    session = await provider.retrieve_session(session_id)
+    if session.status != "open":
+        return session
+    try:
+        session = await provider.expire_session(session_id)
+    except PaymentProviderError:
+        # Expiry is refused when the customer has just paid: look again.
+        session = await provider.retrieve_session(session_id)
+        if session.status == "open":
+            raise
+        return session
+    if session.status == "open":
+        raise PaymentProviderError("session still open after expiry", kind="StillOpen")
+    return session

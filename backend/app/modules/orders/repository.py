@@ -12,6 +12,8 @@ from app.modules.payments.models import Payment
 # Payment deadline after creation. Stripe wants a Checkout Session to expire at least 30 minutes
 # after Stripe creates it; 35 leaves room for slow networks, SDK retries and clock skew.
 HOLD_STOCK_FOR = timedelta(minutes=35)
+# How long past the deadline the expiry job waits, so the `expired` webhook normally wins.
+EXPIRY_GRACE = timedelta(minutes=2)
 
 
 class OrderRepository:
@@ -206,6 +208,30 @@ class OrderRepository:
             .where(Payment.order_id == order_id)
             .values(stripe_session_id=session_id, checkout_url=url, updated_at=func.now())
         )
+
+    async def get_status(self, order_id: int) -> str | None:
+        return await self.session.scalar(select(Order.status).where(Order.id == order_id))
+
+    async def get_checkout_session_id(self, order_id: int) -> str | None:
+        return await self.session.scalar(
+            select(Payment.stripe_session_id).where(Payment.order_id == order_id)
+        )
+
+    async def list_overdue(self, limit: int) -> list[int]:
+        """Unpaid orders past their deadline (plus the grace period), oldest first. Payments
+        in `review` wait for a person."""
+        rows = await self.session.scalars(
+            select(Order.id)
+            .join(Payment, Payment.order_id == Order.id)
+            .where(
+                Order.status == "pending_payment",
+                Order.expires_at < func.now() - EXPIRY_GRACE,
+                Payment.status == "pending",
+            )
+            .order_by(Order.expires_at, Order.id)
+            .limit(limit)
+        )
+        return list(rows)
 
     async def find_own_order(self, user_id: str, code: str) -> int | None:
         """Id of the user's order with this code (codes are upper case); None otherwise."""
