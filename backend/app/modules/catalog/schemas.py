@@ -21,6 +21,14 @@ class ErrorBody(BaseModel):
     message: str
 
 
+def error_responses(**codes: str) -> dict[int | str, dict]:
+    """OpenAPI error responses, e.g. `error_responses(e404="product_not_found")`."""
+    return {
+        int(status[1:]): {"model": ErrorBody, "description": f"`code`: {names}"}
+        for status, names in codes.items()
+    }
+
+
 class ProductListItem(ProductSummary):
     brand_slug: str
     category_slug: str

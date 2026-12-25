@@ -11,6 +11,8 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
+from app.modules.catalog.admin_router import router as admin_catalog_router
+from app.modules.catalog.admin_variant_router import router as admin_variant_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.chatbot.admin_router import router as admin_kb_router
 from app.modules.chatbot.errors import ApiError, api_error_handler
@@ -68,7 +70,10 @@ async def validation_handler(request: Request, exc: RequestValidationError):
     shape."""
     if request.url.path.startswith(
         (
+            "/api/admin/categories",
             "/api/admin/kb-documents",
+            "/api/admin/products",
+            "/api/admin/variants",
             "/api/chat",
             "/api/products",
             "/api/categories",
@@ -101,4 +106,6 @@ api.include_router(orders_router)
 api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
+api.include_router(admin_catalog_router)
+api.include_router(admin_variant_router)
 app.include_router(api)
