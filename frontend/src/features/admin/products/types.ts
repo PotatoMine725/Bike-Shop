@@ -1,3 +1,6 @@
+import type { ProductImage } from './images/productImage'
+import type { ProductVariant } from './variants/variant'
+
 export type AdminProductType = 'bike' | 'part' | 'accessory'
 export type AdminProductStatusFilter = 'all' | 'active' | 'inactive'
 
@@ -24,6 +27,13 @@ export interface AdminProductCategory {
 export interface AdminProductBrand {
   id: string
   name: string
+}
+
+export interface AdminProductDetail extends AdminProduct {
+  brand_id: string
+  description: string
+  variants: ProductVariant[]
+  images: ProductImage[]
 }
 
 export interface AdminProductFilters {

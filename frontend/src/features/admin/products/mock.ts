@@ -1,12 +1,29 @@
 import { DuplicateProductSlugError, type ProductCreateData } from './create/productCreate'
+import {
+  createLocalProductImage,
+  detachVariantImages,
+  moveProductImage,
+  orderedProductImages,
+  releaseProductImage,
+  removeLocalProductImage,
+  type ImageDirection,
+  type ProductImage,
+} from './images/productImage'
 import type {
   AdminProduct,
   AdminProductBrand,
   AdminProductCategory,
+  AdminProductDetail,
   AdminProductQuery,
   AdminProductResult,
   AdminProductType,
 } from './types'
+import {
+  calculateProductInventory,
+  DuplicateVariantSkuError,
+  type ProductVariant,
+  type VariantData,
+} from './variants/variant'
 
 const categoryDefinitions = {
   road: { name: 'Đường trường', type: 'bike' },
@@ -33,6 +50,8 @@ export const mockProductBrands: AdminProductBrand[] = [
   { id: 'velo', name: 'Velo' },
   { id: 'urban', name: 'Urban' },
 ]
+
+const brandIdByName = new Map(mockProductBrands.map((brand) => [brand.name, brand.id]))
 
 type FixtureProduct = Omit<AdminProduct, 'category_name' | 'category_id'> & {
   category_id: keyof typeof categoryDefinitions
@@ -206,19 +225,39 @@ const fixtureProducts: FixtureProduct[] = [
   },
 ]
 
-function buildInitialMockProducts(): AdminProduct[] {
+function buildInitialMockProducts(): AdminProductDetail[] {
   return fixtureProducts.map((product) => ({
     ...product,
     category_name: categoryDefinitions[product.category_id].name,
+    brand_id: brandIdByName.get(product.brand_name) ?? 'aero',
+    description: '',
+    variants: [
+      {
+        id: `${product.id}-default`,
+        product_id: product.id,
+        sku: product.slug.toUpperCase(),
+        attributes: {},
+        price: product.min_price,
+        compare_at_price: null,
+        stock: product.stock,
+        weight_g: null,
+      },
+    ],
+    images: [],
   }))
 }
 
-let mockProducts: AdminProduct[] = buildInitialMockProducts()
+let mockProducts: AdminProductDetail[] = buildInitialMockProducts()
 let nextCreatedProductId = 1
+let nextCreatedVariantId = 1
 
 export function resetMockAdminProducts(): void {
+  for (const product of mockProducts) {
+    for (const image of product.images) releaseProductImage(image)
+  }
   mockProducts = buildInitialMockProducts()
   nextCreatedProductId = 1
+  nextCreatedVariantId = 1
 }
 
 function normalizeSearch(value: string): string {
@@ -228,6 +267,29 @@ function normalizeSearch(value: string): string {
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/đ/g, 'd')
+}
+
+function cloneDetail(product: AdminProductDetail): AdminProductDetail {
+  return {
+    ...product,
+    variants: product.variants.map((variant) => ({
+      ...variant,
+      attributes: { ...variant.attributes },
+    })),
+    images: orderedProductImages(product.images).map((image) => ({ ...image })),
+  }
+}
+
+function findProductOrReject(productId: string): AdminProductDetail {
+  const found = mockProducts.find((product) => product.id === productId)
+  if (!found) throw new Error('Product not found')
+  return found
+}
+
+function syncInventory(product: AdminProductDetail): void {
+  const { min_price, stock } = calculateProductInventory(product.variants)
+  product.min_price = min_price
+  product.stock = stock
 }
 
 export function queryAdminProducts(
@@ -261,6 +323,11 @@ export function getMockAdminProducts(query: AdminProductQuery): Promise<AdminPro
   return Promise.resolve(queryAdminProducts(mockProducts, query))
 }
 
+export function getMockAdminProduct(productId: string): Promise<AdminProductDetail | null> {
+  const found = mockProducts.find((product) => product.id === productId)
+  return Promise.resolve(found ? cloneDetail(found) : null)
+}
+
 export function createMockAdminProduct(data: ProductCreateData): Promise<AdminProduct> {
   const slug = data.slug.trim().toLowerCase()
   if (mockProducts.some((product) => product.slug.toLowerCase() === slug)) {
@@ -273,19 +340,194 @@ export function createMockAdminProduct(data: ProductCreateData): Promise<AdminPr
   if (!category || !brand) {
     return Promise.reject(new Error('Invalid category or brand'))
   }
-  const created: AdminProduct = {
+  const created: AdminProductDetail = {
     id: `demo-product-${nextCreatedProductId++}`,
     name: data.name.trim(),
     slug,
     type: data.type,
     category_id: category.id,
     category_name: category.name,
+    brand_id: brand.id,
     brand_name: brand.name,
     description: data.description.trim(),
     min_price: 0,
     stock: 0,
     is_active: data.is_active,
+    variants: [],
+    images: [],
   }
   mockProducts.push(created)
-  return Promise.resolve(created)
+  return Promise.resolve(cloneDetail(created))
+}
+
+export function updateMockAdminProduct(
+  productId: string,
+  data: ProductCreateData,
+): Promise<AdminProductDetail> {
+  try {
+    const product = findProductOrReject(productId)
+    const slug = data.slug.trim().toLowerCase()
+    if (mockProducts.some((item) => item.id !== productId && item.slug.toLowerCase() === slug)) {
+      return Promise.reject(new DuplicateProductSlugError())
+    }
+    const category = mockProductCategories.find(
+      (item) => item.id === data.category_id && item.type === data.type,
+    )
+    const brand = mockProductBrands.find((item) => item.id === data.brand_id)
+    if (!category || !brand) {
+      return Promise.reject(new Error('Invalid category or brand'))
+    }
+    product.name = data.name.trim()
+    product.slug = slug
+    product.type = data.type
+    product.category_id = category.id
+    product.category_name = category.name
+    product.brand_id = brand.id
+    product.brand_name = brand.name
+    product.description = data.description.trim()
+    product.is_active = data.is_active
+    return Promise.resolve(cloneDetail(product))
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to update product'))
+  }
+}
+
+export function setMockProductStatus(productId: string, active: boolean): Promise<void> {
+  try {
+    const product = findProductOrReject(productId)
+    product.is_active = active
+    return Promise.resolve()
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to update status'))
+  }
+}
+
+export function deleteMockAdminProduct(productId: string): Promise<void> {
+  const index = mockProducts.findIndex((product) => product.id === productId)
+  if (index < 0) return Promise.reject(new Error('Product not found'))
+  const [removed] = mockProducts.splice(index, 1)
+  for (const image of removed.images) releaseProductImage(image)
+  return Promise.resolve()
+}
+
+export function saveMockProductVariant(
+  productId: string,
+  data: VariantData,
+  variantId?: string,
+): Promise<ProductVariant> {
+  try {
+    const product = findProductOrReject(productId)
+    const sku = data.sku.trim()
+    const normalizedSku = sku.toLowerCase()
+    const duplicate = mockProducts.some((item) =>
+      item.variants.some(
+        (variant) => variant.id !== variantId && variant.sku.trim().toLowerCase() === normalizedSku,
+      ),
+    )
+    if (duplicate) return Promise.reject(new DuplicateVariantSkuError())
+
+    if (variantId) {
+      const existing = product.variants.find((variant) => variant.id === variantId)
+      if (!existing) return Promise.reject(new Error('Variant not found for product'))
+      existing.sku = sku
+      existing.attributes = { ...data.attributes }
+      existing.price = data.price
+      existing.compare_at_price = data.compare_at_price
+      existing.stock = data.stock
+      existing.weight_g = data.weight_g
+      syncInventory(product)
+      return Promise.resolve({ ...existing, attributes: { ...existing.attributes } })
+    }
+
+    const created: ProductVariant = {
+      id: `demo-variant-${nextCreatedVariantId++}`,
+      product_id: product.id,
+      sku,
+      attributes: { ...data.attributes },
+      price: data.price,
+      compare_at_price: data.compare_at_price,
+      stock: data.stock,
+      weight_g: data.weight_g,
+    }
+    product.variants.push(created)
+    syncInventory(product)
+    return Promise.resolve({ ...created, attributes: { ...created.attributes } })
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to save variant'))
+  }
+}
+
+export function deleteMockProductVariant(productId: string, variantId: string): Promise<void> {
+  try {
+    const product = findProductOrReject(productId)
+    const index = product.variants.findIndex((variant) => variant.id === variantId)
+    if (index < 0) return Promise.reject(new Error('Variant not found'))
+    product.variants.splice(index, 1)
+    product.images = detachVariantImages(product.images, variantId)
+    syncInventory(product)
+    return Promise.resolve()
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to delete variant'))
+  }
+}
+
+export function addMockProductImage(
+  productId: string,
+  file: File,
+  variantId: string | null,
+): Promise<ProductImage> {
+  try {
+    const product = findProductOrReject(productId)
+    if (variantId !== null && !product.variants.some((variant) => variant.id === variantId)) {
+      return Promise.reject(new Error('Variant not found for product'))
+    }
+    const image = createLocalProductImage(file, product.id, variantId, product.images.length)
+    product.images = [...orderedProductImages(product.images), image]
+    return Promise.resolve({ ...image })
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to upload image'))
+  }
+}
+
+export function moveMockProductImage(
+  productId: string,
+  imageId: string,
+  direction: ImageDirection,
+): Promise<void> {
+  try {
+    const product = findProductOrReject(productId)
+    product.images = moveProductImage(product.images, imageId, direction)
+    return Promise.resolve()
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to reorder image'))
+  }
+}
+
+export function assignMockProductImage(
+  productId: string,
+  imageId: string,
+  variantId: string | null,
+): Promise<void> {
+  try {
+    const product = findProductOrReject(productId)
+    if (variantId !== null && !product.variants.some((variant) => variant.id === variantId)) {
+      return Promise.reject(new Error('Variant not found for product'))
+    }
+    const image = product.images.find((item) => item.id === imageId)
+    if (!image) return Promise.reject(new Error('Image not found'))
+    image.variant_id = variantId
+    return Promise.resolve()
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to assign image'))
+  }
+}
+
+export function deleteMockProductImage(productId: string, imageId: string): Promise<void> {
+  try {
+    const product = findProductOrReject(productId)
+    product.images = removeLocalProductImage(product.images, imageId)
+    return Promise.resolve()
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error('Unable to delete image'))
+  }
 }

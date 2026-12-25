@@ -1,10 +1,18 @@
+import type { ReactNode } from 'react'
+
 import { messages } from '@/lib/messages'
 
 import type { AdminProduct } from './types'
 
 const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
-export function ProductListTable({ products }: { products: readonly AdminProduct[] }) {
+export function ProductListTable({
+  products,
+  renderActions,
+}: {
+  products: readonly AdminProduct[]
+  renderActions?: (product: AdminProduct) => ReactNode
+}) {
   return (
     <div
       role="region"
@@ -36,6 +44,11 @@ export function ProductListTable({ products }: { products: readonly AdminProduct
             <th scope="col" className="px-4 py-3 text-left font-semibold whitespace-nowrap">
               {messages.adminProductStatus}
             </th>
+            {renderActions && (
+              <th scope="col" className="px-4 py-3 text-left font-semibold whitespace-nowrap">
+                {messages.productManagement.actions}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-[color:var(--admin-color-border)]">
@@ -71,6 +84,7 @@ export function ProductListTable({ products }: { products: readonly AdminProduct
                   {product.is_active ? messages.adminProductActive : messages.adminProductInactive}
                 </span>
               </td>
+              {renderActions && <td className="px-4 py-3">{renderActions(product)}</td>}
             </tr>
           ))}
         </tbody>
