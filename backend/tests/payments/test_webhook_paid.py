@@ -211,3 +211,19 @@ async def test_already_paid_order_is_left_alone(send, session_factory, mails):
     assert await order_state(session_factory, order_id) == ("paid", "paid", None, "pi_test_1", True)
     assert len(await _history(session_factory, order_id)) == 1
     assert mails == [(order_id, "order_paid")]
+
+
+async def test_valid_payment_after_a_review_clears_the_reason(send, session_factory, mails):
+    user_id = await make_user(session_factory)
+    order_id = await order_with_session(session_factory, user_id, "cs_test_1")
+    wrong = checkout_session("cs_test_1", order_id, TOTAL - 1)
+    assert (await send(event("checkout.session.completed", wrong))).status_code == 200
+    assert (await order_state(session_factory, order_id))[1:3] == ("review", "amount_mismatch")
+
+    r = await send(
+        event("checkout.session.completed", checkout_session("cs_test_1", order_id, TOTAL))
+    )
+
+    assert r.status_code == 200, r.text
+    assert await order_state(session_factory, order_id) == ("paid", "paid", None, "pi_test_1", True)
+    assert mails == [(order_id, "order_paid")]
