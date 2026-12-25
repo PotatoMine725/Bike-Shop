@@ -1,14 +1,16 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 
-import { getMockDashboardStats } from './mock'
 import type { DateRange } from './types'
 
 export function useDashboardStats(range: DateRange) {
-  const source = import.meta.env.DEV ? 'demo' : 'unavailable'
+  const isDemo = import.meta.env.DEV
+  const source = isDemo ? ('demo' as const) : ('unavailable' as const)
   const query = useQuery({
     queryKey: ['admin', 'stats', source, range.from, range.to],
-    queryFn: source === 'demo' ? () => getMockDashboardStats(range) : skipToken,
-    placeholderData: source === 'demo' ? keepPreviousData : undefined,
+    queryFn: import.meta.env.DEV
+      ? async () => (await import('./mock')).getMockDashboardStats(range)
+      : skipToken,
+    placeholderData: isDemo ? keepPreviousData : undefined,
   })
 
   return { ...query, source }

@@ -11,6 +11,10 @@ vi.mock('./mock', () => ({ getMockDashboardStats: vi.fn() }))
 const stats: DashboardStats = {
   revenue: 12_500_000,
   total_orders: 3,
+  top_products: [{ product_id: 'road', product_name: 'Aero R2', quantity_sold: 4 }],
+  low_stock_variants: [
+    { sku: 'AERO-R2-M', product_name: 'Aero R2', variant_label: 'M / Đen', stock: 0 },
+  ],
   orders_by_status: {
     pending_payment: 1,
     paid: 1,
@@ -25,6 +29,8 @@ const stats: DashboardStats = {
 const empty: DashboardStats = {
   revenue: 0,
   total_orders: 0,
+  top_products: [],
+  low_stock_variants: [],
   orders_by_status: {
     pending_payment: 0,
     paid: 0,
@@ -70,6 +76,8 @@ test('announces loading and then renders the metrics and order counts', async ()
   expect(await screen.findByText('12.500.000đ')).toBeInTheDocument()
   expect(screen.getByText('Dữ liệu demo')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Đơn hàng theo trạng thái' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Sản phẩm bán chạy' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Cảnh báo tồn kho' })).toBeInTheDocument()
 })
 
 test('shows the empty message and zero-valued statistics for an empty range', async () => {
@@ -80,6 +88,8 @@ test('shows the empty message and zero-valued statistics for an empty range', as
     await screen.findByText('Không có đơn hàng trong khoảng thời gian đã chọn.'),
   ).toBeInTheDocument()
   expect(screen.getByText('0đ')).toBeInTheDocument()
+  expect(screen.getByText('Chưa có sản phẩm bán trong khoảng thời gian này.')).toBeInTheDocument()
+  expect(screen.getByText('Không có SKU cần bổ sung tồn kho.')).toBeInTheDocument()
   const table = screen.getByRole('table')
   expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(7)
 })
@@ -106,6 +116,8 @@ test('keeps the current data until a valid changed range is applied', async () =
   const changedStats: DashboardStats = {
     revenue: 23_000_000,
     total_orders: 4,
+    top_products: [{ product_id: 'mtb', product_name: 'Trail M1', quantity_sold: 7 }],
+    low_stock_variants: stats.low_stock_variants,
     orders_by_status: { ...stats.orders_by_status, delivered: 2 },
   }
   vi.mocked(getMockDashboardStats).mockResolvedValueOnce(stats).mockResolvedValueOnce(changedStats)
@@ -127,6 +139,12 @@ test('keeps the current data until a valid changed range is applied', async () =
   expect(getMockDashboardStats).toHaveBeenLastCalledWith({ from: '2020-01-01', to: '2020-01-07' })
   const delivered = screen.getByRole('row', { name: /Đã giao/ })
   expect(within(delivered).getByRole('cell', { name: '2' })).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('region', { name: 'Sản phẩm bán chạy' })).getByText('Trail M1'),
+  ).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('region', { name: 'Cảnh báo tồn kho' })).getByText('AERO-R2-M'),
+  ).toBeInTheDocument()
 })
 
 test('shows the integration notice and no demo data in production', () => {
@@ -138,6 +156,8 @@ test('shows the integration notice and no demo data in production', () => {
   )
   expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Kết quả kinh doanh' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Sản phẩm bán chạy' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Cảnh báo tồn kho' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Áp dụng' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Quản lý sản phẩm' })).toBeInTheDocument()
   expect(getMockDashboardStats).not.toHaveBeenCalled()
