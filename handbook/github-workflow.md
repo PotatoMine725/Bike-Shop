@@ -219,8 +219,8 @@ body:
     attributes:
       label: "Tiêu chí chấp nhận"
       value: |
-        - [ ] 
-        - [ ] 
+        - [ ]
+        - [ ]
     validations:
       required: true
   - type: textarea
@@ -261,8 +261,8 @@ body:
     attributes:
       label: "Các bước tái hiện"
       value: |
-        1. 
-        2. 
+        1.
+        2.
     validations:
       required: true
   - type: textarea
@@ -358,10 +358,10 @@ Mỗi PR giải quyết **đúng 1 issue**, nhắm dưới ~400 dòng thay đổ
 Closes #
 
 ## Thay đổi
-- 
+-
 
 ## Cách kiểm tra
-1. 
+1.
 
 ## Ảnh chụp / video (nếu có UI)
 
@@ -521,6 +521,8 @@ Formatter và linter là luật: CI fail thì không merge, không tranh luận 
 - Mã lỗi: 400 dữ liệu sai, 401 chưa đăng nhập, 403 không có quyền, 404 không tìm thấy, 409 xung đột (hết hàng, trùng email), 422 validate Pydantic.
 
 **Migration:** mỗi PR đổi model có đúng 1 migration, tạo bằng `alembic revision --autogenerate -m "<mô tả>"` rồi đọc lại trước khi commit. Hai PR cùng tạo migration → người merge sau sửa `down_revision` để chuỗi không bị rẽ nhánh.
+
+**DB dev cũ mất phân quyền (users.id UUID):** bản đầu của migration `c3e5g7i9k103` xoá và tạo lại bảng `user_roles` mà không sao chép dòng, nên DB dev đã chạy bản đó mất toàn bộ role và không khôi phục được. Cách xử lý: dựng lại DB (`docker compose down -v`, rồi `alembic upgrade head`) hoặc gán lại role bằng tay (`INSERT INTO user_roles (user_id, role_name) ...`). Downgrade `c3e5g7i9k103` và `g8j0l2n4q108` từ chối chạy khi còn user hoặc chat có id UUID, vì UUID không có dạng số nguyên; muốn hạ DB dev thì xoá các dòng đó trước.
 
 **Secret:** không bao giờ hard-code khoá; đọc từ `Settings` (pydantic-settings). Lỡ commit khoá → báo ngay trong issue `p0` và **thu hồi khoá đó**, xoá khỏi lịch sử git là chưa đủ.
 
