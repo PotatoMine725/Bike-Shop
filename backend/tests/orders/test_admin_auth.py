@@ -6,6 +6,7 @@ from .admin_helpers import admin_api  # noqa: F401
 from .conftest import ADDRESS, auth, count, fetch_all, insert_order, make_user
 
 ENDPOINTS = [
+    ("GET", "/api/admin/orders", None),
     ("GET", "/api/admin/orders/{id}", None),
 ]
 

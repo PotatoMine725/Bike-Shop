@@ -157,3 +157,21 @@ class AdminOrderOut(BaseModel):
     items: list[AdminOrderItemOut]
     history: list[AdminHistoryOut]
     payment: AdminPaymentOut
+
+
+class AdminOrderSummaryOut(BaseModel):
+    id: int
+    code: str
+    created_at: datetime
+    status: str
+    payment_status: str
+    total: int
+    contact_email: str
+    recipient: str
+
+
+class AdminOrderListOut(BaseModel):
+    items: list[AdminOrderSummaryOut]
+    page: int
+    page_size: int
+    total: int

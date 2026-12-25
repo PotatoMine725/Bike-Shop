@@ -2,11 +2,13 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.orders.repository import OrderRepository
+from app.modules.orders.repository import AdminOrderFilters, OrderRepository
 from app.modules.orders.schemas import (
     AdminHistoryOut,
     AdminOrderItemOut,
+    AdminOrderListOut,
     AdminOrderOut,
+    AdminOrderSummaryOut,
     AdminPaymentOut,
     AdminUserOut,
     ShippingAddress,
@@ -18,6 +20,17 @@ class AdminOrderService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = OrderRepository(session)
+
+    async def list(
+        self, filters: AdminOrderFilters, page: int, page_size: int
+    ) -> AdminOrderListOut:
+        rows, total = await self.repo.list_all(filters, (page - 1) * page_size, page_size)
+        return AdminOrderListOut(
+            items=[AdminOrderSummaryOut(**r._mapping) for r in rows],
+            page=page,
+            page_size=page_size,
+            total=total,
+        )
 
     async def get(self, order_id: int) -> AdminOrderOut:
         order = await self.repo.get_order(order_id)
