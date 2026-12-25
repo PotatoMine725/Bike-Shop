@@ -24,11 +24,15 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
   const streaming = status === 'streaming'
   const inputLocked = streaming || lockSeconds > 0
 
-  useEffect(() => inputRef.current?.focus(), [])
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
   useEffect(() => {
     if (!inputLocked) inputRef.current?.focus()
   }, [inputLocked])
-  useEffect(() => endRef.current?.scrollIntoView?.({ block: 'end' }), [messages, toolLabel, error])
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end' })
+  }, [messages, toolLabel, error])
 
   const submit = () => {
     const text = value.trim()
