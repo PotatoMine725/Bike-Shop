@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -70,4 +71,33 @@ test('keeps the confirmation open on deletion failure and allows a retry', async
   await user.click(within(dialog).getByRole('button', { name: 'Xóa' }))
   expect(onDelete).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+})
+
+test('moves focus to main when the triggering row is removed after deletion', async () => {
+  const user = userEvent.setup()
+  function RowHost() {
+    const [exists, setExists] = useState(true)
+    return (
+      <main tabIndex={-1}>
+        {exists && (
+          <ProductRowActions
+            product={product}
+            editHref="/admin/products/road/edit"
+            onToggle={vi.fn().mockResolvedValue(undefined)}
+            onDelete={async () => {
+              setExists(false)
+            }}
+          />
+        )}
+      </main>
+    )
+  }
+  render(
+    <MemoryRouter>
+      <RowHost />
+    </MemoryRouter>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Xóa Xe đạp Road' }))
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa' }))
+  expect(screen.getByRole('main')).toHaveFocus()
 })

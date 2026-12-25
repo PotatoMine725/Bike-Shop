@@ -2,7 +2,7 @@ import { messages } from '@/lib/messages'
 
 export interface VariantData {
   sku: string
-  attributes: { size?: string; color?: string }
+  attributes: { size?: string; color?: string; [key: string]: string | undefined }
   price: number
   compare_at_price: number | null
   stock: number
@@ -47,29 +47,36 @@ export function variantFormValues(variant?: ProductVariant): VariantFormValues {
   }
 }
 
-function integer(value: string): number | undefined {
+const MAX_SKU_LENGTH = 64
+const MAX_DB_INTEGER = 2_147_483_647
+
+function integer(value: string, max = Number.MAX_SAFE_INTEGER): number | undefined {
   const trimmed = value.trim()
   if (!/^\d+$/.test(trimmed)) return undefined
   const parsed = Number(trimmed)
-  return Number.isSafeInteger(parsed) ? parsed : undefined
+  return Number.isSafeInteger(parsed) && parsed <= max ? parsed : undefined
 }
 
-export function validateVariant(values: VariantFormValues): VariantValidation {
+export function validateVariant(
+  values: VariantFormValues,
+  existingAttributes: VariantData['attributes'] = {},
+): VariantValidation {
   const errors: VariantErrors = {}
   const sku = values.sku.trim()
   const price = integer(values.price)
-  const stock = integer(values.stock)
+  const stock = integer(values.stock, MAX_DB_INTEGER)
   const comparePrice =
     values.compare_at_price.trim() === '' ? null : integer(values.compare_at_price)
-  const weight = values.weight_g.trim() === '' ? null : integer(values.weight_g)
+  const weight = values.weight_g.trim() === '' ? null : integer(values.weight_g, MAX_DB_INTEGER)
 
   if (!sku) errors.sku = messages.productVariants.skuRequired
+  else if (sku.length > MAX_SKU_LENGTH) errors.sku = messages.productVariants.skuTooLong
   if (price === undefined) errors.price = messages.productVariants.integerInvalid
-  if (stock === undefined) errors.stock = messages.productVariants.integerInvalid
+  if (stock === undefined) errors.stock = messages.productVariants.dbIntegerInvalid
   if (comparePrice === undefined) errors.compare_at_price = messages.productVariants.integerInvalid
   else if (comparePrice !== null && price !== undefined && comparePrice < price)
     errors.compare_at_price = messages.productVariants.comparePriceInvalid
-  if (weight === undefined) errors.weight_g = messages.productVariants.integerInvalid
+  if (weight === undefined) errors.weight_g = messages.productVariants.dbIntegerInvalid
 
   if (
     Object.keys(errors).length ||
@@ -79,7 +86,9 @@ export function validateVariant(values: VariantFormValues): VariantValidation {
     weight === undefined
   )
     return { success: false, errors }
-  const attributes: VariantData['attributes'] = {}
+  const attributes: VariantData['attributes'] = { ...existingAttributes }
+  delete attributes.size
+  delete attributes.color
   if (values.size.trim()) attributes.size = values.size.trim()
   if (values.color.trim()) attributes.color = values.color.trim()
   return {
@@ -92,8 +101,15 @@ export function calculateProductInventory(variants: readonly ProductVariant[]): 
   min_price: number
   stock: number
 } {
+  let stock = 0
+  for (const variant of variants) {
+    if (!Number.isSafeInteger(stock + variant.stock)) {
+      throw new RangeError('Inventory total exceeds safe integer range')
+    }
+    stock += variant.stock
+  }
   return {
     min_price: variants.length ? Math.min(...variants.map((variant) => variant.price)) : 0,
-    stock: variants.reduce((sum, variant) => sum + variant.stock, 0),
+    stock,
   }
 }

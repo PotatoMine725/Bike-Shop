@@ -126,6 +126,8 @@ test('reports unavailable and missing products without showing management contro
     await screen.findByText('Chức năng quản lý sản phẩm sẽ khả dụng khi API được tích hợp.'),
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Lưu sản phẩm' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Thêm biến thể' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Thêm ảnh' })).not.toBeInTheDocument()
 }, 15000)
 
 test('returns to a valid page when toggling removes the last filtered results', async () => {

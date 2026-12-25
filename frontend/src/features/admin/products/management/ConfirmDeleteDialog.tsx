@@ -30,7 +30,11 @@ export function ConfirmDeleteDialog({
     const previous = document.activeElement
     cancelButton.current?.focus()
     return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus()
+      } else {
+        document.querySelector<HTMLElement>('main[tabindex="-1"], main')?.focus()
+      }
     }
   }, [])
 

@@ -96,7 +96,6 @@ export function AdminProductList() {
     products.data &&
     !products.isPlaceholderData &&
     products.data.items.length === 0 &&
-    products.data.total > 0 &&
     query.page > 1
   ) {
     const validPage = Math.max(1, Math.ceil(products.data.total / products.data.size))

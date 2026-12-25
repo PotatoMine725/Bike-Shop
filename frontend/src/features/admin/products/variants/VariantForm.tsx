@@ -53,7 +53,7 @@ export function VariantForm({ variant, onSave, onCancel }: VariantFormProps) {
     event.preventDefault()
     if (inFlight.current) return
     setFailed(false)
-    const result = validateVariant(values)
+    const result = validateVariant(values, variant?.attributes)
     if (!result.success) {
       pendingFocus.current = Object.keys(result.errors)[0] as keyof VariantFormValues
       setErrors(result.errors)
