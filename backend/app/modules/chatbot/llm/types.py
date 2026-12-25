@@ -17,6 +17,10 @@ class ToolCall(BaseModel):
     id: str
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+    # Opaque and private to the adapter that produced it (CHAT-090). Gemini 3.x signs the function
+    # call it makes and rejects the next request unless the signature comes back. Nothing but that
+    # adapter may read, rewrite, copy or store it; callers pass the ToolCall object on unchanged.
+    thought_signature: str | None = Field(default=None, repr=False)
 
 
 class Message(BaseModel):
