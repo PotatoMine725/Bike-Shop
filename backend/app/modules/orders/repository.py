@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy import Row, delete, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.models import User
 from app.modules.cart.models import Cart, CartItem
 from app.modules.catalog.models import Product, ProductVariant
 from app.modules.orders.models import Order, OrderItem, OrderStatusHistory
@@ -267,3 +268,25 @@ class OrderRepository:
         )
         total = await self.session.scalar(select(func.count()).select_from(Order).where(*where))
         return list(rows.all()), total
+
+    async def get_user(self, user_id: str) -> Row:
+        rows = await self.session.execute(
+            select(User.id, User.username, User.email).where(User.id == user_id)
+        )
+        return rows.one()
+
+    async def list_history_with_names(self, order_id: int) -> list[Row]:
+        """The history, oldest first, with the username of who made each change (None: the
+        system)."""
+        rows = await self.session.execute(
+            select(
+                OrderStatusHistory.from_status,
+                OrderStatusHistory.to_status,
+                OrderStatusHistory.created_at,
+                User.username.label("changed_by"),
+            )
+            .outerjoin(User, User.id == OrderStatusHistory.changed_by)
+            .where(OrderStatusHistory.order_id == order_id)
+            .order_by(OrderStatusHistory.created_at, OrderStatusHistory.id)
+        )
+        return list(rows.all())

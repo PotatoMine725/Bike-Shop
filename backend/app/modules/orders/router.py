@@ -20,8 +20,8 @@ _UNAUTHORIZED = {401: {"description": "Missing, invalid, expired or revoked toke
 router = APIRouter(prefix="/orders", tags=["orders"], responses=_UNAUTHORIZED)
 
 
-def _errors(**codes: str) -> dict:
-    """OpenAPI error responses, e.g. `_errors(e409="cart_empty")`."""
+def error_responses(**codes: str) -> dict:
+    """OpenAPI error responses, e.g. `error_responses(e409="cart_empty")`."""
     return {
         int(status[1:]): {"model": ErrorBody, "description": f"`code`: {names}"}
         for status, names in codes.items()
@@ -39,7 +39,7 @@ AppSettings = Annotated[Settings, Depends(get_settings)]
 @router.post(
     "/checkout",
     status_code=201,
-    responses=_errors(
+    responses=error_responses(
         e409=f"{_CART_ERRORS}, pending_order_exists, order_cancelled",
         e422="validation_error",
         e502="payment_provider_error",
@@ -56,7 +56,7 @@ async def checkout(
     return await OrderService(session).checkout(user.id, body, provider, settings.frontend_url)
 
 
-@router.post("/quote", responses=_errors(e409=_CART_ERRORS, e422="validation_error"))
+@router.post("/quote", responses=error_responses(e409=_CART_ERRORS, e422="validation_error"))
 async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None) -> QuoteOut:
     return await OrderService(session).quote(user.id)
 
@@ -64,7 +64,7 @@ async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None
 OrderStatus = Literal[ORDER_STATUSES]
 
 
-@router.get("", responses=_errors(e422="validation_error"))
+@router.get("", responses=error_responses(e422="validation_error"))
 async def list_my_orders(
     user: CurrentUser,
     session: Session,
@@ -75,14 +75,14 @@ async def list_my_orders(
     return await OrderService(session).list_own(user.id, status, page, page_size)
 
 
-@router.get("/{code}", responses=_errors(e404="order_not_found"))
+@router.get("/{code}", responses=error_responses(e404="order_not_found"))
 async def get_my_order(code: str, user: CurrentUser, session: Session) -> OrderOut:
     return await OrderService(session).get_own(user.id, code)
 
 
 @router.post(
     "/{code}/cancel",
-    responses=_errors(
+    responses=error_responses(
         e404="order_not_found",
         e409="order_not_cancellable, order_already_paid",
         e502="payment_provider_error",

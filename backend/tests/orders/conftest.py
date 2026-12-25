@@ -1,6 +1,9 @@
 """Order test fixtures. DB, sessions, catalog rows, users and the API client come from the cart
 tests; this file adds helpers that read and write order rows straight in the DB."""
 
+import json
+from datetime import datetime
+
 import pytest
 from sqlalchemy import text
 
@@ -53,6 +56,11 @@ async def insert_order(
     total: int | None = None,
     payment_method: str = "stripe",
     items: list[tuple[int | None, int]] = (),
+    code: str | None = None,
+    created_at: datetime | None = None,
+    contact_email: str = "a@example.com",
+    address: dict | None = None,
+    payment_status: str = "pending",
 ) -> int:
     """Inserts an order (with its items, as (variant_id, quantity), and a pending payment)
     straight into the DB; returns its id."""
@@ -62,9 +70,11 @@ async def insert_order(
         order_id = await s.scalar(
             text(
                 "INSERT INTO orders (code, user_id, status, subtotal, discount, shipping_fee, "
-                "total, contact_email, shipping_address, payment_method, expires_at) VALUES "
-                "('BK' || floor(random() * 1e9)::text, :u, :st, :sub, :d, :sh, :t, "
-                "'a@example.com', '{}'::jsonb, :pm, now() + interval '35 minutes') RETURNING id"
+                "total, contact_email, shipping_address, payment_method, expires_at, created_at) "
+                "VALUES "
+                "(coalesce(:code, 'BK' || floor(random() * 1e9)::text), :u, :st, :sub, :d, :sh, "
+                ":t, :email, CAST(:address AS jsonb), :pm, now() + interval '35 minutes', "
+                "coalesce(:created_at, now())) RETURNING id"
             ),
             {
                 "u": user_id,
@@ -74,6 +84,10 @@ async def insert_order(
                 "sh": shipping_fee,
                 "t": total,
                 "pm": payment_method,
+                "code": code,
+                "created_at": created_at,
+                "email": contact_email,
+                "address": json.dumps(address or {}),
             },
         )
         for variant_id, quantity in items:
@@ -88,9 +102,9 @@ async def insert_order(
         await s.execute(
             text(
                 "INSERT INTO payments (order_id, provider, amount, currency, status, "
-                "idempotency_key) VALUES (:o, 'stripe', :t, 'vnd', 'pending', gen_random_uuid())"
+                "idempotency_key) VALUES (:o, 'stripe', :t, 'vnd', :ps, gen_random_uuid())"
             ),
-            {"o": order_id, "t": total},
+            {"o": order_id, "t": total, "ps": payment_status},
         )
         await s.commit()
         return order_id
