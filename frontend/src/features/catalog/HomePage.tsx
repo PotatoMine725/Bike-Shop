@@ -413,7 +413,7 @@ export function HomePage() {
     <div className="-my-10 space-y-12 sm:-my-16 sm:space-y-20">
       {/* 1. Full-Bleed RIDEZ Signature Hero + 3-Column Photo Action Strip */}
       <div>
-        <section
+        <section data-store-banner=""
           onPointerMove={handleHeroPointerMove}
           onPointerLeave={handleHeroPointerLeave}
           className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-neutral-950 text-white lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:items-center"
@@ -453,8 +453,21 @@ export function HomePage() {
               </p>
 
               <div className="space-y-2">
-                <h1 className="text-4xl leading-[0.95] font-black tracking-tight text-white uppercase italic sm:text-6xl xl:text-7xl">
-                  {messages.appName}
+                <h1
+                  aria-label={messages.appName}
+                  className="text-4xl leading-[0.95] font-black tracking-tight text-white uppercase italic sm:text-6xl xl:text-7xl"
+                >
+                  <span aria-hidden="true" className="inline-flex flex-wrap">
+                    {Array.from(messages.appName).map((char, index) => (
+                      <span
+                        key={`${char}-${index}`}
+                        className="hero-letter-bounce inline-block"
+                        style={{ animationDelay: `${index * 55}ms` }}
+                      >
+                        {char === ' ' ? '\u00A0' : char}
+                      </span>
+                    ))}
+                  </span>
                 </h1>
                 <p className="text-base font-bold text-neutral-200 sm:text-xl">{messages.tagline}</p>
               </div>
@@ -894,7 +907,7 @@ export function HomePage() {
       <OverlappingCyclistBanner />
 
       {/* 5. Full-Bleed Dark Workshop & Repair Showcase */}
-      <section className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-neutral-950 text-white">
+      <section data-store-banner="" className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-neutral-950 text-white">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-7 px-4 py-10 sm:gap-12 sm:px-10 sm:py-16 lg:grid-cols-12 lg:py-20">
           <ScrollReveal direction="left" className="lg:col-span-6">
             <div className="group relative overflow-hidden rounded-2xl border border-white/10 shadow-2xl">

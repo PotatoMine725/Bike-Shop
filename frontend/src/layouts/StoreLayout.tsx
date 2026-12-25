@@ -54,14 +54,17 @@ export function StoreLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-neutral-900">
+    <div
+      data-storefront=""
+      className="flex min-h-screen flex-col overflow-x-clip bg-white text-neutral-900"
+    >
       <StoreHeader accessToken={accessToken} loggingOut={loggingOut} onLogout={handleLogout} />
 
       {logoutError && (
         <div className="pointer-events-none fixed top-20 right-4 left-4 z-50 flex justify-end sm:left-auto">
           <div
             role="alert"
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-red-500/35 bg-neutral-950/95 px-4 py-3 text-sm text-neutral-100 shadow-2xl backdrop-blur-md"
+            className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-red-500/35 bg-neutral-950/95 px-4 py-3 text-sm text-neutral-100 shadow-2xl backdrop-blur-md"
           >
             <svg
               className="mt-0.5 h-4 w-4 shrink-0 text-red-400"
@@ -108,7 +111,7 @@ export function StoreLayout() {
           aria-label={messages.scrollToTop}
           title={messages.scrollToTop}
           onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
-          className="fixed right-5 bottom-[calc(4.75rem+var(--mobile-fab-offset,0px))] z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-neutral-950/90 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-orange-500 hover:bg-orange-500 sm:bottom-[calc(5.25rem+var(--mobile-fab-offset,0px))] sm:h-12 sm:w-12 lg:bottom-22"
+          className="fab-enter fixed right-5 bottom-[calc(4.75rem+var(--mobile-fab-offset,0px))] z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-neutral-950/90 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-orange-500 hover:bg-orange-500 active:scale-95 sm:bottom-[calc(5.25rem+var(--mobile-fab-offset,0px))] sm:h-12 sm:w-12 lg:bottom-22"
         >
           <svg
             aria-hidden="true"
