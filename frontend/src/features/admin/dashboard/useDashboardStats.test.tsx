@@ -14,6 +14,8 @@ const secondRange: DateRange = { from: '2026-12-01', to: '2026-12-19' }
 const firstStats: DashboardStats = {
   revenue: 12_500_000,
   total_orders: 2,
+  top_products: [],
+  low_stock_variants: [],
   orders_by_status: {
     pending_payment: 1,
     paid: 1,
@@ -28,6 +30,8 @@ const firstStats: DashboardStats = {
 const secondStats: DashboardStats = {
   revenue: 23_000_000,
   total_orders: 3,
+  top_products: [{ product_id: 'road', product_name: 'Aero R2', quantity_sold: 2 }],
+  low_stock_variants: [],
   orders_by_status: { ...firstStats.orders_by_status, delivered: 1 },
 }
 

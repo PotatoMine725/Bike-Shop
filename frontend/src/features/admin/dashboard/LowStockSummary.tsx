@@ -2,6 +2,7 @@ import { useId } from 'react'
 
 import { messages } from '@/lib/messages'
 
+import { dashboardNumberFormat } from './numberFormat'
 import type { LowStockVariant } from './productStats'
 
 export function LowStockSummary({ variants }: { variants: readonly LowStockVariant[] }) {
@@ -65,7 +66,7 @@ export function LowStockSummary({ variants }: { variants: readonly LowStockVaria
                   </td>
                   <td className="px-4 py-2.5 text-right sm:px-5">
                     <div className="font-semibold tabular-nums">
-                      {variant.stock.toLocaleString('vi-VN')}
+                      {dashboardNumberFormat.format(variant.stock)}
                     </div>
                     <div
                       className={`text-xs whitespace-nowrap ${variant.stock === 0 ? 'text-red-700' : 'text-[color:var(--admin-color-accent)]'}`}

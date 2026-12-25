@@ -2,6 +2,7 @@ import { useId } from 'react'
 
 import { messages } from '@/lib/messages'
 
+import { dashboardNumberFormat } from './numberFormat'
 import type { TopProductStat } from './productStats'
 
 export function TopProductsSummary({ products }: { products: readonly TopProductStat[] }) {
@@ -50,7 +51,7 @@ export function TopProductsSummary({ products }: { products: readonly TopProduct
                     {product.product_name}
                   </th>
                   <td className="px-4 py-2.5 text-right tabular-nums sm:px-5">
-                    {product.quantity_sold.toLocaleString('vi-VN')}
+                    {dashboardNumberFormat.format(product.quantity_sold)}
                   </td>
                 </tr>
               ))}
