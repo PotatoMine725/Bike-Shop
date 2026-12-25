@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
+import { useContext, useState, useSyncExternalStore } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
 import { logout } from '@/features/auth/api'
@@ -11,6 +12,7 @@ import { messages } from '@/lib/messages'
 
 export function StoreLayout() {
   const navigate = useNavigate()
+  const queryClient = useContext(QueryClientContext)
   const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -23,6 +25,7 @@ export function StoreLayout() {
       await logout(accessToken)
       clearAccessToken()
       clearStoredChatSession()
+      queryClient?.removeQueries({ queryKey: ['account'] })
       navigate('/login', { replace: true })
     } catch (reason) {
       setLogoutError(reason instanceof Error ? reason.message : messages.logoutFailure)
