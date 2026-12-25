@@ -6,6 +6,7 @@ import { AdminOrderDetail } from '@/features/admin/orders/AdminOrderDetail'
 import { AdminOrderList } from '@/features/admin/orders/AdminOrderList'
 import { AdminProductList } from '@/features/admin/products/AdminProductList'
 import { AdminUserList } from '@/features/admin/users/AdminUserList'
+import { KbPage } from '@/features/admin-kb/KbPage'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { messages } from '@/lib/messages'
 
@@ -18,6 +19,7 @@ export default function AdminRoutes() {
         <Route path="orders/:id" element={<AdminOrderDetail />} />
         <Route path="products" element={<AdminProductList />} />
         <Route path="users" element={<AdminUserList />} />
+        <Route path="kb" element={<KbPage />} />
         <Route
           path="*"
           element={

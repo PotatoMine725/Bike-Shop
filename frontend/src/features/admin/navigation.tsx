@@ -29,6 +29,12 @@ const icons = {
       <path d="M2.5 21v-2a6.5 6.5 0 0 1 13 0v2M16 5a3.5 3.5 0 0 1 0 7m1.5 2a5.5 5.5 0 0 1 4 5v2" />
     </>
   ),
+  knowledge: (
+    <>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5v-14Z" />
+      <path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3M9 9h7m-7 4h5" />
+    </>
+  ),
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
@@ -81,5 +87,11 @@ export const managementSections = [
     title: messages.adminUsers,
     description: messages.adminUsersDescription,
     icon: 'users',
+  },
+  {
+    path: 'kb',
+    title: messages.adminKnowledge,
+    description: messages.adminKnowledgeDescription,
+    icon: 'knowledge',
   },
 ] as const
