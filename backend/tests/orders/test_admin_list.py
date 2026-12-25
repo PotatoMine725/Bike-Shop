@@ -156,6 +156,7 @@ async def test_payment_status_is_the_stored_value(admin_api, session_factory, ad
         {"page": 0},
         {"page_size": 101},
         {"q": "x" * 201},
+        {"q": "a\x00b"},  # PostgreSQL text cannot hold a NUL
         {"date_from": "2026-12-02", "date_to": "2026-12-01"},
     ],
 )

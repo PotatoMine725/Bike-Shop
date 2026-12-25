@@ -29,6 +29,8 @@ router = APIRouter(
 Admin = Annotated[Principal, Depends(require_admin)]  # switch to auth's require_role in #137
 Session = Annotated[AsyncSession, Depends(get_session)]
 Provider = Annotated[PaymentProvider | None, Depends(get_optional_payment_provider)]
+# PostgreSQL text cannot hold a NUL byte: the query would fail instead of matching nothing.
+NO_NUL = r"^[^\x00]*$"
 # Bigger ids do not fit the column and would fail in the driver instead of being refused.
 OrderId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
@@ -37,7 +39,7 @@ OrderId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 async def list_orders(
     admin: Admin,
     session: Session,
-    q: Annotated[str | None, Query(max_length=200)] = None,
+    q: Annotated[str | None, Query(max_length=200, pattern=NO_NUL)] = None,
     status: OrderStatus | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
