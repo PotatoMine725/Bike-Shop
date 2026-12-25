@@ -54,6 +54,8 @@ export function createProductSlug(name: string): string {
 type ValidationResult =
   { success: true; data: ProductCreateData } | { success: false; errors: ProductCreateErrors }
 
+const MAX_PRODUCT_TEXT_LENGTH = 200
+
 export function validateProductCreate(
   values: ProductCreateValues,
   options: ProductCreateOptions,
@@ -64,7 +66,10 @@ export function validateProductCreate(
   const type = values.type
 
   if (!name) errors.name = messages.productCreate.nameRequired
+  else if (name.length > MAX_PRODUCT_TEXT_LENGTH) errors.name = messages.productCreate.nameTooLong
+
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = messages.productCreate.slugInvalid
+  else if (slug.length > MAX_PRODUCT_TEXT_LENGTH) errors.slug = messages.productCreate.slugTooLong
   if (!type || !Object.hasOwn(messages.productCreate.typeLabels, type))
     errors.type = messages.productCreate.typeRequired
   if (

@@ -33,6 +33,12 @@ export function useCreateAdminProduct() {
     source: isDemo ? ('demo' as const) : ('unavailable' as const),
     categories: isDemo ? (categories.data ?? []) : [],
     brands: isDemo ? (brands.data ?? []) : [],
+    isLoadingOptions: isDemo && (categories.isPending || brands.isPending),
+    isOptionsError: isDemo && (categories.isError || brands.isError),
+    isFetchingOptions: isDemo && (categories.isFetching || brands.isFetching),
+    refetchOptions: async () => {
+      await Promise.all([categories.refetch(), brands.refetch()])
+    },
   }
 }
 

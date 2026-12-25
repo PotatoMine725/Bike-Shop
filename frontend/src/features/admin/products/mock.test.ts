@@ -139,11 +139,14 @@ test('creates a mock product with zero price and stock, rejects duplicate slugs,
 
   expect(created.name).toBe('Xe đạp mới')
   expect(created.slug).toBe('xe-dap-moi')
+  expect(created.description).toBe('Mô tả mẫu')
   expect(created.category_name).toBe('Đường trường')
   expect(created.brand_name).toBe('Aero')
   expect(created.min_price).toBe(0)
   expect(created.stock).toBe(0)
   expect(created.is_active).toBe(false)
+  const listed = await getMockAdminProducts({ ...defaultProductQuery, q: 'xe-dap-moi' })
+  expect(listed.items[0]?.description).toBe('Mô tả mẫu')
   expect((await getMockAdminProducts(defaultProductQuery)).total).toBe(initialTotal + 1)
 
   await expect(

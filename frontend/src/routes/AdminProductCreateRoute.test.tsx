@@ -30,7 +30,7 @@ afterEach(() => {
 })
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(screen.getByLabelText('Tên sản phẩm'))
+  await user.click(await screen.findByLabelText('Tên sản phẩm'))
   await user.paste(name)
   await user.selectOptions(screen.getByLabelText('Danh mục'), 'road')
   await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'aero')

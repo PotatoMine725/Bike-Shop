@@ -47,12 +47,10 @@ test('loads demo options, creates a product and invalidates admin product querie
   })
 
   expect(result.current.source).toBe('demo')
-  await waitFor(() =>
-    expect(result.current.categories).toEqual([
-      { id: 'road', name: 'Đường trường', type: 'bike' },
-    ]),
-  )
-  await waitFor(() => expect(result.current.brands).toEqual([{ id: 'aero', name: 'Aero' }]))
+  await waitFor(() => expect(result.current.isLoadingOptions).toBe(false))
+  expect(result.current.isOptionsError).toBe(false)
+  expect(result.current.categories).toEqual([{ id: 'road', name: 'Đường trường', type: 'bike' }])
+  expect(result.current.brands).toEqual([{ id: 'aero', name: 'Aero' }])
 
   await act(async () => {
     await result.current.mutateAsync({

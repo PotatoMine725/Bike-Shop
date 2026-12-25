@@ -281,6 +281,7 @@ export function createMockAdminProduct(data: ProductCreateData): Promise<AdminPr
     category_id: category.id,
     category_name: category.name,
     brand_name: brand.name,
+    description: data.description.trim(),
     min_price: 0,
     stock: 0,
     is_active: data.is_active,
