@@ -120,6 +120,19 @@ async def test_chat_serialises_tool_round_trip(make_client):
     assert tool == {"role": "tool", "tool_call_id": "call_1", "content": '{"stock": 3}'}
 
 
+async def test_chat_never_sends_a_thought_signature(make_client):
+    rec = Recorder({"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]})
+    call = ToolCall(id="call_1", name="check_stock", arguments={}, thought_signature="sig-1")
+    history = [
+        Message(role="user", content="x"),
+        Message(role="assistant", tool_calls=[call]),
+        Message(role="tool", tool_call_id="call_1", name="check_stock", content="{}"),
+    ]
+    await OpenAICompatibleProvider(CFG, client=make_client(rec)).chat(history)
+
+    assert "sig-1" not in rec.last.content.decode()
+
+
 async def test_chat_raises_llm_error_on_http_error(make_client):
     rec = Recorder({"error": {"message": "rate limited"}}, status=429)
     with pytest.raises(LLMError) as exc:
