@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest",
     "test:spa": "node scripts/check-spa-routes.mjs",
+    "test:compression": "node scripts/check-proxy-compression.mjs",
     "gen:api": "openapi-typescript http://localhost:8000/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {

@@ -20,6 +20,8 @@ from app.modules.chatbot.ratelimit import RateLimiter, SessionLock
 from app.modules.chatbot.router import router as chat_router
 from app.modules.chatbot.services import get_catalog_service, get_order_service
 from app.modules.chatbot.startup import assert_embedding_dimensions
+from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import router as payments_router
 
 
 @asynccontextmanager
@@ -62,7 +64,8 @@ app.add_exception_handler(ApiError, api_error_handler)
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    """Chatbot, catalog and cart endpoints use the API's common `{code, message}` error shape."""
+    """Chatbot, catalog, cart and order endpoints use the API's common `{code, message}` error
+    shape."""
     if request.url.path.startswith(
         (
             "/api/admin/kb-documents",
@@ -71,6 +74,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/categories",
             "/api/brands",
             "/api/cart",
+            "/api/orders",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}
@@ -93,6 +97,8 @@ async def health() -> dict[str, str]:
 api.include_router(auth_router)
 api.include_router(catalog_router)
 api.include_router(cart_router)
+api.include_router(orders_router)
+api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 app.include_router(api)
