@@ -68,3 +68,15 @@ async def test_broker_down_still_saves(api, admin, session_factory, new_product,
     assert r.status_code == 201
     assert len(attempts) == 1
     assert await count(session_factory, "products") == 1
+
+
+async def test_variant_changes_do_not_enqueue(api, admin, catalog, reindexed):
+    """The index has no price and no stock."""
+    body = {"product_id": await catalog.product(), "sku": "A", "price": 1}
+
+    created = await api.post("/api/admin/variants", json=body, headers=admin)
+    path = f"/api/admin/variants/{created.json()['id']}"
+    changed = await api.patch(path, json={"price": 2}, headers=admin)
+
+    assert (created.status_code, changed.status_code) == (201, 200)
+    assert reindexed == []

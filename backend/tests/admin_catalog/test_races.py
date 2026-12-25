@@ -5,13 +5,14 @@ import asyncio
 
 from sqlalchemy import text
 
-from tests.orders.conftest import count, insert_order
+from tests.orders.conftest import count, fetch_all, insert_order
 from tests.orders.test_concurrency import TIMEOUT, _gather, _outcome, _wait_until_blocked
 
 from .conftest import make_user
 from .helpers import error
 
 PRODUCTS = "/api/admin/products"
+VARIANTS = "/api/admin/variants"
 
 
 async def test_two_creates_with_one_slug(api, admin, session_factory, new_product):
@@ -87,3 +88,19 @@ async def test_delete_waits_for_add_to_cart(api, admin, session_factory, catalog
 
     assert error(r) == (409, "product_in_use")
     assert await count(session_factory, "cart_items") == 1
+
+
+async def test_parallel_price_edits_keep_min_price(api, admin, session_factory, catalog):
+    for _ in range(5):
+        p = await catalog.product()
+        a = await catalog.variant(product_id=p, price=100)
+        b = await catalog.variant(product_id=p, price=200)
+
+        results = await _gather(
+            api.patch(f"{VARIANTS}/{a}", json={"price": 500}, headers=admin),
+            api.patch(f"{VARIANTS}/{b}", json={"price": 400}, headers=admin),
+        )
+
+        assert [_outcome(r) for r in results] == [(200, None)] * 2
+        sql = "SELECT min_price FROM products WHERE id = :p"
+        assert await fetch_all(session_factory, sql, p=p) == [(400,)]

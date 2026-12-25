@@ -4,9 +4,21 @@ products without variants."""
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    field_validator,
+)
 
 MAX_ID = 2**63 - 1
+MAX_PRICE = 1_000_000_000  # VND
+MAX_STOCK = 1_000_000
+MAX_WEIGHT_G = 1_000_000
+MAX_SKU_LENGTH = 64
 
 ProductType = Literal["bike", "part", "accessory"]
 
@@ -64,6 +76,49 @@ class AdminProductPatch(AdminInput):
     description: Description = Field(default=None)
     specs: Specs = Field(default=None)
     is_active: bool = Field(default=None)
+
+
+def _upper_sku(sku: str) -> str:
+    """Upper case makes `abc-1` and `ABC-1` one SKU. It can lengthen the text ("ß" → "SS")."""
+    sku = sku.upper()
+    if len(sku) > MAX_SKU_LENGTH:
+        raise ValueError(f"must have at most {MAX_SKU_LENGTH} characters")
+    return sku
+
+
+Sku = Annotated[str, Field(min_length=1, max_length=MAX_SKU_LENGTH), AfterValidator(_upper_sku)]
+Price = Annotated[int, Field(ge=1, le=MAX_PRICE)]
+Stock = Annotated[int, Field(ge=0, le=MAX_STOCK)]
+Weight = Annotated[int, Field(ge=0, le=MAX_WEIGHT_G)]
+# Checkout joins the values with " / " into `order_items.variant_label` (200 characters):
+# 5 values of 36 characters make 192.
+Attributes = Annotated[
+    dict[
+        Annotated[str, Field(min_length=1, max_length=30)],
+        Annotated[str, Field(min_length=1, max_length=36)],
+    ],
+    Field(max_length=5),
+]
+
+
+class AdminVariantCreate(AdminInput):
+    product_id: Id
+    sku: Sku
+    price: Price
+    attributes: Attributes = {}
+    compare_at_price: Price | None = None
+    stock: Stock = 0
+    weight_g: Weight | None = None
+
+
+class AdminVariantPatch(AdminInput):
+    """Like `AdminProductPatch`, but null clears `compare_at_price` and `weight_g`."""
+
+    sku: Sku = Field(default=None)
+    price: Price = Field(default=None)
+    attributes: Attributes = Field(default=None)
+    compare_at_price: Price | None = None
+    weight_g: Weight | None = None
 
 
 class AdminCategoryOut(BaseModel):

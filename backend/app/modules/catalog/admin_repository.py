@@ -165,3 +165,38 @@ class AdminCatalogRepository:
     async def delete_product(self, product_id: int) -> None:
         """Its variants and images go with it (ON DELETE CASCADE)."""
         await self.session.execute(delete(Product).where(Product.id == product_id))
+
+    async def get_variant(self, variant_id: int) -> Row | None:
+        V = ProductVariant
+        stmt = select(*V.__table__.c).where(V.id == variant_id)
+        return (await self.session.execute(stmt)).one_or_none()
+
+    async def lock_variant(self, variant_id: int) -> Row | None:
+        """Locks the row and returns its current values. Lock the product first."""
+        V = ProductVariant
+        stmt = select(*V.__table__.c).where(V.id == variant_id).with_for_update()
+        return (await self.session.execute(stmt)).one_or_none()
+
+    async def insert_variant(self, values: dict[str, Any]) -> int:
+        stmt = insert(ProductVariant).values(**values).returning(ProductVariant.id)
+        return (await self.session.execute(stmt)).scalar_one()
+
+    async def update_variant(self, variant_id: int, values: dict[str, Any]) -> None:
+        await self.session.execute(
+            update(ProductVariant).where(ProductVariant.id == variant_id).values(**values)
+        )
+
+    async def sync_min_price(self, product_id: int) -> None:
+        """Copies the lowest variant price (0 without variants) to the product, under its lock.
+        Writes only a new value: every UPDATE moves `updated_at`, which makes the chatbot index
+        the product again."""
+        lowest = (
+            select(func.coalesce(func.min(ProductVariant.price), 0))
+            .where(ProductVariant.product_id == product_id)
+            .scalar_subquery()
+        )
+        await self.session.execute(
+            update(Product)
+            .where(Product.id == product_id, Product.min_price != lowest)
+            .values(min_price=lowest)
+        )

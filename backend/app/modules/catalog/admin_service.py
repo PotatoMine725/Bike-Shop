@@ -38,6 +38,9 @@ CONSTRAINT_ERRORS = {
     ),
     "products_category_id_fkey": CATEGORY_NOT_FOUND,  # deleted since it was checked
     "products_brand_id_fkey": BRAND_NOT_FOUND,
+    "product_variants_sku_key": ApiError(
+        409, "variant_sku_taken", "SKU này đã được dùng cho biến thể khác."
+    ),
 }
 
 # Categories have no type column: a category has the type of its root.
