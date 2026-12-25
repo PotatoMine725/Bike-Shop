@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     facebook_app_id: str = ""
     facebook_app_secret: str = ""
+    # Stripe test mode only: checkout answers 503 unless this is a sk_test_/rk_test_ key.
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
 
     def auth_secret(self) -> str:
         return self.jwt_secret_key or self.jwt_secret

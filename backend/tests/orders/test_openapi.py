@@ -1,8 +1,10 @@
 from app.main import app
 
 ENDPOINTS = {
-    ("/api/orders/checkout", "post"): {"409", "422"},
+    ("/api/orders/checkout", "post"): {"409", "422", "502", "503"},
     ("/api/orders/quote", "post"): {"409", "422"},
+    ("/api/orders", "get"): {"422"},
+    ("/api/orders/{code}", "get"): {"404"},
 }
 ERROR_REF = "#/components/schemas/ErrorBody"
 

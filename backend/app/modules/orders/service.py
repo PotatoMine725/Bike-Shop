@@ -1,5 +1,7 @@
+import logging
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from sqlalchemy import Row
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,16 +14,28 @@ from app.modules.orders.schemas import (
     CheckoutIn,
     HistoryOut,
     OrderItemOut,
+    OrderListOut,
     OrderOut,
+    OrderSummaryOut,
     PaymentOut,
     QuoteOut,
     ShippingAddress,
 )
+from app.modules.payments.provider import (
+    CheckoutRequest,
+    PaymentProvider,
+    PaymentProviderError,
+)
+
+log = logging.getLogger(__name__)
 
 ORDER_NOT_FOUND = ApiError(404, "order_not_found", "Không tìm thấy đơn hàng.")
 
 
 CART_EMPTY = ApiError(409, "cart_empty", "Giỏ hàng đang trống.")
+PAYMENT_PROVIDER_ERROR = ApiError(
+    502, "payment_provider_error", "Cổng thanh toán đang gặp sự cố, vui lòng thử lại sau."
+)
 
 
 def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None:
@@ -100,12 +114,65 @@ class OrderService:
             total=amounts.total,
         )
 
-    async def checkout(self, user_id: str, data: CheckoutIn) -> OrderOut:
-        """Creates a `pending_payment` order from the user's cart and holds its stock.
+    async def checkout(
+        self, user_id: str, data: CheckoutIn, provider: PaymentProvider, frontend_url: str
+    ) -> OrderOut:
+        """Creates a `pending_payment` order from the user's cart, holds its stock, then opens
+        its Stripe Checkout Session.
 
         Prices come from the DB, never from the client. The cart is left as it is: it is only
-        trimmed once the order is paid (#64).
+        trimmed once the order is paid (#64). Stripe is called only after the order commits, with
+        no transaction open, so no lock is held while waiting for it. If the session cannot be
+        created, the order is cancelled (stock returned) and the customer can order again.
         """
+        order_id = await self._create_order(user_id, data)
+        request = await self._checkout_request(order_id, frontend_url)
+        try:
+            session = await provider.create_session(request)
+        except PaymentProviderError as e:
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.error(
+                "Checkout Session failed for order %s: %s (Stripe request %s); order cancelled",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
+            # Stripe may still have created a session (timeout), but nobody has its URL, so
+            # nobody can pay it; it expires on its own.
+            await self.cancel_order(order_id, changed_by=None)
+            await self.session.commit()
+            raise PAYMENT_PROVIDER_ERROR from e
+        await self.repo.set_checkout_session(order_id, session.id, session.url)
+        await self.session.commit()
+        return await self.get_detail(order_id)
+
+    async def _checkout_request(self, order_id: int, frontend_url: str) -> CheckoutRequest:
+        """What Stripe needs, read after the order committed. Ends the read transaction."""
+        order = await self.repo.get_order(order_id)
+        payment = await self.repo.get_payment(order_id)
+        items = await self.repo.list_items(order_id)
+        await self.session.commit()
+        lines = (
+            f"{i.product_name} ({i.variant_label}) x {i.quantity}"
+            if i.variant_label
+            else f"{i.product_name} x {i.quantity}"
+            for i in items
+        )
+        return CheckoutRequest(
+            order_id=order.id,
+            order_code=order.code,
+            amount=order.total,
+            description=", ".join(lines),
+            customer_email=order.contact_email,
+            expires_at=order.expires_at,
+            success_url=f"{frontend_url}/checkout/success?code={order.code}",
+            cancel_url=f"{frontend_url}/checkout/cancel?code={order.code}",
+            idempotency_key=str(payment.idempotency_key),
+        )
+
+    async def _create_order(self, user_id: str, data: CheckoutIn) -> int:
+        """Transaction 1 of checkout: locks, checks, takes the stock and creates the order, its
+        items, first history row and pending payment. Commits; returns the order id."""
         # Lock order: the cart first (same lock as every cart write, so a double submit runs
         # one after the other and an edit in progress finishes first), then the variants by
         # ascending id. lock_cart creates a missing cart; the rollback on error removes it.
@@ -168,13 +235,44 @@ class OrderService:
             }
         )
         await self.session.commit()
+        return order_id
+
+    async def get_own(self, user_id: str, code: str) -> OrderOut:
+        """The user's order by code, any case. Someone else's order looks missing (404)."""
+        order_id = await self.repo.find_own_order(user_id, code)
+        if order_id is None:
+            raise ORDER_NOT_FOUND
         return await self.get_detail(order_id)
+
+    async def list_own(
+        self, user_id: str, status: str | None, page: int, page_size: int
+    ) -> OrderListOut:
+        rows, total = await self.repo.list_own_orders(
+            user_id, status, (page - 1) * page_size, page_size
+        )
+        return OrderListOut(
+            items=[
+                OrderSummaryOut(
+                    code=r.code,
+                    status=r.status,
+                    total=r.total,
+                    item_count=r.item_count,
+                    created_at=r.created_at,
+                )
+                for r in rows
+            ],
+            page=page,
+            page_size=page_size,
+            total=total,
+        )
 
     async def get_detail(self, order_id: int) -> OrderOut:
         order = await self.repo.get_order(order_id)
         if order is None:
             raise ORDER_NOT_FOUND
         payment = await self.repo.get_payment(order_id)
+        # The payment page is offered only while the order can still be paid.
+        payable = order.status == "pending_payment" and order.expires_at > datetime.now(UTC)
         return OrderOut(
             code=order.code,
             status=order.status,
@@ -205,8 +303,9 @@ class OrderService:
                 )
                 for h in await self.repo.list_history(order_id)
             ],
-            # The Checkout Session (and its URL) is created by #63.
             payment=PaymentOut(
-                status=payment.status, checkout_url=payment.checkout_url, paid_at=payment.paid_at
+                status=payment.status,
+                checkout_url=payment.checkout_url if payable else None,
+                paid_at=payment.paid_at,
             ),
         )

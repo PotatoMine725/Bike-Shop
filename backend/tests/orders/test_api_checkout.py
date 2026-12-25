@@ -1,4 +1,5 @@
-"""POST /api/orders/checkout (no Stripe yet: checkout_url is always null until #63)."""
+"""POST /api/orders/checkout. The Stripe side (session parameters, failures) is in
+test_api_stripe_session.py; here the fake provider always succeeds."""
 
 import re
 from datetime import UTC, datetime, timedelta
@@ -37,7 +38,7 @@ async def test_checkout_requires_login(api, session_factory, catalog):
     assert await catalog.stock(v) == 5
 
 
-async def test_checkout_creates_order(api, session_factory, catalog):
+async def test_checkout_creates_order(api, session_factory, catalog, payments):
     user_id = await make_user(session_factory)
     p = await catalog.product()
     v1 = await catalog.variant(
@@ -94,7 +95,8 @@ async def test_checkout_creates_order(api, session_factory, catalog):
     assert [(h["from_status"], h["to_status"]) for h in body["history"]] == [
         (None, "pending_payment")
     ]
-    assert body["payment"] == {"status": "pending", "checkout_url": None, "paid_at": None}
+    url = payments.url("cs_test_fake_1")
+    assert body["payment"] == {"status": "pending", "checkout_url": url, "paid_at": None}
     created = datetime.fromisoformat(body["created_at"])
     assert datetime.fromisoformat(body["expires_at"]) - created == timedelta(minutes=35)
     assert created.utcoffset() is not None
@@ -114,7 +116,7 @@ async def test_checkout_creates_order(api, session_factory, catalog):
         "SELECT p.provider, p.amount, p.currency, p.status, p.idempotency_key IS NOT NULL, "
         "p.stripe_session_id, p.checkout_url FROM payments p",
     )
-    assert payment == ("stripe", 3_450_000, "vnd", "pending", True, None, None)
+    assert payment == ("stripe", 3_450_000, "vnd", "pending", True, "cs_test_fake_1", url)
     assert await cart_rows(session_factory) == cart_before
 
 

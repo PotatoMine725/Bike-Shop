@@ -9,6 +9,7 @@ select = ["E", "F", "I", "UP", "B"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["stripe: calls the real Stripe API in test mode; skipped without a test key"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
