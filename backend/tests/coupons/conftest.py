@@ -1,6 +1,7 @@
 """Coupon test fixtures. DB, sessions, catalog rows, users, orders and the API client come from
 the cart and order tests; this file adds coupon rows."""
 
+import asyncio
 from collections.abc import AsyncIterator
 
 import pytest
@@ -64,3 +65,19 @@ async def used_count(factory, coupon_id: int) -> int:
         return await s.scalar(
             text("SELECT used_count FROM coupons WHERE id = :id"), {"id": coupon_id}
         )
+
+
+async def wait_until_blocked(factory) -> None:
+    """Returns once some backend of this DB waits on a lock (fails after 30 s)."""
+    async with asyncio.timeout(30):
+        while True:
+            async with factory() as s:
+                waiting = await s.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE datname = current_database() AND wait_event_type = 'Lock'"
+                    )
+                )
+            if waiting:
+                return
+            await asyncio.sleep(0.05)

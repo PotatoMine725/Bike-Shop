@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.coupons.models import Coupon
-from app.modules.coupons.pricing import check_coupon, normalize_code, not_found
+from app.modules.coupons.pricing import check_coupon, exhausted, normalize_code, not_found
 from app.modules.coupons.repository import CouponRepository
 from app.modules.coupons.schemas import CouponQuoteOut, CouponValidateIn
 
@@ -41,6 +41,23 @@ async def quote_coupon(
 ) -> AppliedCoupon:
     """What the code would take off `subtotal`. Holds no use and writes nothing."""
     return _apply(await _find(session, code), subtotal, now)
+
+
+async def redeem_coupon(
+    session: AsyncSession, *, code: str, subtotal: int, now: datetime
+) -> AppliedCoupon:
+    """Holds one use in the caller's transaction (no commit), so a rolled back order holds
+    nothing. Lock order for checkout: cart, order, variants, then the coupon."""
+    applied = await quote_coupon(session, code=code, subtotal=subtotal, now=now)
+    if not await CouponRepository(session).take_use(applied.coupon_id):
+        raise exhausted()
+    return applied
+
+
+async def release_coupon(session: AsyncSession, coupon_id: int) -> None:
+    """Gives a held use back, without committing. It cannot tell whether that was already done:
+    call it only in the transaction that moves an order from `pending_payment` to `cancelled`."""
+    await CouponRepository(session).return_use(coupon_id)
 
 
 class CouponService:
