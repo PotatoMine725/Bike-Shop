@@ -67,6 +67,7 @@ export const messages = {
     success: (name: string) => `Đã thêm sản phẩm ${name}.`,
     unavailable: 'Chức năng thêm sản phẩm sẽ khả dụng khi API được tích hợp.',
     backToList: 'Về danh sách sản phẩm',
+    demoSessionNote: 'Dữ liệu chỉ lưu tạm trong phiên demo này và sẽ đặt lại khi tải lại trang.',
   },
   login: 'Đăng nhập',
   loginDescription: 'Đăng nhập để tiếp tục mua sắm tại Bike Shop.',

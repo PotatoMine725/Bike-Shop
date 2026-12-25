@@ -17,6 +17,12 @@ export interface AdminProduct {
 export interface AdminProductCategory {
   id: string
   name: string
+  type: AdminProductType
+}
+
+export interface AdminProductBrand {
+  id: string
+  name: string
 }
 
 export interface AdminProductFilters {
