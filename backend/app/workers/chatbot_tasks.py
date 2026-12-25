@@ -23,11 +23,12 @@ async def _reindex(source_type: str, source_id: str) -> str:
     settings = get_settings()
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
     embedder = create_embedding_provider(settings)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         return await reindex_document(
-            async_sessionmaker(engine, expire_on_commit=False),
+            factory,
             embedder,
-            get_product_index_source(),
+            get_product_index_source(factory),
             source_type,
             source_id,
             embed_model=embed_model_name(),
@@ -49,10 +50,11 @@ def reindex_document_task(self, source_type: str, source_id: str) -> str:
 async def _reconcile() -> int:
     settings = get_settings()
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         return await reconcile_kb(
-            async_sessionmaker(engine, expire_on_commit=False),
-            get_product_index_source(),
+            factory,
+            get_product_index_source(factory),
             embed_model=embed_model_name(),
         )
     finally:

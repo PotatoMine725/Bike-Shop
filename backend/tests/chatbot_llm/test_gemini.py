@@ -115,7 +115,13 @@ async def test_chat_serialises_tool_round_trip(make_client):
         {"role": "user", "parts": [{"text": "còn hàng không?"}]},
         {
             "role": "model",
-            "parts": [{"functionCall": {"name": "check_stock", "args": {"product_id": 7}}}],
+            "parts": [
+                {
+                    "functionCall": {"name": "check_stock", "args": {"product_id": 7}},
+                    # CHAT-096: a call no Gemini model signed gets Google's documented dummy
+                    "thoughtSignature": "skip_thought_signature_validator",
+                }
+            ],
         },
         {
             "role": "user",

@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import update
 
+from app.modules.catalog.models import Brand, Category, Product
 from app.modules.chatbot import retrieval
 from app.modules.chatbot.llm.fake import FakeProvider
 from app.modules.chatbot.models import KbChunk, KbDocument
@@ -165,3 +166,58 @@ async def test_contact_cache_expires_after_60_seconds(db_session, monkeypatch):
 async def test_contact_block_none_when_policy_inactive(db_session):
     await add_doc(db_session, "lien-he", "Liên hệ", "Hotline", source_type="policy", active=False)
     assert await load_contact_block(db_session) is None
+
+
+# --- CHAT-043: a hidden product is excluded even when its reindex lags -----------------------
+
+
+async def add_product_doc(db_session, slug: str, *, active: bool | None, text: str):
+    """A product KB document. `active=None` leaves the `products` row out entirely (deleted)."""
+    source_id = "424242"  # a product id nobody has
+    if active is not None:
+        category = Category(name="Cat", slug=f"cat-{slug}")
+        brand = Brand(name="Brand", slug=f"brand-{slug}")
+        db_session.add_all([category, brand])
+        await db_session.flush()
+        product = Product(
+            category_id=category.id,
+            brand_id=brand.id,
+            name=slug,
+            slug=slug,
+            type="bike",
+            min_price=1,
+            is_active=active,
+        )
+        db_session.add(product)
+        await db_session.flush()
+        source_id = str(product.id)
+    return await add_doc(db_session, source_id, slug, text, source_type="product")
+
+
+@pytest.mark.parametrize(
+    ("text", "min_sim", "branch"),
+    [
+        ("Khung carbon siêu nhẹ", 1.5, "text"),  # no vector hit can reach 1.5
+        ("?!? ***", 0.0, "vector"),  # the text query is empty, only the vector matches
+    ],
+)
+async def test_hidden_product_chunk_excluded_even_if_reindex_lagging(
+    db_session, text, min_sim, branch
+):
+    shown = await add_product_doc(db_session, "shown", active=True, text=text)
+    hidden = await add_product_doc(db_session, "hidden", active=False, text=text)
+    deleted = await add_product_doc(db_session, "gone", active=None, text=text)
+    out = await hybrid_search(
+        db_session, EMB, text, previous_user_text=None, **{**KW, "min_sim": min_sim}
+    )
+    ids = {c.id for c in out}
+    assert shown.id in ids, branch  # the branch under test does find the visible product
+    assert hidden.id not in ids and deleted.id not in ids
+
+
+async def test_non_product_documents_do_not_need_a_product_row(db_session):
+    faq = await add_doc(db_session, "123", "Hỏi đáp", "Khung carbon siêu nhẹ", source_type="faq")
+    out = await hybrid_search(
+        db_session, EMB, faq.content, previous_user_text=None, **{**KW, "min_sim": 0.0}
+    )
+    assert [c.id for c in out] == [faq.id]

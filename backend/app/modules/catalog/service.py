@@ -1,5 +1,8 @@
+from datetime import datetime
+
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.modules.chatbot.chunker import ProductIndexView
 from app.modules.chatbot.errors import ApiError
 from app.modules.chatbot.services import ProductDetail, ProductSummary, VariantView
 
@@ -124,3 +127,33 @@ class SqlCatalogService:
         async with self._sf() as session:
             found = await repo.get_detail(session, product_id=product_id)
         return _detail_out(found) if found else None
+
+    # --- chatbot `ProductIndexSource` Protocol -------------------------------------------------
+
+    async def get_for_index(self, product_id: int) -> ProductIndexView | None:
+        """None when the product does not exist or is hidden."""
+        async with self._sf() as session:
+            row = await repo.get_index_row(session, product_id)
+        if row is None:
+            return None
+        return ProductIndexView(
+            id=row.id,
+            name=row.name,
+            type=row.type,
+            category_name=row.category_name,
+            category_slug=row.category_slug,
+            brand_name=row.brand_name,
+            brand_slug=row.brand_slug,
+            specs=row.specs,
+            description=row.description,
+        )
+
+    async def list_active_ids(self) -> list[int]:
+        async with self._sf() as session:
+            return await repo.list_active_product_ids(session)
+
+    async def list_changed_since(self, since: datetime | None) -> list[tuple[int, datetime]]:
+        """(id, updated_at) of products changed after `since`; hidden ones included, since a
+        hidden product must have its document removed."""
+        async with self._sf() as session:
+            return await repo.list_product_changes(session, since)

@@ -116,6 +116,28 @@ async def test_tool_round_then_answer(session_factory):
     ]
 
 
+async def test_tool_call_signature_reaches_the_next_round_unchanged(session_factory):
+    """CHAT-090: the loop hands back the very ToolCall objects it received (Gemini 3.x needs the
+    signature on them); rebuilding a ToolCall would drop it and bring the 400 back."""
+    sid = await new_session(session_factory)
+    signed = ToolCall(
+        id="c1",
+        name="search_products",
+        arguments={"query": "carbon"},
+        thought_signature="sig-1",
+    )
+    llm = RecordingLLM(
+        [
+            [ToolCalls(calls=[signed]), Done()],
+            [TextDelta(text="Có Aerion R7."), Done()],
+        ]
+    )
+    await run(pipeline(session_factory, llm), sid, "tìm xe carbon")
+
+    sent = llm.calls[1][0][-2].tool_calls
+    assert [c.thought_signature for c in sent] == ["sig-1"]
+
+
 async def test_third_round_forces_no_tools(session_factory):
     sid = await new_session(session_factory)
     rounds = [[call("search_products", {"query": "xe"}, f"c{i}"), Done()] for i in range(3)]

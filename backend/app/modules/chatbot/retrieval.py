@@ -21,6 +21,8 @@ _VECTOR_SQL = text(
     SELECT c.id, 1 - (c.embedding <=> CAST(:v AS vector)) AS sim
     FROM kb_chunks c JOIN kb_documents d ON d.id = c.document_id
     WHERE d.is_active AND c.embedding IS NOT NULL
+      AND (d.source_type <> 'product' OR EXISTS (
+            SELECT 1 FROM products p WHERE p.id::text = d.source_id AND p.is_active))
     ORDER BY c.embedding <=> CAST(:v AS vector), c.id
     LIMIT :k
     """
@@ -30,6 +32,8 @@ _TEXT_SQL = text(
     SELECT c.id
     FROM kb_chunks c JOIN kb_documents d ON d.id = c.document_id
     WHERE d.is_active
+      AND (d.source_type <> 'product' OR EXISTS (
+            SELECT 1 FROM products p WHERE p.id::text = d.source_id AND p.is_active))
       AND c.tsv @@ websearch_to_tsquery('simple', immutable_unaccent(lower(:q)))
     ORDER BY ts_rank(c.tsv, websearch_to_tsquery('simple', immutable_unaccent(lower(:q)))) DESC,
              c.id

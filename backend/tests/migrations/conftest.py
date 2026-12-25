@@ -19,15 +19,20 @@ from app.core.config import get_settings
 BACKEND = Path(__file__).resolve().parents[2]
 
 
-def alembic(url: URL, *args: str) -> None:
+def run_alembic(url: URL, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run alembic against `url` and return the result, whether or not it succeeded."""
     env = {**os.environ, "DATABASE_URL": url.render_as_string(hide_password=False)}
-    done = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-m", "alembic", *args],
         cwd=BACKEND,
         env=env,
         capture_output=True,
         text=True,
     )
+
+
+def alembic(url: URL, *args: str) -> None:
+    done = run_alembic(url, *args)
     assert done.returncode == 0, done.stderr
 
 

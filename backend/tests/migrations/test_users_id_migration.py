@@ -9,7 +9,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from .conftest import alembic
+from .conftest import alembic, run_alembic
 
 BACKEND = Path(__file__).resolve().parents[2]
 BEFORE_UUID = "b2d4f6h8j102"  # users.id is BIGINT with a sequence
@@ -92,9 +92,8 @@ async def test_cleanup_repairs_a_database_that_ran_the_old_migration(scratch_url
     assert await sequences(scratch) == []
 
 
-async def test_downgrade_works_with_uuid_users(scratch_url, scratch):
-    alembic(scratch_url, "upgrade", "head")
-    async with scratch.begin() as conn:
+async def insert_uuid_users(engine: AsyncEngine) -> None:
+    async with engine.begin() as conn:
         await conn.execute(text("INSERT INTO roles (name) VALUES ('customer')"))
         for name in ("an", "binh"):
             await conn.execute(
@@ -104,6 +103,27 @@ async def test_downgrade_works_with_uuid_users(scratch_url, scratch):
         await conn.execute(
             text("INSERT INTO user_roles (user_id, role_name) SELECT id, 'customer' FROM users")
         )
+
+
+async def test_downgrade_refuses_while_users_have_uuid_ids(scratch_url, scratch):
+    """UUIDs have no integer form, so renumbering them would silently change every user id
+    (issue #131). The downgrade stops and leaves the data as it was."""
+    alembic(scratch_url, "upgrade", "head")
+    await insert_uuid_users(scratch)
+    async with scratch.connect() as conn:
+        before = sorted(r[0] for r in await conn.execute(text("SELECT id FROM users")))
+
+    done = run_alembic(scratch_url, "downgrade", BEFORE_UUID)
+
+    assert done.returncode != 0
+    assert "UUID" in done.stderr
+    async with scratch.connect() as conn:
+        assert sorted(r[0] for r in await conn.execute(text("SELECT id FROM users"))) == before
+        assert await conn.scalar(text("SELECT count(*) FROM user_roles")) == 2
+
+
+async def test_downgrade_works_on_a_database_without_users(scratch_url, scratch):
+    alembic(scratch_url, "upgrade", "head")
 
     alembic(scratch_url, "downgrade", BEFORE_UUID)
 
@@ -115,12 +135,10 @@ async def test_downgrade_works_with_uuid_users(scratch_url, scratch):
             )
         )
         assert kind == "bigint"
-        assert sorted(r[0] for r in await conn.execute(text("SELECT id FROM users"))) == [1, 2]
-        assert await roles_by_username(scratch) == {"an": "customer", "binh": "customer"}
         new_id = await conn.scalar(
             text("INSERT INTO users (username, password_hash) VALUES ('chi', 'x') RETURNING id")
         )
-        assert new_id == 3
+        assert new_id == 1
 
 
 def test_there_is_a_single_alembic_head():
