@@ -216,6 +216,7 @@ export const messages = {
     editTitle: 'Chỉnh sửa sản phẩm',
     editSuccess: (name: string) => `Đã cập nhật sản phẩm ${name}.`,
     notFound: 'Không tìm thấy sản phẩm cần quản lý.',
+    unavailable: 'Chức năng quản lý sản phẩm sẽ khả dụng khi API được tích hợp.',
   },
   orders: 'Đơn hàng của tôi',
   adminOrderManagement: {

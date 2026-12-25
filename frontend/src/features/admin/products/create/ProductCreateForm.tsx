@@ -14,6 +14,7 @@ import {
 } from './productCreate'
 
 interface ProductCreateFormProps extends ProductCreateOptions {
+  initialValues?: ProductCreateValues
   onCreate: (data: ProductCreateData) => Promise<void>
   onCancel: () => void
 }
@@ -50,13 +51,14 @@ function Field({
 }
 
 export function ProductCreateForm({
+  initialValues,
   categories,
   brands,
   onCreate,
   onCancel,
 }: ProductCreateFormProps) {
   const prefix = useId()
-  const slugEdited = useRef(false)
+  const slugEdited = useRef(Boolean(initialValues))
   const submitting = useRef(false)
   const pendingFocus = useRef<keyof ProductCreateValues | null>(null)
   const {
@@ -69,7 +71,9 @@ export function ProductCreateForm({
     setFocus,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ProductCreateValues>({ defaultValues: defaultProductCreateValues })
+  } = useForm<ProductCreateValues>({
+    defaultValues: initialValues ?? defaultProductCreateValues,
+  })
   const type = useWatch({ control, name: 'type' })
   const matchingCategories = categories.filter((category) => category.type === type)
   const nameInput = register('name')
@@ -175,7 +179,7 @@ export function ProductCreateForm({
             className={`${fieldClass} font-mono`}
             {...slugInput}
             onChange={(event) => {
-              slugEdited.current = true
+              slugEdited.current = event.target.value.trim() !== ''
               void slugInput.onChange(event)
             }}
           />

@@ -6,6 +6,7 @@ import { AdminOrderDetail } from '@/features/admin/orders/AdminOrderDetail'
 import { AdminOrderList } from '@/features/admin/orders/AdminOrderList'
 import { AdminProductList } from '@/features/admin/products/AdminProductList'
 import { AdminProductCreatePage } from '@/features/admin/products/create/AdminProductCreatePage'
+import { AdminProductEditPage } from '@/features/admin/products/management/AdminProductEditPage'
 import { AdminUserList } from '@/features/admin/users/AdminUserList'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { messages } from '@/lib/messages'
@@ -19,6 +20,7 @@ export default function AdminRoutes() {
         <Route path="orders/:id" element={<AdminOrderDetail />} />
         <Route path="products" element={<AdminProductList />} />
         <Route path="products/new" element={<AdminProductCreatePage />} />
+        <Route path="products/:id/edit" element={<AdminProductEditPage />} />
         <Route path="users" element={<AdminUserList />} />
         <Route
           path="*"

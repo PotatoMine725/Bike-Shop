@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { messages } from '@/lib/messages'
 
+import { ProductRowActions } from './management/ProductRowActions'
+import { useProductManagement } from './management/useProductManagement'
 import { ProductListFilters } from './ProductListFilters'
 import { ProductListTable } from './ProductListTable'
 import {
@@ -67,10 +69,7 @@ function ProductListPagination({
 
 export function AdminProductList() {
   const location = useLocation()
-  const [filters, setFilters] = useState<AdminProductFilters>(defaultProductQuery)
-  const [query, setQuery] = useState<AdminProductQuery>(defaultProductQuery)
-  const products = useAdminProducts(query)
-  const isDemo = products.source === 'demo'
+  const navigate = useNavigate()
   const createdProductName =
     typeof location.state === 'object' &&
     location.state !== null &&
@@ -78,6 +77,33 @@ export function AdminProductList() {
     typeof location.state.createdProductName === 'string'
       ? location.state.createdProductName
       : null
+  const [feedback, setFeedback] = useState(() =>
+    createdProductName ? messages.productCreate.success(createdProductName) : '',
+  )
+  const [filters, setFilters] = useState<AdminProductFilters>(defaultProductQuery)
+  const [query, setQuery] = useState<AdminProductQuery>(defaultProductQuery)
+  const products = useAdminProducts(query)
+  const management = useProductManagement()
+  const isDemo = products.source === 'demo'
+
+  useEffect(() => {
+    if (createdProductName) {
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    }
+  }, [createdProductName, location.pathname, location.search, navigate])
+
+  if (
+    products.data &&
+    !products.isPlaceholderData &&
+    products.data.items.length === 0 &&
+    products.data.total > 0 &&
+    query.page > 1
+  ) {
+    const validPage = Math.max(1, Math.ceil(products.data.total / products.data.size))
+    if (query.page !== validPage) {
+      setQuery((current) => ({ ...current, page: validPage }))
+    }
+  }
 
   function applyFilters() {
     setQuery({ ...filters, q: filters.q.trim(), page: 1, size: defaultProductQuery.size })
@@ -106,12 +132,12 @@ export function AdminProductList() {
           </div>
         )}
       </div>
-      {createdProductName && (
+      {feedback && (
         <p
           role="status"
           className="mt-4 rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
-          {messages.productCreate.success(createdProductName)}
+          {feedback}
         </p>
       )}
       <div className="mt-5 min-w-0 overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]">
@@ -151,7 +177,23 @@ export function AdminProductList() {
             {products.data && (
               <>
                 {products.data.items.length > 0 ? (
-                  <ProductListTable products={products.data.items} />
+                  <ProductListTable
+                    products={products.data.items}
+                    renderActions={(product) => (
+                      <ProductRowActions
+                        product={product}
+                        editHref={`/admin/products/${product.id}/edit`}
+                        onToggle={async (id, active) => {
+                          await management.mutate({ kind: 'status', productId: id, active })
+                        }}
+                        onDelete={async (id) => {
+                          await management.mutate({ kind: 'delete', productId: id })
+                          setFeedback(messages.productManagement.deleteSuccess(product.name))
+                        }}
+                        onFeedback={setFeedback}
+                      />
+                    )}
+                  />
                 ) : (
                   <p
                     role="status"
