@@ -1,6 +1,7 @@
 """Adapter for the Google Gemini REST API (generateContent / batchEmbedContents)."""
 
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
@@ -17,6 +18,12 @@ from .types import (
     ToolSpec,
     Usage,
 )
+
+log = logging.getLogger(__name__)
+
+# Google's documented value for function calls that no Gemini model signed, e.g. a tool step
+# written by a fallback provider (CHAT-096). Skips the check; Google warns quality can drop.
+DUMMY_SIGNATURE = "skip_thought_signature_validator"
 
 # JSON Schema keys that Gemini's OpenAPI-subset schema rejects.
 _UNSUPPORTED_SCHEMA_KEYS = {"$schema", "additionalProperties", "default", "$defs", "title"}
@@ -71,7 +78,9 @@ class GeminiProvider(HTTPProvider):
     ) -> dict:
         system = [m.content for m in messages if m.role == "system"]
         payload: dict = {
-            "contents": [_message_to_content(m) for m in messages if m.role != "system"]
+            "contents": [
+                _message_to_content(m, self.config.model) for m in messages if m.role != "system"
+            ]
         }
         if system:
             payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system)}]}
@@ -117,15 +126,7 @@ class GeminiProvider(HTTPProvider):
             raise LLMError(f"Gemini blocked the answer: {cand['finishReason']}")
         parts = (cand.get("content") or {}).get("parts") or []
         text = "".join(p["text"] for p in parts if "text" in p)
-        calls = [
-            ToolCall(
-                id=f"call_{uuid.uuid4().hex[:12]}",
-                name=p["functionCall"]["name"],
-                arguments=p["functionCall"].get("args") or {},
-            )
-            for p in parts
-            if "functionCall" in p
-        ]
+        calls = [self._tool_call(p) for p in parts if "functionCall" in p]
         usage = data.get("usageMetadata") or {}
         finish = "tool_calls" if calls else _FINISH.get(cand.get("finishReason", "STOP"), "other")
         return ChatResponse(
@@ -183,14 +184,9 @@ class GeminiProvider(HTTPProvider):
                     yield TextDelta(text=part["text"])
                 if "functionCall" in part:
                     fc = part["functionCall"]
-                    args = fc.get("args") or {}
-                    if not isinstance(args, dict) or not fc.get("name"):
+                    if not isinstance(fc.get("args") or {}, dict) or not fc.get("name"):
                         raise LLMError("Gemini returned a malformed function call")
-                    calls.append(
-                        ToolCall(
-                            id=f"call_{uuid.uuid4().hex[:12]}", name=fc["name"], arguments=args
-                        )
-                    )
+                    calls.append(self._tool_call(part))
             if cand.get("finishReason"):
                 finish = _FINISH.get(cand["finishReason"], "other")
                 complete = True
@@ -207,6 +203,17 @@ class GeminiProvider(HTTPProvider):
             yield ToolCalls(calls=calls)
             finish = "tool_calls"
         yield Done(usage=usage, finish_reason=finish)
+
+    def _tool_call(self, part: dict) -> ToolCall:
+        """The signature is a sibling of `functionCall` on the part, not a field inside it."""
+        fc = part["functionCall"]
+        signature = part.get("thoughtSignature") or None
+        return ToolCall(
+            id=f"call_{uuid.uuid4().hex[:12]}",
+            name=fc["name"],
+            arguments=fc.get("args") or {},
+            thought_signature=_tag(self.config.model, signature) if signature else None,
+        )
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
@@ -230,7 +237,36 @@ class GeminiProvider(HTTPProvider):
         return vectors
 
 
-def _message_to_content(m: Message) -> dict:
+def _tag(model: str, signature: str) -> str:
+    """Remember which model signed a call: a signature is only valid for the model that made it."""
+    return f"{model}|{signature}"
+
+
+def _own_signature(model: str, tagged: str | None) -> str | None:
+    tag, _, signature = (tagged or "").partition("|")
+    return signature if signature and tag == model else None
+
+
+def _function_call_parts(m: Message, model: str) -> list[dict]:
+    parts = []
+    for i, call in enumerate(m.tool_calls):
+        part: dict = {"functionCall": {"name": call.name, "args": call.arguments}}
+        signature = _own_signature(model, call.thought_signature)
+        if signature is None and i == 0:  # only the first call of a step is checked
+            signature = DUMMY_SIGNATURE
+            log.warning(
+                "Tool step has no thought signature from %s; sending the dummy value "
+                "(reason=missing_signature, calls=%d)",
+                model,
+                len(m.tool_calls),
+            )
+        if signature:
+            part["thoughtSignature"] = signature
+        parts.append(part)
+    return parts
+
+
+def _message_to_content(m: Message, model: str) -> dict:
     if m.role == "tool":
         try:
             result = json.loads(m.content)
@@ -242,6 +278,6 @@ def _message_to_content(m: Message) -> dict:
         return {"role": "user", "parts": [part]}
     if m.role == "assistant":
         parts: list[dict] = [{"text": m.content}] if m.content else []
-        parts += [{"functionCall": {"name": c.name, "args": c.arguments}} for c in m.tool_calls]
+        parts += _function_call_parts(m, model)
         return {"role": "model", "parts": parts}
     return {"role": "user", "parts": [{"text": m.content}]}
