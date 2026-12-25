@@ -263,3 +263,23 @@ async def test_failed_close_is_logged_without_personal_data(
     assert "InvalidRequestError" in message and "req_123" in message
     assert CHECKOUT_BODY["contact_email"] not in message
     assert record.exc_info is None
+
+
+async def test_settled_payment_clears_an_earlier_review_reason(
+    api, session_factory, payments, order, mails
+):
+    """A mismatch put the payment in `review`; the session read on cancel now matches."""
+    async with session_factory() as s:
+        await s.execute(
+            text("UPDATE payments SET status = 'review', review_reason = 'amount_mismatch'")
+        )
+        await s.commit()
+    payments.pay("cs_test_fake_1")
+
+    r = await _cancel(api, order["user"], order["code"])
+
+    assert r.status_code == 409
+    assert r.json()["code"] == "order_already_paid"
+    assert await _state(session_factory) == [("paid", "paid")]
+    assert await fetch_all(session_factory, "SELECT review_reason FROM payments") == [(None,)]
+    assert mails == [(order["id"], "order_paid")]
