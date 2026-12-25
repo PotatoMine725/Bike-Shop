@@ -283,3 +283,31 @@ async def test_settled_payment_clears_an_earlier_review_reason(
     assert await _state(session_factory) == [("paid", "paid")]
     assert await fetch_all(session_factory, "SELECT review_reason FROM payments") == [(None,)]
     assert mails == [(order["id"], "order_paid")]
+
+
+async def test_already_expired_session_cancels_order_and_payment(
+    api, session_factory, payments, order
+):
+    await payments.expire_session("cs_test_fake_1")
+
+    r = await _cancel(api, order["user"], order["code"])
+
+    assert r.status_code == 200, r.text
+    assert await _state(session_factory) == [("cancelled", "cancelled")]
+
+
+async def test_order_without_session_cancels_order_and_payment(api, session_factory):
+    user_id = await make_user(session_factory)
+    await insert_order(session_factory, user_id)
+    async with session_factory() as s:  # the response needs a real address
+        await s.execute(
+            text("UPDATE orders SET shipping_address = CAST(:a AS jsonb)"),
+            {"a": json.dumps(ADDRESS)},
+        )
+        await s.commit()
+    [(code,)] = await fetch_all(session_factory, "SELECT code FROM orders")
+
+    r = await _cancel(api, user_id, code)
+
+    assert r.status_code == 200, r.text
+    assert await _state(session_factory) == [("cancelled", "cancelled")]

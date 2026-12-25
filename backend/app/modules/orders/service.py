@@ -52,6 +52,9 @@ ORDER_ALREADY_PAID = ApiError(
 )
 
 
+ORDER_CANCELLED = ApiError(409, "order_cancelled", "Đơn hàng đã bị huỷ, vui lòng đặt lại.")
+
+
 def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None:
     """Every line must be on sale and in stock (checked in cart order)."""
     for variant_id, quantity in lines:
@@ -175,8 +178,13 @@ class OrderService:
         closed. Commits; no transaction is open while the provider is called.
         """
         session_id = await self.repo.get_checkout_session_id(order_id)
-        await self.session.commit()
+        if session_id is None:
+            # Checkout may be saving one right now. It does so under the order row lock, so
+            # look again while holding it, and cancel in the same transaction.
+            await self.repo.lock_status(order_id)
+            session_id = await self.repo.get_checkout_session_id(order_id)
         if session_id is not None:
+            await self.session.commit()
             if provider is None:
                 raise PaymentProviderError("no payment provider configured", kind="NotConfigured")
             session = await close_session(provider, session_id)
@@ -252,7 +260,9 @@ class OrderService:
         Prices come from the DB, never from the client. The cart is left as it is: it is only
         trimmed once the order is paid (#64). Stripe is called only after the order commits, with
         no transaction open, so no lock is held while waiting for it. If the session cannot be
-        created, the order is cancelled (stock returned) and the customer can order again.
+        created, the order is cancelled (stock returned) and the customer can order again. If the
+        order was cancelled while the session was being created, the session is closed and no
+        payment link is given out.
         """
         order_id = await self._create_order(user_id, data)
         request = await self._checkout_request(order_id, frontend_url)
@@ -271,9 +281,31 @@ class OrderService:
             await self.cancel_order(order_id, changed_by=None)
             await self.session.commit()
             raise PAYMENT_PROVIDER_ERROR from e
+        # Under the order row lock: a cancel either sees the session or has already happened.
+        if await self.repo.lock_status(order_id) != "pending_payment":
+            await self.session.commit()
+            await self._close_unused_session(order_id, provider, session.id)
+            raise ORDER_CANCELLED
         await self.repo.set_checkout_session(order_id, session.id, session.url)
         await self.session.commit()
         return await self.get_detail(order_id)
+
+    async def _close_unused_session(
+        self, order_id: int, provider: PaymentProvider, session_id: str
+    ) -> None:
+        """Closes a session whose order was cancelled before it could be saved. Nobody has its
+        URL and it expires on its own, so a failure is only logged."""
+        try:
+            await close_session(provider, session_id)
+        except PaymentProviderError as e:
+            log.error(
+                "order %s: cancelled, but its session %s could not be closed: %s "
+                "(Stripe request %s)",
+                order_id,
+                session_id,
+                e.kind,
+                e.request_id,
+            )
 
     async def _checkout_request(self, order_id: int, frontend_url: str) -> CheckoutRequest:
         """What Stripe needs, read after the order committed. Ends the read transaction."""

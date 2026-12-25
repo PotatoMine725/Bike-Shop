@@ -83,3 +83,13 @@ async def test_paid_session_carries_what_mark_paid_checks(fake):
         order_id="42",
         payment_intent_id="pi_cs_1",
     )
+
+
+async def test_expiry_that_leaves_the_session_open_raises(fake, monkeypatch):
+    async def still_open(session_id: str):
+        return fake.sessions[session_id]
+
+    monkeypatch.setattr(fake, "expire_session", still_open)
+
+    with pytest.raises(PaymentProviderError):
+        await close_session(fake, "cs_1")

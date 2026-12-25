@@ -89,10 +89,13 @@ async def close_session(provider: PaymentProvider, session_id: str) -> CheckoutS
     if session.status != "open":
         return session
     try:
-        return await provider.expire_session(session_id)
+        session = await provider.expire_session(session_id)
     except PaymentProviderError:
         # Expiry is refused when the customer has just paid: look again.
         session = await provider.retrieve_session(session_id)
         if session.status == "open":
             raise
         return session
+    if session.status == "open":
+        raise PaymentProviderError("session still open after expiry", kind="StillOpen")
+    return session

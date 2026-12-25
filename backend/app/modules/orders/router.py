@@ -40,7 +40,7 @@ AppSettings = Annotated[Settings, Depends(get_settings)]
     "/checkout",
     status_code=201,
     responses=_errors(
-        e409=f"{_CART_ERRORS}, pending_order_exists",
+        e409=f"{_CART_ERRORS}, pending_order_exists, order_cancelled",
         e422="validation_error",
         e502="payment_provider_error",
         e503="payment_not_configured",
