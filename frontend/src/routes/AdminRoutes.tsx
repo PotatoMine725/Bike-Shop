@@ -2,10 +2,10 @@ import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
-import { managementSections } from '@/features/admin/navigation'
 import { AdminOrderDetail } from '@/features/admin/orders/AdminOrderDetail'
 import { AdminOrderList } from '@/features/admin/orders/AdminOrderList'
 import { AdminProductList } from '@/features/admin/products/AdminProductList'
+import { AdminUserList } from '@/features/admin/users/AdminUserList'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { messages } from '@/lib/messages'
 
@@ -17,25 +17,7 @@ export default function AdminRoutes() {
         <Route path="orders" element={<AdminOrderList />} />
         <Route path="orders/:id" element={<AdminOrderDetail />} />
         <Route path="products" element={<AdminProductList />} />
-        {managementSections
-          .filter((section) => section.path !== 'products' && section.path !== 'orders')
-          .map((section) => (
-            <Route
-              key={section.path}
-              path={section.path}
-              element={
-                <>
-                  <PlaceholderPage
-                    title={section.title}
-                    className="text-2xl font-semibold tracking-tight"
-                  />
-                  <div className="mt-6 rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)] px-5 py-6 text-sm text-[color:var(--admin-color-muted)]">
-                    {messages.adminPagePending}
-                  </div>
-                </>
-              }
-            />
-          ))}
+        <Route path="users" element={<AdminUserList />} />
         <Route
           path="*"
           element={
