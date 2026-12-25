@@ -4,9 +4,14 @@ from app.modules.chatbot.errors import ApiError
 
 from .admin_repository import AdminCatalogRepository
 from .admin_schemas import AdminVariantCreate, AdminVariantOut, AdminVariantPatch
-from .admin_service import PRODUCT_NOT_FOUND, saving, variant_out
+from .admin_service import PRODUCT_NOT_FOUND, saving, usage_text, variant_out
 
 VARIANT_NOT_FOUND = ApiError(404, "variant_not_found", "Không tìm thấy biến thể.")
+LAST_ACTIVE_VARIANT = ApiError(
+    409,
+    "last_active_variant",
+    "Đây là biến thể cuối cùng của sản phẩm đang bán. Hãy ngừng bán sản phẩm trước.",
+)
 
 
 def _check_prices(price: int, compare_at_price: int | None) -> None:
@@ -61,6 +66,28 @@ class AdminVariantService:
             if "price" in values:
                 await self.repo.sync_min_price(variant.product_id)
             return await self._get(variant_id)
+
+    async def delete(self, variant_id: int) -> None:
+        """Only a variant that no cart or order holds, and never the last one on sale."""
+        variant = await self._get(variant_id)
+        async with saving(self.session):
+            product = await self.repo.lock_product(variant.product_id)
+            # All of them, so that two deletes cannot each count on the other's variant.
+            siblings = await self.repo.lock_variants(variant.product_id)
+            if product is None or variant_id not in siblings:  # deleted since it was read
+                raise VARIANT_NOT_FOUND
+            carts, orders = await self.repo.usage([variant_id])
+            if carts or orders:
+                raise ApiError(
+                    409,
+                    "variant_in_use",
+                    f"Biến thể đang có trong {usage_text(carts, orders)} nên không xoá được. "
+                    "Hãy đặt tồn kho về 0.",
+                )
+            if product.is_active and len(siblings) == 1:
+                raise LAST_ACTIVE_VARIANT
+            await self.repo.delete_variant(variant_id)
+            await self.repo.sync_min_price(variant.product_id)
 
     async def _get(self, variant_id: int) -> AdminVariantOut:
         row = await self.repo.get_variant(variant_id)

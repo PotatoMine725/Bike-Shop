@@ -139,3 +139,17 @@ async def test_checkout_and_stock_edit_together(api, admin, session_factory, cat
             ((409, "stock_changed"), 8),  # checkout first
             ((200, None), 13),  # edit first
         )
+
+
+async def test_two_deletes_leave_one_variant(api, admin, session_factory, catalog):
+    for n in range(5):
+        p = await catalog.product()
+        variants = [await catalog.variant(product_id=p) for _ in range(2)]
+
+        results = await _gather(*(api.delete(f"{VARIANTS}/{v}", headers=admin) for v in variants))
+
+        assert sorted(map(_outcome, results), key=str) == [
+            (204, None),
+            (409, "last_active_variant"),
+        ]
+        assert await count(session_factory, "product_variants") == n + 1

@@ -14,6 +14,7 @@ ENDPOINTS = [
     ("DELETE", "/api/admin/products/1"),
     ("POST", "/api/admin/variants"),
     ("PATCH", "/api/admin/variants/1"),
+    ("DELETE", "/api/admin/variants/1"),
 ]
 
 

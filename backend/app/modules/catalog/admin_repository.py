@@ -186,6 +186,10 @@ class AdminCatalogRepository:
             update(ProductVariant).where(ProductVariant.id == variant_id).values(**values)
         )
 
+    async def delete_variant(self, variant_id: int) -> None:
+        """Its images stay, as images of the product (ON DELETE SET NULL)."""
+        await self.session.execute(delete(ProductVariant).where(ProductVariant.id == variant_id))
+
     async def sync_min_price(self, product_id: int) -> None:
         """Copies the lowest variant price (0 without variants) to the product, under its lock.
         Writes only a new value: every UPDATE moves `updated_at`, which makes the chatbot index

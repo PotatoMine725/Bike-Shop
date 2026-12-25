@@ -42,3 +42,17 @@ async def update_variant(
     """Changes only the fields sent; `attributes`, when sent, replaces the whole object.
     `stock` needs `expected_stock`, the stock last read; 409 `stock_changed` if it moved."""
     return await AdminVariantService(session).update(variant_id, body)
+
+
+@router.delete(
+    "/{variant_id}",
+    status_code=204,
+    responses=error_responses(
+        e404="variant_not_found",
+        e409="variant_in_use, last_active_variant",
+        e422="validation_error",
+    ),
+)
+async def delete_variant(variant_id: Id, _: Admin, session: Session) -> None:
+    """Deletes a variant that is in no cart and no order; set its stock to 0 otherwise."""
+    await AdminVariantService(session).delete(variant_id)
