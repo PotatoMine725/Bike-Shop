@@ -1,10 +1,44 @@
 """SQL of the admin catalog API. Rows are read as columns and written with Core statements, so a
 session never answers from a stale ORM object."""
 
-from sqlalchemy import BigInteger, Row, Select, cast, func, select
+from dataclasses import dataclass
+
+from sqlalchemy import BigInteger, Row, Select, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from .models import Brand, Category, Product, ProductImage, ProductVariant
+from .repository import fold
+
+
+@dataclass(frozen=True)
+class AdminProductFilters:
+    q: str | None = None
+    type: str | None = None
+    category_id: int | None = None
+    is_active: bool | None = None
+
+    def conditions(self) -> list:
+        where = []
+        if self.q:
+            # strpos, not LIKE: `%` and `_` are ordinary characters here.
+            texts = (Product.name, Product.slug)
+            where.append(or_(*(func.strpos(fold(t), fold(self.q)) > 0 for t in texts)))
+        if self.type:
+            where.append(Product.type == self.type)
+        if self.category_id is not None:
+            where.append(Product.category_id.in_(_subtree_ids(self.category_id)))
+        if self.is_active is not None:
+            where.append(Product.is_active.is_(self.is_active))
+        return where
+
+
+def _subtree_ids(category_id: int) -> Select:
+    """The category and all its descendants. UNION drops repeated rows, so a cycle ends."""
+    tree = select(Category.id).where(Category.id == category_id).cte("tree", recursive=True)
+    child = aliased(Category)
+    tree = tree.union(select(child.id).where(child.parent_id == tree.c.id))
+    return select(tree.c.id)
 
 
 def _summary(*extra) -> Select:
@@ -45,6 +79,21 @@ def _summary(*extra) -> Select:
 class AdminCatalogRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def list_products(
+        self, filters: AdminProductFilters, offset: int, limit: int
+    ) -> tuple[list[Row], int]:
+        """One page, newest first, and the number of products that match."""
+        where = filters.conditions()
+        total = await self.session.scalar(select(func.count(Product.id)).where(*where))
+        rows = await self.session.execute(
+            _summary()
+            .where(*where)
+            .order_by(Product.created_at.desc(), Product.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return list(rows.all()), total or 0
 
     async def get_product(self, product_id: int) -> Row | None:
         stmt = _summary(Product.description, Product.specs).where(Product.id == product_id)

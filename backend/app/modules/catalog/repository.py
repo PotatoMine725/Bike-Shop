@@ -25,7 +25,7 @@ class ProductFilters:
     page_size: int = 20
 
 
-def _fold(expr):
+def fold(expr):
     """Same folding as the chatbot's `fold()`: case and accents ignored."""
     return func.lower(func.immutable_unaccent(expr))
 
@@ -40,7 +40,7 @@ def variant_summary(f: ProductFilters):
         func.bool_or(V.stock > 0).label("in_stock"),
     ).group_by(V.product_id)
     if f.frame_size:
-        stmt = stmt.where(_fold(V.attributes["size"].astext) == _fold(f.frame_size))
+        stmt = stmt.where(fold(V.attributes["size"].astext) == fold(f.frame_size))
     return stmt.subquery("va")
 
 

@@ -2,6 +2,7 @@ from app.main import app
 
 ENDPOINTS = {
     ("/api/admin/categories", "get"): set(),
+    ("/api/admin/products", "get"): {"422"},
     ("/api/admin/products/{product_id}", "get"): {"404", "422"},
 }
 ERROR_REF = "#/components/schemas/ErrorBody"

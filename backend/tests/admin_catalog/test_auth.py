@@ -7,6 +7,7 @@ from .helpers import snapshot
 
 ENDPOINTS = [
     ("GET", "/api/admin/categories"),
+    ("GET", "/api/admin/products"),
     ("GET", "/api/admin/products/1"),
 ]
 

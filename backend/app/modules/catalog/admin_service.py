@@ -5,8 +5,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chatbot.errors import ApiError
 
-from .admin_repository import AdminCatalogRepository
-from .admin_schemas import AdminCategoryOut, AdminImageOut, AdminProductOut, AdminVariantOut
+from .admin_repository import AdminCatalogRepository, AdminProductFilters
+from .admin_schemas import (
+    AdminCategoryOut,
+    AdminImageOut,
+    AdminProductOut,
+    AdminProductPage,
+    AdminProductSummaryOut,
+    AdminVariantOut,
+)
 
 PRODUCT_NOT_FOUND = ApiError(404, "product_not_found", "Không tìm thấy sản phẩm.")
 
@@ -39,6 +46,17 @@ class AdminProductService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = AdminCatalogRepository(session)
+
+    async def list_products(
+        self, filters: AdminProductFilters, page: int, page_size: int
+    ) -> AdminProductPage:
+        rows, total = await self.repo.list_products(filters, (page - 1) * page_size, page_size)
+        return AdminProductPage(
+            items=[AdminProductSummaryOut(**row._mapping) for row in rows],
+            page=page,
+            page_size=page_size,
+            total=total,
+        )
 
     async def get(self, product_id: int) -> AdminProductOut:
         row = await self.repo.get_product(product_id)

@@ -11,6 +11,18 @@ MAX_ID = 2**63 - 1
 ProductType = Literal["bike", "part", "accessory"]
 
 
+def reject_nul(value: Any) -> Any:
+    """Postgres cannot store U+0000, in text nor in JSONB. Also looks inside lists and dicts."""
+    if isinstance(value, str) and "\x00" in value:
+        raise ValueError("must not contain NUL characters")
+    if isinstance(value, dict):
+        reject_nul([*value.keys(), *value.values()])
+    if isinstance(value, list):
+        for item in value:
+            reject_nul(item)
+    return value
+
+
 class AdminCategoryOut(BaseModel):
     id: int
     name: str
@@ -51,6 +63,13 @@ class AdminProductSummaryOut(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class AdminProductPage(BaseModel):
+    items: list[AdminProductSummaryOut]
+    page: int
+    page_size: int
+    total: int
 
 
 class AdminProductOut(AdminProductSummaryOut):
