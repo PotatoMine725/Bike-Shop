@@ -33,6 +33,11 @@ class AdminVariantService:
 
     async def update(self, variant_id: int, data: AdminVariantPatch) -> AdminVariantOut:
         values = data.model_dump(exclude_unset=True)
+        if ("stock" in values) != ("expected_stock" in values):
+            raise ApiError(
+                422, "validation_error", "expected_stock: must be sent together with stock"
+            )
+        expected_stock = values.pop("expected_stock", None)
         variant = await self._get(variant_id)
         if not values:
             return variant
@@ -41,6 +46,12 @@ class AdminVariantService:
             current = await self.repo.lock_variant(variant_id)
             if current is None:  # deleted since it was read
                 raise VARIANT_NOT_FOUND
+            if "stock" in values and current.stock != expected_stock:
+                raise ApiError(
+                    409,
+                    "stock_changed",
+                    f"Tồn kho vừa đổi thành {current.stock}. Hãy tải lại rồi sửa.",
+                )
             if values.keys() & {"price", "compare_at_price"}:
                 _check_prices(
                     values.get("price", current.price),

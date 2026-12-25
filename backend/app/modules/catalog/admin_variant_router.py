@@ -33,11 +33,12 @@ async def create_variant(body: AdminVariantCreate, _: Admin, session: Session) -
 @router.patch(
     "/{variant_id}",
     responses=error_responses(
-        e404="variant_not_found", e409="variant_sku_taken", e422="validation_error"
+        e404="variant_not_found", e409="variant_sku_taken, stock_changed", e422="validation_error"
     ),
 )
 async def update_variant(
     variant_id: Id, body: AdminVariantPatch, _: Admin, session: Session
 ) -> AdminVariantOut:
-    """Changes only the fields sent; `attributes`, when sent, replaces the whole object."""
+    """Changes only the fields sent; `attributes`, when sent, replaces the whole object.
+    `stock` needs `expected_stock`, the stock last read; 409 `stock_changed` if it moved."""
     return await AdminVariantService(session).update(variant_id, body)

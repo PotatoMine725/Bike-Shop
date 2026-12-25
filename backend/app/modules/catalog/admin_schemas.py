@@ -112,12 +112,16 @@ class AdminVariantCreate(AdminInput):
 
 
 class AdminVariantPatch(AdminInput):
-    """Like `AdminProductPatch`, but null clears `compare_at_price` and `weight_g`."""
+    """Like `AdminProductPatch`, but null clears `compare_at_price` and `weight_g`.
+    `stock` needs `expected_stock`, the stock the admin saw: an order may have changed it."""
 
     sku: Sku = Field(default=None)
     price: Price = Field(default=None)
     attributes: Attributes = Field(default=None)
     compare_at_price: Price | None = None
+    stock: Stock = Field(default=None)
+    # The current stock can be above MAX_STOCK (returned orders): INTEGER range.
+    expected_stock: int = Field(default=None, ge=0, le=2**31 - 1)
     weight_g: Weight | None = None
 
 

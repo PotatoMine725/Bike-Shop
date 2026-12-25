@@ -5,8 +5,8 @@ import asyncio
 
 from sqlalchemy import text
 
-from tests.orders.conftest import count, fetch_all, insert_order
-from tests.orders.test_concurrency import TIMEOUT, _gather, _outcome, _wait_until_blocked
+from tests.orders.conftest import count, fetch_all, insert_order, put_line
+from tests.orders.test_concurrency import TIMEOUT, _checkout, _gather, _outcome, _wait_until_blocked
 
 from .conftest import make_user
 from .helpers import error
@@ -104,3 +104,38 @@ async def test_parallel_price_edits_keep_min_price(api, admin, session_factory, 
         assert [_outcome(r) for r in results] == [(200, None)] * 2
         sql = "SELECT min_price FROM products WHERE id = :p"
         assert await fetch_all(session_factory, sql, p=p) == [(400,)]
+
+
+NEW_STOCK = {"stock": 15, "expected_stock": 10}
+
+
+async def test_stock_edit_waits_for_checkout(api, admin, session_factory, catalog):
+    v = await catalog.variant(stock=10)
+
+    r = await _while_held(
+        session_factory,
+        [("UPDATE product_variants SET stock = stock - 2 WHERE id = :v", {"v": v})],
+        api.patch(f"{VARIANTS}/{v}", json=NEW_STOCK, headers=admin),
+    )
+
+    assert error(r) == (409, "stock_changed")
+    assert await catalog.stock(v) == 8
+
+
+async def test_checkout_and_stock_edit_together(api, admin, session_factory, catalog):
+    for _ in range(5):
+        v = await catalog.variant(stock=10)
+        user = await make_user(session_factory)
+        await put_line(session_factory, user, v, 2)
+
+        results = await _gather(
+            _checkout(api, user),
+            api.patch(f"{VARIANTS}/{v}", json=NEW_STOCK, headers=admin),
+        )
+
+        order, edit = map(_outcome, results)
+        assert order == (201, None)
+        assert (edit, await catalog.stock(v)) in (
+            ((409, "stock_changed"), 8),  # checkout first
+            ((200, None), 13),  # edit first
+        )
