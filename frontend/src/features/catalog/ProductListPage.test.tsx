@@ -180,3 +180,23 @@ test('renders error alert and retries on API failure', async () => {
   expect(await screen.findByText('Hiển thị 6 / 10 sản phẩm')).toBeInTheDocument()
   expect(calls).toBe(2)
 })
+
+test('supports quick category tabs, frame size chips, price presets, and removable active filter chips', async () => {
+  apiClient.defaults.adapter = createMockApiAdapter()
+  const user = userEvent.setup()
+
+  renderProducts('/products')
+  expect(await screen.findByText('Hiển thị 6 / 10 sản phẩm')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Xe đạp Road' }))
+  expect(screen.getByTestId('location-search')).toHaveTextContent('category=road')
+
+  await user.click(screen.getByRole('button', { name: 'M', pressed: false }))
+  expect(screen.getByTestId('location-search')).toHaveTextContent('frame_size=M')
+
+  await user.click(screen.getByRole('button', { name: 'Trên 30 triệu' }))
+  expect(screen.getByTestId('location-search')).toHaveTextContent('min_price=30000000')
+
+  await user.click(screen.getByRole('button', { name: 'Bỏ bộ lọc Cỡ khung: M' }))
+  expect(screen.getByTestId('location-search')).not.toHaveTextContent('frame_size=M')
+})
