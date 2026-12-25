@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from 'react'
 
 export interface StoreSelectOption {
   value: string
@@ -25,7 +25,16 @@ export function StoreSelect({
   buttonClassName = '',
 }: StoreSelectProps) {
   const [open, setOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((opt) => opt.value === value),
+  )
+  const selectedLabel = options[selectedIndex]?.label ?? options[0]?.label ?? ''
+  const listboxId = `${id}-listbox`
 
   useEffect(() => {
     if (!open) return
@@ -35,7 +44,10 @@ export function StoreSelect({
       }
     }
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', handleOutside)
     window.addEventListener('keydown', handleKey)
@@ -45,13 +57,74 @@ export function StoreSelect({
     }
   }, [open])
 
-  const selectedLabel = options.find((opt) => opt.value === value)?.label ?? options[0]?.label ?? ''
+  function openMenu(initialIndex = selectedIndex) {
+    setHighlightedIndex(initialIndex)
+    setOpen(true)
+  }
+
+  function selectOption(index: number) {
+    const option = options[index]
+    if (!option) return
+    onChange(option.value)
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  function handleTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (options.length === 0) return
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      if (!open) {
+        openMenu(selectedIndex)
+      } else {
+        setHighlightedIndex((prev) => (prev + 1) % options.length)
+      }
+      return
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) {
+        openMenu(selectedIndex)
+      } else {
+        setHighlightedIndex((prev) => (prev - 1 + options.length) % options.length)
+      }
+      return
+    }
+
+    if (event.key === 'Home' && open) {
+      event.preventDefault()
+      setHighlightedIndex(0)
+      return
+    }
+
+    if (event.key === 'End' && open) {
+      event.preventDefault()
+      setHighlightedIndex(options.length - 1)
+      return
+    }
+
+    if ((event.key === 'Enter' || event.key === ' ') && open) {
+      event.preventDefault()
+      selectOption(highlightedIndex)
+      return
+    }
+
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      setOpen(false)
+    }
+  }
+
+  const activeOptionId = open && options[highlightedIndex] ? `${id}-option-${highlightedIndex}` : undefined
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <select
         id={id}
         tabIndex={-1}
+        aria-hidden="true"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="sr-only"
@@ -64,10 +137,15 @@ export function StoreSelect({
       </select>
 
       <button
+        ref={triggerRef}
         type="button"
+        aria-label={selectedLabel ? `${label}: ${selectedLabel}` : label}
         aria-expanded={open}
         aria-haspopup="listbox"
-        onClick={() => setOpen((prev) => !prev)}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeOptionId}
+        onClick={() => (open ? setOpen(false) : openMenu(selectedIndex))}
+        onKeyDown={handleTriggerKeyDown}
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-colors hover:border-orange-500 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none ${buttonClassName}`}
       >
         <span className="truncate">{selectedLabel}</span>
@@ -88,41 +166,42 @@ export function StoreSelect({
       </button>
 
       {open && (
-        <ul
+        <div
+          id={listboxId}
           role="listbox"
           aria-label={label}
           className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-950/12"
         >
-          {options.map((opt) => {
+          {options.map((opt, index) => {
             const isSelected = opt.value === value
+            const isHighlighted = index === highlightedIndex
             return (
-              <li key={opt.value}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onChange(opt.value)
-                    setOpen(false)
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors ${
-                    isSelected
-                      ? 'bg-neutral-950 text-white'
+              <div
+                key={opt.value}
+                id={`${id}-option-${index}`}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setHighlightedIndex(index)}
+                onClick={() => selectOption(index)}
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                  isSelected
+                    ? 'bg-neutral-950 text-white'
+                    : isHighlighted
+                      ? 'bg-neutral-100 text-neutral-950'
                       : 'text-neutral-700 hover:bg-neutral-100'
-                  }`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {isSelected && (
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full bg-orange-500"
-                    />
-                  )}
-                </button>
-              </li>
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full bg-orange-500"
+                  />
+                )}
+              </div>
             )
           })}
-        </ul>
+        </div>
       )}
     </div>
   )

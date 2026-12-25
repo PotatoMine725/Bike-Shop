@@ -4,6 +4,7 @@ import { messages } from '@/lib/messages'
 
 interface StoreDatePickerProps {
   id: string
+  label?: string
   value: string
   onChange: (isoDate: string) => void
   required?: boolean
@@ -40,6 +41,7 @@ function formatDisplayDate(iso: string): string {
 
 export function StoreDatePicker({
   id,
+  label = messages.dateOfBirth,
   value,
   onChange,
   required = false,
@@ -64,6 +66,7 @@ export function StoreDatePicker({
   const [viewYear, setViewYear] = useState(() => parsedValue?.year ?? 2000)
   const [viewMonth, setViewMonth] = useState(() => parsedValue?.month ?? 0)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const years = useMemo(() => {
     const list: number[] = []
@@ -81,7 +84,10 @@ export function StoreDatePicker({
       }
     }
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        setOpen(false)
+        triggerRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', handleOutside)
     window.addEventListener('keydown', handleKey)
@@ -100,6 +106,11 @@ export function StoreDatePicker({
       setViewMode('days')
     }
     setOpen((prev) => !prev)
+  }
+
+  function handleClose() {
+    setOpen(false)
+    triggerRef.current?.focus()
   }
 
   function handlePrevMonth() {
@@ -141,8 +152,8 @@ export function StoreDatePicker({
       <input
         id={id}
         type="date"
-        autoComplete="bday"
         tabIndex={-1}
+        aria-hidden="true"
         required={required}
         max={effectiveMax}
         value={value}
@@ -151,9 +162,12 @@ export function StoreDatePicker({
       />
 
       <button
+        ref={triggerRef}
         type="button"
+        aria-label={`${label}: ${displayText || messages.datePickerPlaceholder}`}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-required={required}
         onClick={handleToggle}
         className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-left text-base transition-colors hover:border-orange-500 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm"
       >
@@ -185,12 +199,12 @@ export function StoreDatePicker({
         <>
           <div
             aria-hidden="true"
-            onClick={() => setOpen(false)}
+            onClick={handleClose}
             className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs sm:hidden"
           />
           <div
             role="dialog"
-            aria-label={messages.dateOfBirth}
+            aria-label={label}
             className="fixed inset-x-4 top-1/2 z-50 mx-auto w-auto max-w-[340px] -translate-y-1/2 rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xl shadow-neutral-950/20 sm:absolute sm:inset-x-auto sm:top-full sm:left-0 sm:mx-0 sm:mt-2 sm:w-[328px] sm:translate-y-0"
           >
             {/* Header: Prev / Month toggle / Year toggle / Next */}
@@ -249,11 +263,11 @@ export function StoreDatePicker({
             {/* Body: Days / Months / Years grid */}
             {viewMode === 'months' && (
               <div className="mt-3 grid grid-cols-3 gap-2 py-1">
-                {MONTH_LABELS.map((label, idx) => {
+                {MONTH_LABELS.map((monthLabel, idx) => {
                   const isActive = idx === viewMonth
                   return (
                     <button
-                      key={label}
+                      key={monthLabel}
                       type="button"
                       onClick={() => {
                         setViewMonth(idx)
@@ -265,7 +279,7 @@ export function StoreDatePicker({
                           : 'border border-neutral-200 bg-neutral-50 text-neutral-800 hover:border-orange-500 hover:text-orange-600'
                       }`}
                     >
-                      {label}
+                      {monthLabel}
                     </button>
                   )
                 })}
@@ -324,7 +338,7 @@ export function StoreDatePicker({
                         disabled={isDisabled}
                         onClick={() => {
                           onChange(cellIso)
-                          setOpen(false)
+                          handleClose()
                         }}
                         className={`flex h-9 w-full items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-colors ${
                           isSelected
@@ -348,7 +362,7 @@ export function StoreDatePicker({
                 type="button"
                 onClick={() => {
                   onChange('')
-                  setOpen(false)
+                  handleClose()
                 }}
                 className="rounded-md px-2.5 py-1.5 font-semibold text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
               >
@@ -356,7 +370,7 @@ export function StoreDatePicker({
               </button>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={handleClose}
                 className="rounded-md bg-neutral-950 px-3 py-1.5 font-bold text-white transition-colors hover:bg-orange-500"
               >
                 {messages.datePickerClose}
