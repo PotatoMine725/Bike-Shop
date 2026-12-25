@@ -13,6 +13,7 @@ from app.modules.chatbot.llm.types import Done, TextDelta, ToolCall, ToolCalls, 
 from app.modules.chatbot.models import ChatMessage
 from app.modules.chatbot.pipeline import ChatPipeline, SSEEvent, TurnRequest
 from app.modules.chatbot.repository import ChatRepository
+from app.modules.chatbot.retrieval import Chunk
 
 from .test_repository import new_session
 
@@ -311,3 +312,44 @@ async def test_unexpected_error_yields_internal_error(session_factory):
     events = await run(pipeline(session_factory, Weird()), sid)
     assert names(events) == ["error"] and events[0].data["code"] == "internal_error"
     assert "bug" not in json.dumps(events[0].data)
+
+
+async def test_on_chunks_receives_the_retrieved_chunks(session_factory, monkeypatch):
+    retrieved = [
+        Chunk(
+            id=1,
+            title="Vận chuyển",
+            content="Miễn phí từ 5.000.000đ",
+            source_type="policy",
+            score=0.9,
+        )
+    ]
+
+    async def fake_search(*args, **kwargs):
+        return retrieved
+
+    monkeypatch.setattr("app.modules.chatbot.pipeline.hybrid_search", fake_search)
+    seen: list[list[Chunk]] = []
+    sid = await new_session(session_factory)
+    llm = RecordingLLM([[TextDelta(text="ok"), Done()]])
+    pipe = pipeline(session_factory, llm)
+    pipe.on_chunks = seen.append
+
+    await run(pipe, sid, "phí vận chuyển?")
+
+    assert seen == [retrieved]
+
+
+async def test_on_chunks_gets_an_empty_list_when_retrieval_fails(session_factory, monkeypatch):
+    async def broken_search(*args, **kwargs):
+        raise RuntimeError("embedding down")
+
+    monkeypatch.setattr("app.modules.chatbot.pipeline.hybrid_search", broken_search)
+    seen: list[list[Chunk]] = []
+    sid = await new_session(session_factory)
+    pipe = pipeline(session_factory, RecordingLLM([[TextDelta(text="ok"), Done()]]))
+    pipe.on_chunks = seen.append
+
+    await run(pipe, sid, "xin chào")
+
+    assert seen == [[]]
