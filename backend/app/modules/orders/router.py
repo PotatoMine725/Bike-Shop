@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -20,8 +20,8 @@ _UNAUTHORIZED = {401: {"description": "Missing, invalid, expired or revoked toke
 router = APIRouter(prefix="/orders", tags=["orders"], responses=_UNAUTHORIZED)
 
 
-def _errors(**codes: str) -> dict:
-    """OpenAPI error responses, e.g. `_errors(e409="cart_empty")`."""
+def error_responses(**codes: str) -> dict:
+    """OpenAPI error responses, e.g. `error_responses(e409="cart_empty")`."""
     return {
         int(status[1:]): {"model": ErrorBody, "description": f"`code`: {names}"}
         for status, names in codes.items()
@@ -36,10 +36,22 @@ Provider = Annotated[PaymentProvider, Depends(get_payment_provider)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
 
+async def error_with_paid_mail(
+    request: Request, error: ApiError, order_id: int, background_tasks: BackgroundTasks
+) -> Response:
+    """The error answer for a cancel that found the order paid, still queueing its `order_paid`
+    mail: tasks added to BackgroundTasks are dropped when a handler raises, so the response is
+    built here and carries them."""
+    background_tasks.add_task(notify.enqueue_order_email, order_id, "order_paid")
+    response = await api_error_handler(request, error)
+    response.background = background_tasks
+    return response
+
+
 @router.post(
     "/checkout",
     status_code=201,
-    responses=_errors(
+    responses=error_responses(
         e409=f"{_CART_ERRORS}, pending_order_exists, order_cancelled",
         e422="validation_error",
         e502="payment_provider_error",
@@ -56,7 +68,7 @@ async def checkout(
     return await OrderService(session).checkout(user.id, body, provider, settings.frontend_url)
 
 
-@router.post("/quote", responses=_errors(e409=_CART_ERRORS, e422="validation_error"))
+@router.post("/quote", responses=error_responses(e409=_CART_ERRORS, e422="validation_error"))
 async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None) -> QuoteOut:
     return await OrderService(session).quote(user.id)
 
@@ -64,7 +76,7 @@ async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None
 OrderStatus = Literal[ORDER_STATUSES]
 
 
-@router.get("", responses=_errors(e422="validation_error"))
+@router.get("", responses=error_responses(e422="validation_error"))
 async def list_my_orders(
     user: CurrentUser,
     session: Session,
@@ -75,14 +87,14 @@ async def list_my_orders(
     return await OrderService(session).list_own(user.id, status, page, page_size)
 
 
-@router.get("/{code}", responses=_errors(e404="order_not_found"))
+@router.get("/{code}", responses=error_responses(e404="order_not_found"))
 async def get_my_order(code: str, user: CurrentUser, session: Session) -> OrderOut:
     return await OrderService(session).get_own(user.id, code)
 
 
 @router.post(
     "/{code}/cancel",
-    responses=_errors(
+    responses=error_responses(
         e404="order_not_found",
         e409="order_not_cancellable, order_already_paid",
         e502="payment_provider_error",
@@ -105,9 +117,5 @@ async def cancel_my_order(
     except ApiError as e:
         if not paid:
             raise
-        # The customer had paid: the order is now `paid` and the answer is a 409. Tasks added
-        # to BackgroundTasks are dropped when a handler raises, so answer here and attach one.
-        background_tasks.add_task(notify.enqueue_order_email, paid[0], "order_paid")
-        response = await api_error_handler(request, e)
-        response.background = background_tasks
-        return response
+        # The customer had paid: the order is now `paid` and the answer is a 409.
+        return await error_with_paid_mail(request, e, paid[0], background_tasks)

@@ -6,11 +6,10 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core.config import Settings, get_settings
-from app.modules.chatbot.errors import ApiError
+from app.core.config import get_settings
 from app.modules.orders import notify
 from app.modules.orders.service import OrderService
-from app.modules.payments.deps import get_payment_provider
+from app.modules.payments.deps import get_optional_payment_provider
 from app.modules.payments.provider import PaymentProvider, PaymentProviderError
 from app.workers.celery_app import celery_app
 
@@ -51,12 +50,8 @@ async def expire_overdue(
     return settled
 
 
-def _provider(settings: Settings) -> PaymentProvider | None:
-    """None without a test key: then only orders that never got a session can be cancelled."""
-    try:
-        return get_payment_provider(settings)
-    except ApiError:
-        return None
+# Without a test key only orders that never got a session can be cancelled.
+_provider = get_optional_payment_provider
 
 
 async def _expire_overdue() -> int:
@@ -64,7 +59,8 @@ async def _expire_overdue() -> int:
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
     try:
         return await expire_overdue(
-            async_sessionmaker(engine, expire_on_commit=False), _provider(settings)
+            async_sessionmaker(engine, expire_on_commit=False),
+            _provider(settings),
         )
     finally:
         await engine.dispose()
