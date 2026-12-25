@@ -11,6 +11,7 @@ import {
   type ProductDetailData,
   type ProductVariant,
 } from '@/features/catalog/productDetailData'
+import { ProductReviewsSection } from '@/features/catalog/ProductReviewsSection'
 import { useProductDetail } from '@/features/catalog/useProductDetail'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
@@ -488,6 +489,8 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </table>
         </section>
       </div>
+
+      <ProductReviewsSection productId={product.id} fallbackAvgRating={product.avg_rating} />
     </div>
   )
 }
