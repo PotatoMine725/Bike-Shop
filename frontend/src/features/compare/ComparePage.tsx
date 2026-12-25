@@ -227,6 +227,20 @@ export function ComparePage() {
   const safeHighlightIndex =
     filteredToAdd.length > 0 ? Math.min(highlightedIndex, filteredToAdd.length - 1) : 0
 
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px)').matches
+      : false,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
   function handleRemoveSlug(slug: string) {
     updateSlugs(selectedSlugs.filter((item) => item !== slug))
   }
@@ -590,6 +604,154 @@ export function ComparePage() {
                 </div>
               )}
             </div>
+          ) : isMobileViewport ? (
+            <div className="space-y-4">
+              {/* Compact summary bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200/90 bg-white px-4 py-3 text-xs shadow-xs">
+                <div className="flex items-center gap-2">
+                  <span className="inline-block h-2 w-2 rounded-full bg-orange-500" />
+                  <span className="text-neutral-600">{messages.compareSummaryDiffCount}:</span>
+                  <strong className="font-black tabular-nums text-neutral-950">
+                    {diffCount} / {comparisonRows.length}
+                  </strong>
+                </div>
+                {priceGap !== null && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-neutral-500">{messages.compareSummaryPriceGap}:</span>
+                    <strong className="font-black tabular-nums text-orange-600">
+                      {formatVnd(priceGap)}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              {/* Full-width side-by-side product cards (all bikes fit cleanly on phone screen) */}
+              <div
+                className={`grid gap-2.5 ${
+                  products.length === 1
+                    ? 'grid-cols-1'
+                    : products.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3'
+                }`}
+              >
+                {products.map((product) => {
+                  const isBestPrice = lowestPrice !== null && product.min_price === lowestPrice
+                  const thumbUrl = product.images?.[0]?.url ?? product.image_url
+                  return (
+                    <div
+                      key={product.slug}
+                      className="flex flex-col justify-between overflow-hidden rounded-xl border border-neutral-200/90 bg-white p-2.5 shadow-xs"
+                    >
+                      <div>
+                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-neutral-100">
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={product.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center p-2">
+                              <BikeThumbPlaceholder />
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`${messages.compareRemovePrefix} ${product.name} ${messages.compareRemoveSuffix}`}
+                            onClick={() => handleRemoveSlug(product.slug)}
+                            className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-950/80 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-red-600"
+                          >
+                            ×
+                          </button>
+                          {isBestPrice && (
+                            <span className="absolute bottom-1.5 left-1.5 rounded bg-orange-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                              {messages.compareBestPriceBadge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 truncate text-[10px] font-semibold text-neutral-500">
+                          {product.brand}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-snug font-black text-neutral-950">
+                          {product.name}
+                        </p>
+                        <p className="mt-1.5 text-xs font-black tabular-nums text-orange-600">
+                          {formatVnd(product.min_price)}
+                        </p>
+                      </div>
+
+                      <Link
+                        to={`/products/${product.slug}`}
+                        className="mt-2.5 inline-flex min-h-8 w-full items-center justify-center rounded-lg bg-neutral-950 px-2 py-1.5 text-[10px] font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-500"
+                      >
+                        {messages.compareViewDetail}
+                      </Link>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Stacked spec blocks: label on top, values aligned side-by-side underneath */}
+              <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xs">
+                {visibleRows.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-sm text-neutral-500">
+                    {messages.compareNoDifferences}
+                  </p>
+                ) : (
+                  visibleRows.map((row) => (
+                    <div
+                      key={row.key}
+                      className={`px-3.5 py-3 ${row.differs ? 'bg-neutral-50/80' : 'bg-white'}`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {row.differs && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500"
+                          />
+                        )}
+                        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
+                          {row.label}
+                        </p>
+                      </div>
+                      <div
+                        className={`mt-2 grid gap-2.5 ${
+                          products.length === 1
+                            ? 'grid-cols-1'
+                            : products.length === 2
+                              ? 'grid-cols-2'
+                              : 'grid-cols-3'
+                        }`}
+                      >
+                        {row.values.map((value, idx) => (
+                          <div
+                            key={`${row.key}-${products[idx]?.slug ?? idx}`}
+                            className="min-w-0 text-xs leading-relaxed font-semibold text-neutral-900"
+                          >
+                            {row.key === '__stock' ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-800">
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    value === messages.compareInStock
+                                      ? 'bg-emerald-500'
+                                      : 'bg-neutral-400'
+                                  }`}
+                                />
+                                {value}
+                              </span>
+                            ) : (
+                              value
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-neutral-200/90 bg-white shadow-xs">
               <table className="w-full min-w-[680px] border-collapse text-left text-sm">
@@ -665,7 +827,7 @@ export function ComparePage() {
                             </button>
 
                             {isBestPrice && (
-                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-emerald-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
+                              <span className="absolute bottom-2.5 left-2.5 rounded-md bg-orange-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
                                 {messages.compareBestPriceBadge}
                               </span>
                             )}
@@ -711,22 +873,17 @@ export function ComparePage() {
                     visibleRows.map((row) => (
                       <tr
                         key={row.key}
-                        className={row.differs ? 'bg-orange-50/35' : 'bg-white'}
+                        className={row.differs ? 'bg-neutral-50/70' : 'bg-white'}
                       >
                         <th
                           scope="row"
                           className={`sticky left-0 z-10 border-r border-neutral-200/80 px-5 py-4 text-xs font-bold text-neutral-700 ${
                             row.differs
-                              ? 'border-l-4 border-l-orange-500 bg-orange-50/85'
+                              ? 'border-l-2 border-l-orange-500 bg-neutral-50'
                               : 'bg-white'
                           }`}
                         >
                           <span>{row.label}</span>
-                          {row.differs && (
-                            <span className="mt-1 block text-[10px] font-semibold tracking-wider text-orange-600 uppercase">
-                              {messages.compareDiffBadge}
-                            </span>
-                          )}
                         </th>
                         {row.values.map((value, idx) => (
                           <td
@@ -734,19 +891,13 @@ export function ComparePage() {
                             className="border-r border-neutral-100 px-5 py-4 text-sm font-medium text-neutral-900 last:border-r-0"
                           >
                             {row.key === '__stock' ? (
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                                  value === messages.compareInStock
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-neutral-200 text-neutral-600'
-                                }`}
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-800">
                                 <span
                                   aria-hidden="true"
                                   className={`h-1.5 w-1.5 rounded-full ${
                                     value === messages.compareInStock
                                       ? 'bg-emerald-500'
-                                      : 'bg-neutral-500'
+                                      : 'bg-neutral-400'
                                   }`}
                                 />
                                 {value}

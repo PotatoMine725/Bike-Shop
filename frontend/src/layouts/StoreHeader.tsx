@@ -297,7 +297,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
             <NavLink
               to="/cart"
               aria-label={messages.cart}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:bg-orange-500/15 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:bg-orange-500/15 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
             >
               <svg
                 aria-hidden="true"
@@ -334,7 +334,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                   aria-haspopup="menu"
                   aria-label={messages.headerAccountNav}
                   onClick={() => setAccountMenuOpen((open) => !open)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 py-1 pr-2.5 pl-1 transition-colors hover:border-orange-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 py-1 pr-2.5 pl-1 transition-colors hover:border-orange-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                 >
                   <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-xs font-black text-white">
                     {avatarInitials}
@@ -411,7 +411,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               <NavLink
                 to="/login"
                 aria-label={messages.login}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-orange-500/80 bg-orange-500/10 px-2.5 text-xs font-bold tracking-wider text-orange-400 uppercase transition-colors hover:bg-orange-500 hover:text-white aria-[current=page]:bg-orange-500 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:px-4"
+                className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-orange-500/80 bg-orange-500/10 px-2.5 text-xs font-bold tracking-wider text-orange-400 uppercase transition-colors hover:bg-orange-500 hover:text-white aria-[current=page]:bg-orange-500 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:px-4"
               >
                 <svg
                   aria-hidden="true"
@@ -438,7 +438,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               aria-controls="mobile-store-menu"
               aria-label={menuOpen ? messages.closeMenu : messages.openMenu}
               onClick={handleToggleMenu}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:hidden"
             >
               {menuOpen ? (
                 <svg
@@ -469,14 +469,20 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
           </div>
         </div>
 
-        {/* Mobile slide-down menu */}
+        {/* Mobile overlay menu (floats over page with backdrop instead of pushing content down) */}
         {menuOpen && (
-          <nav
-            id="mobile-store-menu"
-            aria-label={messages.mobileNavigation}
-            data-testid="mobile-menu-panel"
-            className="border-t border-white/10 bg-neutral-900 px-4 py-4 md:hidden"
-          >
+          <>
+            <div
+              aria-hidden="true"
+              onClick={closeMenu}
+              className="fixed inset-0 top-16 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+            />
+            <nav
+              id="mobile-store-menu"
+              aria-label={messages.mobileNavigation}
+              data-testid="mobile-menu-panel"
+              className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-neutral-900 px-4 py-4 shadow-2xl shadow-black/50 md:hidden"
+            >
             <form onSubmit={handleQuickSearch} className="mb-3">
               <input
                 type="search"
@@ -484,7 +490,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                 value={quickQuery}
                 onChange={(event) => setQuickQuery(event.target.value)}
                 placeholder={messages.headerQuickSearchPlaceholder}
-                className="w-full rounded-xl border border-white/20 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-400 focus:border-orange-500 focus:outline-none"
+                className="w-full rounded-xl border border-white/20 bg-neutral-950 px-3.5 py-2.5 text-base text-white placeholder:text-neutral-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm"
               />
             </form>
 
@@ -503,6 +509,18 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                 <Link to="/products?category=xe-dap" onClick={closeMenu} className={mobileLinkClass}>
                   {messages.footerBikes}
                 </Link>
+                <div className="mt-1 mb-2 flex flex-wrap gap-1.5 pl-3">
+                  {BIKE_CATEGORY_LINKS.slice(1).map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={closeMenu}
+                      className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-neutral-300 transition-colors hover:border-orange-500 hover:text-orange-400"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
               </li>
               <li>
                 <Link
@@ -511,6 +529,11 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                   className={mobileLinkClass}
                 >
                   {messages.footerAccessories}
+                </Link>
+              </li>
+              <li>
+                <Link to="/compare" onClick={closeMenu} className={mobileLinkClass}>
+                  {messages.catalogCompareCta}
                 </Link>
               </li>
               <li>
@@ -557,7 +580,18 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                 )}
               </li>
             </ul>
+
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs text-neutral-300">
+              <a
+                href={telHref}
+                className="inline-flex min-h-10 items-center gap-1.5 font-bold tabular-nums text-orange-400"
+              >
+                <span>{messages.footerHotline}</span>
+              </a>
+              <span className="text-neutral-400">{messages.footerHours}</span>
+            </div>
           </nav>
+          </>
         )}
       </header>
     </>

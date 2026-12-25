@@ -21,15 +21,33 @@ const placeholders = [['auth/callback', messages.authCallback]] as const
 
 function NotFoundPage() {
   return (
-    <>
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{messages.notFound}</h1>
-      <Link
-        className="mt-4 inline-block font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900"
-        to="/"
-      >
-        {messages.backHome}
-      </Link>
-    </>
+    <section className="mx-auto max-w-2xl py-8 text-center sm:py-14">
+      <div className="rounded-3xl border border-neutral-200/90 bg-white px-6 py-12 shadow-sm sm:px-12 sm:py-16">
+        <span className="inline-flex items-center rounded-full bg-orange-50 px-3.5 py-1 text-xs font-extrabold tracking-widest text-orange-600 uppercase">
+          404
+        </span>
+        <h1 className="mt-4 text-2xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+          {messages.notFound}
+        </h1>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-neutral-600">
+          {messages.notFoundDescription}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-orange-600"
+            to="/"
+          >
+            {messages.backHome}
+          </Link>
+          <Link
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-neutral-300 bg-white px-6 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:border-neutral-500 hover:bg-neutral-50"
+            to="/products"
+          >
+            {messages.homePrimaryCta}
+          </Link>
+        </div>
+      </div>
+    </section>
   )
 }
 

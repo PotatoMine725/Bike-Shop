@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { MAX_CART_LINE_QUANTITY, type CartLineStatus } from '@/features/cart/cartData'
@@ -67,9 +68,36 @@ export function CartPage() {
   const navigate = useNavigate()
   const state = useCart()
   const { cart } = state
+  const [showStickyCheckout, setShowStickyCheckout] = useState(false)
+  const summaryRef = useRef<HTMLElement>(null)
 
   const hasInvalidLines = cart.items.some((item) => item.status !== 'ok')
   const canCheckout = cart.items.length > 0 && !hasInvalidLines && !state.isMutating
+
+  useEffect(() => {
+    const node = summaryRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        setShowStickyCheckout(!entry.isIntersecting && entry.boundingClientRect.top > 0)
+      },
+      { threshold: 0.1 },
+    )
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+    }
+  }, [state.status, cart.items.length])
+
+  useEffect(() => {
+    const active = state.status === 'success' && cart.items.length > 0 && showStickyCheckout
+    document.documentElement.style.setProperty('--mobile-fab-offset', active ? '4.75rem' : '0px')
+    return () => {
+      document.documentElement.style.removeProperty('--mobile-fab-offset')
+    }
+  }, [state.status, cart.items.length, showStickyCheckout])
 
   const freeShipRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cart.subtotal)
   const freeShipProgress = Math.min(100, Math.round((cart.subtotal / FREE_SHIPPING_THRESHOLD) * 100))
@@ -109,26 +137,26 @@ export function CartPage() {
           </div>
 
           {/* 3-step checkout progress indicator */}
-          <ol className="flex items-center gap-2 text-xs font-bold sm:gap-3" aria-hidden="true">
-            <li className="flex items-center gap-2 text-white">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-[11px] font-black text-white">
+          <ol className="flex items-center gap-1.5 text-xs font-bold sm:gap-3" aria-hidden="true">
+            <li className="flex items-center gap-1.5 text-white sm:gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-500 text-[11px] font-black text-white">
                 1
               </span>
-              <span>{messages.cartStepCart}</span>
+              <span className="whitespace-nowrap">{messages.cartStepCart}</span>
             </li>
-            <li className="h-px w-6 bg-white/20" />
-            <li className="flex items-center gap-2 text-neutral-400">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 text-[11px]">
+            <li className="h-px w-4 bg-white/20 sm:w-6" />
+            <li className="flex items-center gap-1.5 text-neutral-400 sm:gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/20 text-[11px]">
                 2
               </span>
-              <span>{messages.cartStepCheckout}</span>
+              <span className="whitespace-nowrap">{messages.cartStepCheckout}</span>
             </li>
-            <li className="h-px w-6 bg-white/20" />
-            <li className="flex items-center gap-2 text-neutral-400">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 text-[11px]">
+            <li className="h-px w-4 bg-white/20 sm:w-6" />
+            <li className="flex items-center gap-1.5 text-neutral-400 sm:gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/20 text-[11px]">
                 3
               </span>
-              <span>{messages.cartStepDone}</span>
+              <span className="whitespace-nowrap">{messages.cartStepDone}</span>
             </li>
           </ol>
         </div>
@@ -338,7 +366,7 @@ export function CartPage() {
                         aria-label={`${messages.cartDecreaseQuantity} ${item.product_name}`}
                         disabled={!canDecrease}
                         onClick={() => state.updateQuantity(item.id, item.quantity - 1)}
-                        className="flex h-9 w-9 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
+                        className="flex h-10 w-10 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
                       >
                         −
                       </button>
@@ -350,7 +378,7 @@ export function CartPage() {
                         aria-label={`${messages.cartIncreaseQuantity} ${item.product_name}`}
                         disabled={!canIncrease}
                         onClick={() => state.updateQuantity(item.id, item.quantity + 1)}
-                        className="flex h-9 w-9 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
+                        className="flex h-10 w-10 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
                       >
                         +
                       </button>
@@ -364,7 +392,7 @@ export function CartPage() {
                       type="button"
                       disabled={state.isMutating}
                       onClick={() => state.removeItem(item.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-bold text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                      className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                     >
                       {messages.removeItem}
                     </button>
@@ -374,7 +402,10 @@ export function CartPage() {
             })}
           </ul>
 
-          <aside className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+          <aside
+            ref={summaryRef}
+            className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-4 lg:self-start"
+          >
             <h2 className="text-lg font-black tracking-wide uppercase">
               {messages.cartSummaryTitle}
             </h2>
@@ -459,6 +490,28 @@ export function CartPage() {
               </li>
             </ul>
           </aside>
+        </div>
+      )}
+      {state.status === 'success' && cart.items.length > 0 && showStickyCheckout && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-800 bg-neutral-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-neutral-400">
+                {messages.cartSubtotal} ({cart.total_quantity})
+              </p>
+              <p className="text-base font-black tabular-nums text-orange-400">
+                {formatVnd(cart.subtotal)}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={!canCheckout}
+              onClick={() => navigate('/checkout')}
+              className="min-h-11 shrink-0 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold tracking-wide text-white uppercase shadow-sm transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+            >
+              {messages.proceedToCheckout}
+            </button>
+          </div>
         </div>
       )}
     </div>

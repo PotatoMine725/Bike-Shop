@@ -1,5 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+
+import { StoreSelect } from '@/components/StoreSelect'
 
 import {
   FRAME_SIZE_OPTIONS,
@@ -16,6 +18,12 @@ import { messages } from '@/lib/messages'
 
 const HERO_BACKDROP_IMAGE =
   'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85'
+
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: 'newest', label: messages.sortNewest },
+  { value: 'price_asc', label: messages.sortPriceAsc },
+  { value: 'price_desc', label: messages.sortPriceDesc },
+]
 
 const QUICK_CATEGORIES = [
   { slug: '', label: messages.filterAllCategories },
@@ -72,6 +80,7 @@ export function ProductListPage() {
     filters.max_price !== null ? String(filters.max_price) : '',
   )
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const resultsTopRef = useRef<HTMLElement>(null)
 
   if (prevSearchKey !== searchKey) {
     setPrevSearchKey(searchKey)
@@ -87,6 +96,11 @@ export function ProductListPage() {
       page: resetPage ? 1 : (patch.page ?? filters.page),
     }
     setSearchParams(buildFilterSearchParams(next))
+  }
+
+  function handlePageChange(nextPage: number) {
+    updateFilters({ page: nextPage }, false)
+    resultsTopRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   function handleSearchSubmit(event: FormEvent) {
@@ -219,11 +233,11 @@ export function ProductListPage() {
             </Link>
           </div>
 
-          {/* Quick category tabs */}
+          {/* Quick category tabs (wrapped cleanly on mobile instead of horizontal scroll) */}
           <div
             role="group"
             aria-label={messages.catalogQuickCategories}
-            className="mt-7 flex items-center gap-2 overflow-x-auto pb-1"
+            className="mt-5 flex flex-wrap items-center gap-2 sm:mt-7"
           >
             {QUICK_CATEGORIES.map((tab) => {
               const isSelected = filters.category === tab.slug
@@ -233,7 +247,7 @@ export function ProductListPage() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => updateFilters({ category: tab.slug })}
-                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:px-4 ${
                     isSelected
                       ? 'bg-orange-500 text-white'
                       : 'border border-white/15 bg-white/5 text-neutral-300 hover:border-white/40 hover:text-white'
@@ -248,10 +262,10 @@ export function ProductListPage() {
       </section>
 
       {/* Fixed-width Search & Sort Command Bar */}
-      <div className="w-full rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <form onSubmit={handleSearchSubmit} className="flex w-full flex-1 flex-wrap items-end gap-2.5">
-            <div className="min-w-56 flex-1">
+      <div className="w-full rounded-2xl border border-neutral-200/90 bg-white p-3.5 shadow-xs sm:p-5">
+        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+          <form onSubmit={handleSearchSubmit} className="flex w-full flex-1 items-end gap-2">
+            <div className="min-w-0 flex-1">
               <label
                 htmlFor="catalog-search"
                 className="block text-xs font-semibold text-neutral-700"
@@ -278,7 +292,7 @@ export function ProductListPage() {
                   value={searchDraft}
                   onChange={(event) => setSearchDraft(event.target.value)}
                   placeholder={messages.searchProductsPlaceholder}
-                  className="w-full rounded-lg border border-neutral-300 bg-neutral-50 py-2.5 pr-9 pl-10 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-300 bg-neutral-50 py-2.5 pr-9 pl-10 text-base text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm"
                 />
                 {searchDraft && (
                   <button
@@ -315,23 +329,21 @@ export function ProductListPage() {
           </form>
 
           <div className="flex flex-wrap items-end gap-2.5">
-            <div>
+            <div className="min-w-[170px] flex-1 sm:flex-none">
               <label
                 htmlFor="catalog-sort"
                 className="block text-xs font-semibold text-neutral-700"
               >
                 {messages.sortLabel}
               </label>
-              <select
+              <StoreSelect
                 id="catalog-sort"
+                label={messages.sortLabel}
                 value={filters.sort}
-                onChange={(event) => updateFilters({ sort: event.target.value as ProductSort })}
-                className="mt-1.5 rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm font-medium text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
-              >
-                <option value="newest">{messages.sortNewest}</option>
-                <option value="price_asc">{messages.sortPriceAsc}</option>
-                <option value="price_desc">{messages.sortPriceDesc}</option>
-              </select>
+                options={SORT_OPTIONS}
+                onChange={(val) => updateFilters({ sort: val as ProductSort })}
+                className="mt-1.5"
+              />
             </div>
 
             <button
@@ -361,23 +373,44 @@ export function ProductListPage() {
         </div>
       </div>
 
-      {/* Main Catalog Grid: Sidebar + Results */}
+      {/* Main Catalog Grid: Sidebar (Bottom Sheet Drawer on mobile) + Results */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {mobileFiltersOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileFiltersOpen(false)}
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          />
+        )}
+
         <aside
           id="catalog-filter-sidebar"
           className={`${
-            mobileFiltersOpen ? 'block' : 'hidden'
-          } space-y-6 rounded-2xl border border-neutral-200/90 bg-white p-5 lg:sticky lg:top-24 lg:col-span-3 lg:block lg:self-start`}
+            mobileFiltersOpen
+              ? 'fixed inset-x-0 bottom-0 z-50 block max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl'
+              : 'hidden'
+          } space-y-6 lg:sticky lg:top-24 lg:inset-auto lg:z-auto lg:col-span-3 lg:block lg:max-h-none lg:self-start lg:overflow-visible lg:rounded-2xl lg:border lg:border-neutral-200/90 lg:bg-white lg:p-5 lg:shadow-none`}
         >
+          <div className="mx-auto mb-1 h-1.5 w-12 rounded-full bg-neutral-300 lg:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-            <h2 className="text-sm font-extrabold tracking-tight text-neutral-950">
-              {messages.filterPanelTitle}
-            </h2>
-            {activeFilterCount > 0 && (
-              <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-bold text-orange-600">
-                {activeFilterCount}
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold tracking-tight text-neutral-950">
+                {messages.filterPanelTitle}
+              </h2>
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-bold text-orange-600">
+                  {activeFilterCount}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-label={messages.filterToggleHide}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 transition-colors hover:border-neutral-950 hover:text-neutral-950 lg:hidden"
+            >
+              ✕
+            </button>
           </div>
 
           <div>
@@ -387,19 +420,17 @@ export function ProductListPage() {
             >
               {messages.filterCategory}
             </label>
-            <select
+            <StoreSelect
               id="filter-category"
+              label={messages.filterCategory}
               value={filters.category}
-              onChange={(event) => updateFilters({ category: event.target.value })}
-              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
-            >
-              <option value="">{messages.filterAllCategories}</option>
-              {state.categories.map((cat) => (
-                <option key={cat.slug} value={cat.slug}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: messages.filterAllCategories },
+                ...state.categories.map((cat) => ({ value: cat.slug, label: cat.label })),
+              ]}
+              onChange={(val) => updateFilters({ category: val })}
+              className="mt-1.5"
+            />
           </div>
 
           <div>
@@ -409,19 +440,17 @@ export function ProductListPage() {
             >
               {messages.filterBrand}
             </label>
-            <select
+            <StoreSelect
               id="filter-brand"
+              label={messages.filterBrand}
               value={filters.brand}
-              onChange={(event) => updateFilters({ brand: event.target.value })}
-              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
-            >
-              <option value="">{messages.filterAllBrands}</option>
-              {state.brands.map((brand) => (
-                <option key={brand.slug} value={brand.slug}>
-                  {brand.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: messages.filterAllBrands },
+                ...state.brands.map((brand) => ({ value: brand.slug, label: brand.name })),
+              ]}
+              onChange={(val) => updateFilters({ brand: val })}
+              className="mt-1.5"
+            />
           </div>
 
           <div className="space-y-2.5">
@@ -431,19 +460,16 @@ export function ProductListPage() {
             >
               {messages.filterFrameSize}
             </label>
-            <select
+            <StoreSelect
               id="filter-frame-size"
+              label={messages.filterFrameSize}
               value={filters.frame_size}
-              onChange={(event) => updateFilters({ frame_size: event.target.value })}
-              className="w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
-            >
-              <option value="">{messages.filterAllSizes}</option>
-              {FRAME_SIZE_OPTIONS.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: messages.filterAllSizes },
+                ...FRAME_SIZE_OPTIONS.map((size) => ({ value: size, label: size })),
+              ]}
+              onChange={(val) => updateFilters({ frame_size: val })}
+            />
 
             <div
               className="grid grid-cols-5 gap-1.5"
@@ -521,7 +547,7 @@ export function ProductListPage() {
                   value={minPriceDraft}
                   onChange={(event) => setMinPriceDraft(event.target.value)}
                   placeholder="0"
-                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                 />
               </div>
 
@@ -540,7 +566,7 @@ export function ProductListPage() {
                   value={maxPriceDraft}
                   onChange={(event) => setMaxPriceDraft(event.target.value)}
                   placeholder="60000000"
-                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                 />
               </div>
 
@@ -552,9 +578,23 @@ export function ProductListPage() {
               </button>
             </form>
           </div>
+
+          <div className="sticky bottom-0 -mx-5 border-t border-neutral-200 bg-white/95 px-5 pt-3 pb-1 backdrop-blur-xs lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="min-h-11 w-full rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-orange-600"
+            >
+              {messages.filterToggleHide}
+            </button>
+          </div>
         </aside>
 
-        <section className="min-w-0 space-y-5 lg:col-span-9" aria-live="polite">
+        <section
+          ref={resultsTopRef}
+          className="min-w-0 scroll-mt-24 space-y-5 lg:col-span-9"
+          aria-live="polite"
+        >
           {/* Stable results header row: count on left, removable filter chips on right (zero sidebar shift) */}
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
             {state.status === 'success' && state.items.length > 0 ? (
@@ -688,12 +728,12 @@ export function ProductListPage() {
 
           {state.status === 'success' && state.items.length > 0 && (
             <>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
                 {state.items.map((product, index) => (
                   <Link
                     key={product.id}
                     to={`/products/${product.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-2xl"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
                       {product.image_url ? (
@@ -707,17 +747,17 @@ export function ProductListPage() {
                           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center p-5">
+                        <div className="flex h-full w-full items-center justify-center p-4 sm:p-5">
                           <BikeCardPlaceholder />
                         </div>
                       )}
 
-                      <span className="absolute top-3 left-3 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-bold tracking-wide text-neutral-900 backdrop-blur-xs">
+                      <span className="absolute top-2 left-2 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-neutral-900 backdrop-blur-xs sm:top-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
                         {product.brand}
                       </span>
 
                       <span
-                        className={`absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-bold ${
+                        className={`absolute top-2 right-2 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold sm:top-3 sm:right-3 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px] ${
                           product.in_stock
                             ? 'bg-neutral-950/85 text-white backdrop-blur-xs'
                             : 'bg-neutral-200/95 text-neutral-600'
@@ -733,19 +773,21 @@ export function ProductListPage() {
                       </span>
                     </div>
 
-                    <div className="flex flex-1 flex-col justify-between p-5">
+                    <div className="flex flex-1 flex-col justify-between p-3 sm:p-5">
                       <div>
-                        <p className="text-xs font-medium text-neutral-500">{product.category}</p>
-                        <h2 className="mt-1 text-base leading-snug font-extrabold tracking-tight text-neutral-950 transition-colors group-hover:text-orange-600">
+                        <p className="truncate text-[11px] font-medium text-neutral-500 sm:text-xs">
+                          {product.category}
+                        </p>
+                        <h2 className="mt-1 line-clamp-2 text-sm leading-snug font-extrabold tracking-tight text-neutral-950 transition-colors group-hover:text-orange-600 sm:text-base">
                           {product.name}
                         </h2>
                       </div>
 
-                      <div className="mt-5 flex items-baseline justify-between border-t border-neutral-100 pt-3.5">
-                        <p className="text-lg font-black tabular-nums text-orange-600">
+                      <div className="mt-3 flex items-baseline justify-between border-t border-neutral-100 pt-2.5 sm:mt-5 sm:pt-3.5">
+                        <p className="text-sm font-black tabular-nums text-orange-600 sm:text-lg">
                           {formatVnd(product.min_price)}
                         </p>
-                        <span className="text-xs font-bold text-neutral-400 transition-colors group-hover:text-neutral-950">
+                        <span className="hidden text-xs font-bold text-neutral-400 transition-colors group-hover:text-neutral-950 sm:inline">
                           {messages.catalogViewDetail}
                         </span>
                       </div>
@@ -759,7 +801,7 @@ export function ProductListPage() {
                   <button
                     type="button"
                     disabled={state.page <= 1}
-                    onClick={() => updateFilters({ page: state.page - 1 }, false)}
+                    onClick={() => handlePageChange(state.page - 1)}
                     className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold uppercase transition-colors hover:border-orange-500 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {messages.prevPage}
@@ -772,7 +814,7 @@ export function ProductListPage() {
                   <button
                     type="button"
                     disabled={state.page >= totalPages}
-                    onClick={() => updateFilters({ page: state.page + 1 }, false)}
+                    onClick={() => handlePageChange(state.page + 1)}
                     className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold uppercase transition-colors hover:border-orange-500 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {messages.nextPage}
