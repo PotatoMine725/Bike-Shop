@@ -63,7 +63,8 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     category: 'Xe đạp Road',
     min_price: 38_500_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=900&q=85',
     specs: {
       frame: 'Carbon T800 Aero Monocoque',
       fork: 'Full Carbon Tapered',
@@ -108,7 +109,8 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     category: 'Xe đạp Touring',
     min_price: 22_800_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=900&q=85',
     specs: {
       frame: 'Nhôm 6061 Double-Butted',
       fork: 'Carbon Gravel Mount',
@@ -145,7 +147,8 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     category: 'Xe đạp MTB',
     min_price: 54_000_000,
     in_stock: true,
-    image_url: null,
+    image_url:
+      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=900&q=85',
     specs: {
       frame: 'Carbon Full-Suspension 160mm',
       fork: 'RockShox Lyrik Select 160mm',
@@ -182,7 +185,8 @@ export const MOCK_COMPARABLE_PRODUCTS: ComparableProductDetail[] = [
     category: 'Xe đạp Road',
     min_price: 46_200_000,
     in_stock: false,
-    image_url: null,
+    image_url:
+      'https://images.pexels.com/photos/5807638/pexels-photo-5807638.jpeg?auto=compress&cs=tinysrgb&w=900',
     specs: {
       frame: 'Carbon T1000 Ultra-Light',
       fork: 'Full Carbon Tapered',
