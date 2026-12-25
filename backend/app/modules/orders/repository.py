@@ -102,6 +102,8 @@ class OrderRepository:
             .where(Payment.order_id == order_id)
             .values(
                 status="paid",
+                # An earlier mismatch is settled by this payment; the log keeps the trace.
+                review_reason=None,
                 stripe_payment_intent_id=payment_intent_id,
                 paid_at=func.now(),
                 updated_at=func.now(),

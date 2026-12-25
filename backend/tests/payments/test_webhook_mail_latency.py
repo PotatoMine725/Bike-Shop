@@ -14,6 +14,7 @@ from app.db.session import get_session
 from app.main import app
 from app.modules.orders import notify
 from app.workers.celery_app import celery_app
+from tests.silent_broker import silent_broker
 
 from .conftest import (
     URL,
@@ -96,3 +97,24 @@ async def test_unreachable_broker_answers_quickly(server, session_factory, monke
     async with asyncio.timeout(30):  # the failure is logged, after the response
         while "could not queue order_paid mail" not in caplog.text:
             await asyncio.sleep(0.05)
+
+
+async def test_silent_broker_answers_quickly_and_gives_up(
+    server, session_factory, monkeypatch, caplog
+):
+    order_id, body = await _paid_order(session_factory)
+    with silent_broker() as url:
+        monkeypatch.setitem(celery_app.conf, "broker_url", url)
+        monkeypatch.setattr(celery_app, "_pool", None)
+        monkeypatch.setattr(celery_app.amqp, "_producer_pool", None)
+
+        start = time.perf_counter()
+        r = await server.post(URL, content=body, headers={"Stripe-Signature": sign(body)})
+        elapsed = time.perf_counter() - start
+
+        assert r.status_code == 200, r.text
+        assert elapsed < 2
+        assert (await order_state(session_factory, order_id))[:2] == ("paid", "paid")
+        async with asyncio.timeout(15):  # the queueing attempt ends, and says so
+            while "could not queue order_paid mail" not in caplog.text:
+                await asyncio.sleep(0.05)

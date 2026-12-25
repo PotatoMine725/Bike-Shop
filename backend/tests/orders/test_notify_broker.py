@@ -10,6 +10,7 @@ import redis
 
 from app.core.config import get_settings
 from app.modules.orders import notify
+from tests.silent_broker import silent_broker
 
 SCRIPT = """
 import time
@@ -41,4 +42,17 @@ def test_unreachable_broker_gives_up_quickly():
 
     assert done.returncode == 0, done.stderr
     assert float(done.stdout.strip().splitlines()[-1]) < 8, time.perf_counter() - start
+    assert "could not queue order_paid mail for order 42" in done.stderr
+
+
+def test_silent_broker_gives_up_quickly():
+    """The connection succeeds and nothing comes back: only the socket timeout ends the wait."""
+    with silent_broker() as url:
+        env = {**os.environ, "REDIS_URL": url, "PYTHONPATH": "."}
+        done = subprocess.run(
+            [sys.executable, "-c", SCRIPT], env=env, capture_output=True, text=True, timeout=30
+        )
+
+    assert done.returncode == 0, done.stderr
+    assert float(done.stdout.strip().splitlines()[-1]) < 8
     assert "could not queue order_paid mail for order 42" in done.stderr

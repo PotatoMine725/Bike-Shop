@@ -21,6 +21,11 @@ router = APIRouter(prefix="/payments/stripe", tags=["payments"])
 
 INVALID_SIGNATURE = ApiError(400, "invalid_signature", "Chữ ký webhook không hợp lệ.")
 WEBHOOK_FAILED = ApiError(500, "internal_error", "Không xử lý được sự kiện, vui lòng gửi lại.")
+PAYLOAD_TOO_LARGE = ApiError(413, "payload_too_large", "Nội dung webhook quá lớn.")
+
+# The body has to be read before its signature can be checked, so anyone can send one. Stripe
+# events are at most tens of KB; 1 MB leaves a wide margin.
+MAX_BODY_BYTES = 1_048_576
 
 
 class WebhookAck(BaseModel):
@@ -35,6 +40,20 @@ def _queue_paid_mail(order_id: int) -> None:
         logger.exception("order %s: could not queue the order_paid mail", order_id)
 
 
+async def _read_body(request: Request) -> bytes:
+    """The raw body, refused as soon as it passes MAX_BODY_BYTES. The bytes are counted as
+    they arrive: Content-Length may be missing (chunked) or wrong."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        raise PAYLOAD_TOO_LARGE
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            raise PAYLOAD_TOO_LARGE
+    return bytes(body)
+
+
 def _error(code: str) -> dict:
     return {"model": ErrorBody, "description": f"`code`: {code}"}
 
@@ -43,6 +62,7 @@ def _error(code: str) -> dict:
     "/webhook",
     responses={
         400: _error("invalid_signature"),
+        413: _error("payload_too_large"),
         500: _error("internal_error"),
         503: _error("payment_not_configured"),
     },
@@ -58,7 +78,7 @@ async def stripe_webhook(
     body. A 500 makes Stripe deliver the event again; nothing of it was saved."""
     if not settings.stripe_webhook_secret:
         raise PAYMENT_NOT_CONFIGURED
-    body = await request.body()
+    body = await _read_body(request)
     try:
         event = stripe.Webhook.construct_event(
             body, stripe_signature, settings.stripe_webhook_secret
