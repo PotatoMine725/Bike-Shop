@@ -2,8 +2,9 @@
 session never answers from a stale ORM object."""
 
 from dataclasses import dataclass
+from typing import Any
 
-from sqlalchemy import BigInteger, Row, Select, cast, func, or_, select
+from sqlalchemy import BigInteger, Row, Select, cast, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -116,3 +117,25 @@ class AdminCatalogRepository:
     async def list_categories(self) -> list[Row]:
         stmt = select(*Category.__table__.c).order_by(Category.id)
         return list((await self.session.execute(stmt)).all())
+
+    async def lock_product(self, product_id: int) -> Row | None:
+        """Locks the row. Always taken before any lock on its variants."""
+        P = Product
+        stmt = select(P.id, P.category_id, P.brand_id, P.type, P.is_active)
+        stmt = stmt.where(P.id == product_id).with_for_update()
+        return (await self.session.execute(stmt)).one_or_none()
+
+    async def brand_exists(self, brand_id: int) -> bool:
+        stmt = select(Brand.id).where(Brand.id == brand_id)
+        return await self.session.scalar(stmt) is not None
+
+    async def has_variants(self, product_id: int) -> bool:
+        stmt = select(ProductVariant.id).where(ProductVariant.product_id == product_id).limit(1)
+        return await self.session.scalar(stmt) is not None
+
+    async def insert_product(self, values: dict[str, Any]) -> int:
+        stmt = insert(Product).values(**values).returning(Product.id)
+        return (await self.session.execute(stmt)).scalar_one()
+
+    async def update_product(self, product_id: int, values: dict[str, Any]) -> None:
+        await self.session.execute(update(Product).where(Product.id == product_id).values(**values))

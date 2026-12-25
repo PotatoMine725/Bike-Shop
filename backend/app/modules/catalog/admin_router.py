@@ -3,20 +3,23 @@
 import unicodedata
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Query
 from pydantic import AfterValidator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
 from app.modules.auth.router import bearer_scheme
+from app.modules.chatbot import indexing
 from app.modules.chatbot.deps import Principal, require_admin
 
 from .admin_repository import AdminProductFilters
 from .admin_schemas import (
     MAX_ID,
     AdminCategoryOut,
+    AdminProductCreate,
     AdminProductOut,
     AdminProductPage,
+    AdminProductPatch,
     ProductType,
     reject_nul,
 )
@@ -35,6 +38,14 @@ router = APIRouter(
     dependencies=[Depends(bearer_scheme)],
     responses=error_responses(e401="unauthorized", e403="forbidden"),
 )
+
+_REFERENCES = "validation_error, category_not_found, brand_not_found, category_type_mismatch"
+_CONFLICTS = "product_slug_taken, product_has_no_variants"
+
+
+def _reindex(tasks: BackgroundTasks, product_id: int) -> None:
+    """Updates the chatbot's index once the response is sent: a slow broker delays nobody."""
+    tasks.add_task(indexing.enqueue_reindex, "product", product_id)
 
 
 @router.get("/categories")
@@ -68,3 +79,29 @@ async def list_products(
 )
 async def get_product(product_id: Id, _: Admin, session: Session) -> AdminProductOut:
     return await AdminProductService(session).get(product_id)
+
+
+@router.post(
+    "/products", status_code=201, responses=error_responses(e409=_CONFLICTS, e422=_REFERENCES)
+)
+async def create_product(
+    body: AdminProductCreate, _: Admin, session: Session, tasks: BackgroundTasks
+) -> AdminProductOut:
+    """New products have no variants, so they start hidden."""
+    product = await AdminProductService(session).create(body)
+    _reindex(tasks, product.id)
+    return product
+
+
+@router.patch(
+    "/products/{product_id}",
+    responses=error_responses(e404="product_not_found", e409=_CONFLICTS, e422=_REFERENCES),
+)
+async def update_product(
+    product_id: Id, body: AdminProductPatch, _: Admin, session: Session, tasks: BackgroundTasks
+) -> AdminProductOut:
+    """Changes only the fields sent; `specs`, when sent, replaces the whole object."""
+    product = await AdminProductService(session).update(product_id, body)
+    if body.model_fields_set:
+        _reindex(tasks, product_id)
+    return product

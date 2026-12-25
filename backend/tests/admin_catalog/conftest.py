@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.main import app
 from app.modules.auth.models import Role, UserRole
-from app.modules.catalog.models import Category
+from app.modules.catalog.models import Brand, Category
 from app.modules.chatbot import indexing
 from tests.cart.conftest import api as cart_api  # noqa: F401  (fixtures are found by name)
 from tests.cart.conftest import queries  # noqa: F401
@@ -59,3 +59,20 @@ async def add_category(factory, slug: str, parent_id: int | None = None) -> int:
         s.add(category)
         await s.commit()
         return category.id
+
+
+@pytest.fixture
+async def new_product(session_factory) -> dict:  # noqa: F811
+    """A valid body for POST /products: a bike in `xe-dap`, with a brand."""
+    category_id = await add_category(session_factory, "xe-dap")
+    async with session_factory() as s:
+        brand = Brand(slug="giant", name="Giant")
+        s.add(brand)
+        await s.commit()
+    return {
+        "name": "Xe đạp road A",
+        "slug": "xe-dap-road-a",
+        "type": "bike",
+        "category_id": category_id,
+        "brand_id": brand.id,
+    }

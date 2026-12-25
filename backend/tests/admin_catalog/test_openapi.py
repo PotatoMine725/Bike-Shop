@@ -4,6 +4,8 @@ ENDPOINTS = {
     ("/api/admin/categories", "get"): set(),
     ("/api/admin/products", "get"): {"422"},
     ("/api/admin/products/{product_id}", "get"): {"404", "422"},
+    ("/api/admin/products", "post"): {"409", "422"},
+    ("/api/admin/products/{product_id}", "patch"): {"404", "409", "422"},
 }
 ERROR_REF = "#/components/schemas/ErrorBody"
 
