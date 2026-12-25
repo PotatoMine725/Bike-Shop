@@ -4,7 +4,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import InvalidatedToken, User, UserRole
+from app.modules.auth.models import InvalidatedToken, Role, User, UserRole
 
 
 class UserRepository:
@@ -31,6 +31,19 @@ class UserRepository:
             select(UserRole.user_id).where(
                 UserRole.user_id == user_id, UserRole.role_name == role_name
             )
+        )
+        return found is not None
+
+    async def lock_role(self, role_name: str) -> bool:
+        """Holds the role row until the transaction ends; False if the role does not exist."""
+        found = await self.session.scalar(
+            select(Role.name).where(Role.name == role_name).with_for_update()
+        )
+        return found is not None
+
+    async def role_is_held(self, role_name: str) -> bool:
+        found = await self.session.scalar(
+            select(UserRole.user_id).where(UserRole.role_name == role_name).limit(1)
         )
         return found is not None
 

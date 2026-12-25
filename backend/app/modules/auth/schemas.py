@@ -1,7 +1,19 @@
 import re
 from datetime import date
+from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, field_validator
+
+
+def check_strong_password(password: str) -> str:
+    if len(password.encode("utf-8")) > 72:
+        raise ValueError("Password must be at most 72 UTF-8 bytes")
+    if not re.fullmatch(
+        r"(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}",
+        password,
+    ):
+        raise ValueError("Password must contain uppercase, lowercase, a digit, and a symbol")
+    return password
 
 
 class RegisterRequest(BaseModel):
@@ -107,11 +119,15 @@ class ChangePasswordRequest(BaseModel):
     @field_validator("new_password")
     @classmethod
     def validate_password_complexity(cls, password: str) -> str:
-        if len(password.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 UTF-8 bytes")
-        if not re.fullmatch(
-            r"(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}",
-            password,
-        ):
-            raise ValueError("Password must contain uppercase, lowercase, a digit, and a symbol")
-        return password
+        return check_strong_password(password)
+
+
+class FirstAdmin(BaseModel):
+    """Input of the `create_admin` command: the change-password rule, not the sign-up one."""
+
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255)]
+    password: Annotated[
+        str,
+        Field(min_length=8, max_length=72, repr=False),
+        AfterValidator(check_strong_password),
+    ]

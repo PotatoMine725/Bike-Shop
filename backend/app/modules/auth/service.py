@@ -13,9 +13,14 @@ from app.core.security import (
 )
 from app.modules.auth.facebook import verify_facebook_access_token
 from app.modules.auth.google import GoogleIdentity, verify_google_id_token
-from app.modules.auth.models import CUSTOMER_ROLE, User
+from app.modules.auth.models import ADMIN_ROLE, CUSTOMER_ROLE, User
 from app.modules.auth.repository import UserRepository
-from app.modules.auth.schemas import ChangePasswordRequest, LoginRequest, RegisterRequest
+from app.modules.auth.schemas import (
+    ChangePasswordRequest,
+    FirstAdmin,
+    LoginRequest,
+    RegisterRequest,
+)
 
 
 class AuthConflictError(Exception):
@@ -36,6 +41,10 @@ class GoogleAccountConflict(Exception):
 
 class FacebookAccountConflict(Exception):
     pass
+
+
+class FirstAdminError(Exception):
+    """The first admin was not created; the message is safe to print."""
 
 
 class AuthService:
@@ -63,6 +72,38 @@ class AuthService:
         await self.repository.grant_role(user.id, CUSTOMER_ROLE)
         await self.session.commit()
         return user
+
+    async def create_first_admin(self, data: FirstAdmin) -> bool:
+        """True if the account was created, False if this username already is an admin."""
+        # Concurrent runs queue on this row lock, so the checks below see each other's result.
+        if not await self.repository.lock_role(ADMIN_ROLE):
+            raise FirstAdminError(
+                f"Role '{ADMIN_ROLE}' does not exist. Run `alembic upgrade head` first."
+            )
+        existing = await self.repository.get_by_username(data.username)
+        if existing is not None and await self.repository.has_role(existing.id, ADMIN_ROLE):
+            return False
+        if await self.repository.role_is_held(ADMIN_ROLE):
+            raise FirstAdminError("An admin account already exists. Nothing was changed.")
+
+        taken = FirstAdminError(
+            f"Username '{data.username}' is already taken by a non-admin account. "
+            "Nothing was changed."
+        )
+        if existing is not None:
+            raise taken
+        user = User(
+            id=str(uuid.uuid4()),
+            username=data.username,
+            password=hash_password(data.password),
+        )
+        try:
+            await self.repository.insert(user)
+        except IntegrityError as exc:  # registered between the lookup and the insert
+            raise taken from exc
+        await self.repository.grant_role(user.id, ADMIN_ROLE)
+        await self.session.commit()
+        return True
 
     async def login(self, request: LoginRequest) -> tuple[User, str]:
         user = await self.repository.get_by_username(request.username)
