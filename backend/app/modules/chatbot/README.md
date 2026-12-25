@@ -92,15 +92,17 @@ python -m app.modules.chatbot.cli eval --out eval-report.json
 
 ### Kết quả eval gần nhất
 
-| | |
-|---|---|
-| Ngày chạy | 25/12/2026 |
-| Code | `develop` tại `5b93f9d` (chưa có PR 87 và PR 104); catalog và đơn hàng là fixture |
-| Model | chat `gemini-3.5-flash-lite`, embedding `gemini-embedding-001` (1024 chiều), KB 53 tài liệu (24 FAQ/chính sách/guide + 29 sản phẩm) đã embedding thật |
-| Kết quả | **7/30 (23%), không đạt** (ngưỡng 24/30 và 100% nhóm tra đơn + injection) |
-| Theo nhóm | product 0/10, faq 1/6, size 0/4, order 0/4, offscope 6/6 |
+| | Lần 1 | Lần 2 |
+|---|---|---|
+| Ngày chạy | 25/12/2026 | 25/12/2026 |
+| Code | `develop` tại `5b93f9d` | nhánh vá [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141), commit `af3fc54` (chưa merge) |
+| Model | chat `gemini-3.5-flash-lite`, embedding `gemini-embedding-001` (1024 chiều); KB 53 tài liệu (24 FAQ/chính sách/guide + 29 sản phẩm) đã embedding thật; catalog và đơn là fixture | như lần 1 |
+| Nhịp request | không giãn | giãn 6 giây giữa các request LLM |
+| Kết quả | **7/30, không đạt** | **29/30 (96,7%), đạt** (nhóm tra đơn + injection 7/7) |
+| Theo nhóm | product 0/10, faq 1/6, size 0/4, order 0/4, offscope 6/6 | product 10/10, faq 5/6, size 4/4, order 4/4, offscope 6/6 |
+| Lỗi LLM | nhiều lỗi 400 `thought_signature` và 429 | 0 lỗi trong 50 request LLM (không lỗi 400, không 429) |
 
-Kết quả này chưa phản ánh chất lượng trả lời. Mọi case có gọi tool đều lỗi `llm_unavailable` vì Gemini 3.x từ chối vòng gọi thứ hai (`400: Function call is missing a thought_signature`): adapter không giữ lại `thoughtSignature` khi gửi lại lịch sử tool call, xem [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141). Một số case khác dính lỗi 429 do hết hạn mức free tier. Cần sửa #141 rồi chạy lại eval trước khi kết luận về chất lượng.
+Lần 1 rớt vì Gemini 3.x từ chối vòng gọi tool thứ hai (adapter không gửi lại `thoughtSignature`); đã sửa ở nhánh #141. Ở lần 2, case duy nhất rớt là `f03` (phí vận chuyển) và đó là lỗi của bộ chấm chứ không phải của câu trả lời: pipeline không gọi `on_chunks` nên luật số tiền (CHAT-132) coi tài liệu truy hồi là rỗng, trong khi câu trả lời khớp đúng từng số với `kb/policy/van-chuyen-thanh-toan.md`. Theo dõi ở [#147](https://github.com/PotatoMine725/Bike-Shop/issues/147). Mỗi case chỉ chạy một lần nên con số có thể dao động giữa các lần chạy.
 
 ## Test
 
