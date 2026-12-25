@@ -20,7 +20,7 @@ function BikeDetailPlaceholder() {
     <svg
       aria-hidden="true"
       viewBox="0 0 220 130"
-      className="h-44 w-72 text-neutral-400 sm:h-56 sm:w-96"
+      className="h-44 w-72 text-neutral-300 sm:h-56 sm:w-96"
       fill="none"
       stroke="currentColor"
       strokeWidth="4.5"
@@ -75,7 +75,21 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
   const effectiveQuantity = maxQuantity > 0 ? Math.min(quantity, maxQuantity) : 1
   const canAddToCart = Boolean(selectedVariant && selectedVariant.stock > 0 && !adding)
 
+  const discountPercent =
+    selectedVariant &&
+    selectedVariant.compare_at_price !== null &&
+    selectedVariant.compare_at_price > selectedVariant.price
+      ? Math.round(
+          ((selectedVariant.compare_at_price - selectedVariant.price) /
+            selectedVariant.compare_at_price) *
+            100,
+        )
+      : null
+
   const parsedHeight = Number(heightDraft)
+  const clampedSliderHeight = Number.isFinite(parsedHeight)
+    ? Math.min(200, Math.max(150, Math.round(parsedHeight)))
+    : 170
   const recommendedSize = heightDraft.trim() ? recommendFrameSize(parsedHeight) : null
 
   function handleSelectColor(color: string) {
@@ -122,17 +136,30 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
 
   return (
     <div className="space-y-12">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-6">
-          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 p-6">
+      {/* Main 2-Column Showroom Layout */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Left: Sticky Photo Gallery */}
+        <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
             {selectedImageUrl ? (
               <img
                 src={selectedImageUrl}
                 alt={product.name}
-                className="h-full w-full object-contain"
+                width={960}
+                height={720}
+                {...({ fetchpriority: 'high' } as Record<string, string>)}
+                className="h-full w-full object-cover"
               />
             ) : (
-              <BikeDetailPlaceholder />
+              <div className="flex h-full w-full items-center justify-center p-6">
+                <BikeDetailPlaceholder />
+              </div>
+            )}
+
+            {discountPercent !== null && discountPercent > 0 && (
+              <span className="absolute top-4 left-4 rounded-md bg-orange-500 px-3 py-1 text-xs font-black tracking-wide text-white shadow-xs">
+                -{discountPercent}%
+              </span>
             )}
           </div>
 
@@ -143,64 +170,94 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                   key={`${image.url}-${idx}`}
                   type="button"
                   onClick={() => setSelectedImageUrl(image.url)}
-                  className={`h-16 w-20 overflow-hidden rounded-lg border p-1 transition-colors ${
+                  className={`h-20 w-24 overflow-hidden rounded-xl border-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                     selectedImageUrl === image.url
-                      ? 'border-orange-500 ring-2 ring-orange-500/30'
-                      : 'border-neutral-200 hover:border-neutral-400'
+                      ? 'border-orange-500 shadow-sm'
+                      : 'border-neutral-200 opacity-75 hover:border-neutral-400 hover:opacity-100'
                   }`}
                 >
                   <img
                     src={image.url}
                     alt={`${product.name} ${idx + 1}`}
-                    className="h-full w-full object-contain"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
                   />
                 </button>
               ))}
             </div>
           )}
+
+          {/* Compact Service Trust Strip */}
+          <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
+            {[
+              messages.productDetailTrustShip,
+              messages.productDetailTrustWarranty,
+              messages.productDetailTrustInspect,
+            ].map((label) => (
+              <div
+                key={label}
+                className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-neutral-50 px-3.5 py-2.5 text-xs font-semibold text-neutral-700"
+              >
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-orange-500" />
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="space-y-6 lg:col-span-6">
+        {/* Right: Buy Box & Variant Controls */}
+        <div className="space-y-6 lg:col-span-5">
           <div>
-            <p className="text-xs font-bold tracking-widest text-orange-600 uppercase">
-              {product.brand} · {product.category}
-            </p>
-            <h2 className="mt-1 text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-neutral-950 px-2.5 py-0.5 text-xs font-bold tracking-wide text-white">
+                {product.brand}
+              </span>
+              <span className="text-xs font-semibold text-neutral-500">{product.category}</span>
+              {product.avg_rating !== null && (
+                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200/70">
+                  ★ {product.avg_rating.toFixed(1)}
+                </span>
+              )}
+            </div>
+
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-neutral-950 sm:text-4xl">
               {product.name}
             </h2>
-            {product.avg_rating !== null && (
-              <p className="mt-2 text-sm font-semibold text-neutral-600">
-                ★ {product.avg_rating.toFixed(1)} / 5.0
-              </p>
-            )}
           </div>
 
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-5">
+          <div className="rounded-2xl border border-neutral-200/90 bg-neutral-50 p-5">
             {selectedVariant ? (
               <>
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <p className="text-3xl font-black text-orange-600">
+                  <p className="text-3xl font-black tabular-nums text-orange-600">
                     {formatVnd(selectedVariant.price)}
                   </p>
                   {selectedVariant.compare_at_price !== null &&
                     selectedVariant.compare_at_price > selectedVariant.price && (
-                      <p className="text-base font-medium text-neutral-400 line-through">
+                      <p className="text-base font-medium tabular-nums text-neutral-400 line-through">
                         {formatVnd(selectedVariant.compare_at_price)}
                       </p>
                     )}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold text-neutral-600">
+
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200/80 pt-3 text-xs font-semibold text-neutral-600">
                   <span>
                     {messages.skuLabel}:{' '}
-                    <strong className="font-mono text-neutral-900">{selectedVariant.sku}</strong>
+                    <strong className="font-mono text-neutral-950">{selectedVariant.sku}</strong>
                   </span>
                   <span
-                    className={`rounded px-2 py-0.5 uppercase ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ${
                       selectedVariant.stock > 0
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-red-100 text-red-700'
                     }`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        selectedVariant.stock > 0 ? 'bg-emerald-500' : 'bg-red-500'
+                      }`}
+                    />
                     {selectedVariant.stock > 0
                       ? `${messages.inStock} (${selectedVariant.stock})`
                       : messages.outOfStock}
@@ -212,13 +269,11 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
             )}
           </div>
 
-          <p className="text-sm leading-relaxed text-neutral-700">{product.description}</p>
+          <p className="text-sm leading-relaxed text-neutral-600">{product.description}</p>
 
           {colors.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-neutral-700 uppercase">
-                {messages.selectColor}
-              </p>
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold text-neutral-700">{messages.selectColor}</p>
               <div className="flex flex-wrap gap-2">
                 {colors.map((color) => {
                   const active = color === selectedColor
@@ -228,9 +283,9 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelectColor(color)}
-                      className={`rounded-md border px-4 py-2 text-sm font-semibold transition-colors ${
+                      className={`rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                         active
-                          ? 'border-orange-500 bg-neutral-950 text-white'
+                          ? 'border-neutral-950 bg-neutral-950 text-white'
                           : 'border-neutral-300 bg-white text-neutral-800 hover:border-orange-500'
                       }`}
                     >
@@ -243,10 +298,8 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           )}
 
           {sizes.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-neutral-700 uppercase">
-                {messages.selectSize}
-              </p>
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold text-neutral-700">{messages.selectSize}</p>
               <div className="flex flex-wrap gap-2">
                 {sizes.map((size) => {
                   const active = size === selectedSize
@@ -256,7 +309,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelectSize(size)}
-                      className={`min-w-12 rounded-md border px-4 py-2 text-sm font-bold transition-colors ${
+                      className={`min-w-12 rounded-lg border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                         active
                           ? 'border-orange-500 bg-orange-500 text-white'
                           : 'border-neutral-300 bg-white text-neutral-800 hover:border-orange-500'
@@ -270,26 +323,20 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
             </div>
           )}
 
-          {selectedVariant && selectedVariant.stock === 0 && (
-            <p className="rounded-md bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">
-              {messages.variantOutOfStock}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <div className="inline-flex items-center rounded-md border border-neutral-300">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="inline-flex items-center rounded-lg border border-neutral-300 bg-neutral-50">
               <button
                 type="button"
                 aria-label={messages.decreaseQuantity}
                 disabled={!canAddToCart || effectiveQuantity <= 1}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="px-3 py-2.5 text-base font-bold text-neutral-700 hover:text-orange-600 disabled:opacity-40"
+                className="flex h-11 w-10 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
               >
                 −
               </button>
               <span
                 aria-label={messages.quantityLabel}
-                className="min-w-10 text-center text-sm font-bold text-neutral-900"
+                className="min-w-10 text-center text-sm font-extrabold tabular-nums text-neutral-950"
               >
                 {effectiveQuantity}
               </span>
@@ -298,7 +345,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                 aria-label={messages.increaseQuantity}
                 disabled={!canAddToCart || effectiveQuantity >= maxQuantity}
                 onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-                className="px-3 py-2.5 text-base font-bold text-neutral-700 hover:text-orange-600 disabled:opacity-40"
+                className="flex h-11 w-10 items-center justify-center text-base font-bold text-neutral-700 transition-colors hover:text-orange-600 disabled:opacity-35"
               >
                 +
               </button>
@@ -308,48 +355,62 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
               type="button"
               disabled={!canAddToCart}
               onClick={() => void handleAddToCart()}
-              className="flex-1 rounded-md bg-orange-500 px-6 py-3 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
+              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
             >
               {adding ? messages.addingToCart : messages.addToCart}
             </button>
           </div>
 
-          {addError && (
-            <p
-              role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
-            >
-              {addError}
-            </p>
-          )}
+          <div className="min-h-12">
+            {selectedVariant && selectedVariant.stock === 0 && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                {messages.variantOutOfStock}
+              </p>
+            )}
 
-          {addedFeedback && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-            >
-              <span className="font-medium">{messages.addedToCartSuccess}</span>
-              <Link
-                to="/cart"
-                className="font-bold text-orange-600 underline underline-offset-4 hover:text-orange-700"
+            {addError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
               >
-                {messages.viewCart}
-              </Link>
-            </div>
-          )}
+                {addError}
+              </p>
+            )}
+
+            {addedFeedback && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-900"
+              >
+                <span className="font-semibold">{messages.addedToCartSuccess}</span>
+                <Link
+                  to="/cart"
+                  className="font-bold text-orange-600 underline underline-offset-4 hover:text-orange-700"
+                >
+                  {messages.viewCart}
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
+      {/* Specs Table + Interactive Frame Size Guide */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 lg:col-span-7">
-          <h3 className="text-lg font-black tracking-wide text-neutral-950 uppercase">
+        <section className="rounded-2xl border border-neutral-200/90 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7">
+          <h3 className="text-lg font-black tracking-tight text-neutral-950 uppercase">
             {messages.specsHeading}
           </h3>
-          <dl className="mt-4 divide-y divide-neutral-100">
-            {specEntries.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3">
+          <dl className="mt-5 divide-y divide-neutral-100">
+            {specEntries.map(([label, value], idx) => (
+              <div
+                key={label}
+                className={`grid grid-cols-1 gap-1 px-3 py-3.5 sm:grid-cols-3 ${
+                  idx % 2 === 0 ? 'bg-neutral-50/70' : 'bg-white'
+                }`}
+              >
                 <dt className="text-sm font-semibold text-neutral-500">{label}</dt>
-                <dd className="text-sm font-medium text-neutral-900 sm:col-span-2">
+                <dd className="text-sm font-bold text-neutral-950 sm:col-span-2">
                   {String(value)}
                 </dd>
               </div>
@@ -357,48 +418,70 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </dl>
         </section>
 
-        <section className="rounded-xl border border-neutral-800 bg-neutral-950 p-6 text-white lg:col-span-5">
-          <h3 className="text-lg font-black tracking-wide text-orange-400 uppercase">
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8 lg:col-span-5">
+          <h3 className="text-lg font-black tracking-tight text-orange-400 uppercase">
             {messages.sizeGuideHeading}
           </h3>
-          <div className="mt-4 space-y-3">
-            <label
-              htmlFor="height-cm-input"
-              className="block text-xs font-bold tracking-wider text-neutral-300 uppercase"
-            >
-              {messages.heightInputLabel}
-            </label>
+
+          <div className="mt-5 space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <label
+                htmlFor="height-cm-input"
+                className="block text-xs font-semibold text-neutral-300"
+              >
+                {messages.heightInputLabel}
+              </label>
+              <input
+                id="height-cm-input"
+                type="number"
+                min={150}
+                max={200}
+                value={heightDraft}
+                onChange={(event) => setHeightDraft(event.target.value)}
+                className="w-24 rounded-lg border border-white/20 bg-neutral-900 px-3 py-1.5 text-right text-sm font-bold tabular-nums text-white focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+
             <input
-              id="height-cm-input"
-              type="number"
+              type="range"
+              aria-hidden="true"
+              tabIndex={-1}
               min={150}
               max={200}
-              value={heightDraft}
+              value={clampedSliderHeight}
               onChange={(event) => setHeightDraft(event.target.value)}
-              className="w-full rounded-md border border-white/20 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+              className="h-2 w-full cursor-pointer accent-orange-500"
             />
-            <p data-testid="size-recommendation" className="text-sm font-bold text-orange-400">
+
+            <p
+              data-testid="size-recommendation"
+              className="rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm font-bold text-orange-300"
+            >
               {recommendedSize
                 ? `${messages.sizeRecommendationPrefix} ${recommendedSize}`
                 : messages.heightInputHint}
             </p>
           </div>
 
-          <table className="mt-5 w-full text-left text-xs">
+          <table className="mt-6 w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/15 text-neutral-400 uppercase">
-                <th className="py-2">{messages.sizeGuideColSize}</th>
-                <th className="py-2">{messages.sizeGuideColHeight}</th>
+                <th className="px-2 py-2.5">{messages.sizeGuideColSize}</th>
+                <th className="px-2 py-2.5">{messages.sizeGuideColHeight}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/10">
               {FRAME_SIZE_GUIDE.map((row) => (
                 <tr
                   key={row.size}
-                  className={recommendedSize === row.size ? 'bg-orange-500/20 text-orange-300' : ''}
+                  className={
+                    recommendedSize === row.size
+                      ? 'bg-orange-500/20 font-bold text-orange-300'
+                      : 'text-neutral-300'
+                  }
                 >
-                  <td className="py-2 font-bold">{row.size}</td>
-                  <td className="py-2">{row.heightRange}</td>
+                  <td className="px-2 py-2.5 font-extrabold">{row.size}</td>
+                  <td className="px-2 py-2.5 tabular-nums">{row.heightRange}</td>
                 </tr>
               ))}
             </tbody>
@@ -415,17 +498,32 @@ export function ProductDetailPage() {
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-neutral-950 px-6 py-7 text-white sm:px-10">
-        <div>
+      {/* Full-bleed dark editorial header */}
+      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-orange-500 via-orange-500/60 to-transparent"
+        />
+
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8 sm:px-8 sm:py-10">
+          <div>
+            <Link
+              to="/products"
+              className="inline-flex items-center gap-1.5 text-xs font-bold tracking-widest text-orange-400 uppercase transition-colors hover:text-orange-300"
+            >
+              ← {messages.backToProducts}
+            </Link>
+            <h1 className="mt-2 text-2xl font-black tracking-tight uppercase italic sm:text-3xl">
+              {messages.productDetail}
+            </h1>
+          </div>
+
           <Link
-            to="/products"
-            className="text-xs font-bold tracking-widest text-orange-400 uppercase hover:text-orange-300"
+            to="/compare"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:border-orange-500 hover:bg-orange-500"
           >
-            ← {messages.backToProducts}
+            {messages.productDetailCompareCta}
           </Link>
-          <h1 className="mt-2 text-2xl font-black tracking-tight uppercase italic sm:text-3xl">
-            {messages.productDetail}
-          </h1>
         </div>
       </section>
 
@@ -434,18 +532,19 @@ export function ProductDetailPage() {
           <p role="status" className="text-sm font-medium text-neutral-600">
             {messages.productDetailLoading}
           </p>
-          <div className="h-96 animate-pulse rounded-2xl bg-neutral-100" aria-hidden="true" />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12" aria-hidden="true">
+            <div className="aspect-[4/3] animate-pulse rounded-2xl bg-neutral-100 lg:col-span-7" />
+            <div className="h-96 animate-pulse rounded-2xl bg-neutral-100 lg:col-span-5" />
+          </div>
         </div>
       )}
 
       {state.status === 'not_found' && (
-        <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center">
-          <p className="text-base font-semibold text-neutral-800">
-            {messages.productDetailNotFound}
-          </p>
+        <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-14 text-center">
+          <p className="text-lg font-bold text-neutral-900">{messages.productDetailNotFound}</p>
           <Link
             to="/products"
-            className="mt-4 inline-flex rounded-md bg-orange-500 px-5 py-2.5 text-xs font-bold tracking-wide text-white uppercase hover:bg-orange-600"
+            className="mt-6 inline-flex rounded-lg bg-orange-500 px-6 py-3 text-xs font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600"
           >
             {messages.backToProducts}
           </Link>
@@ -455,7 +554,7 @@ export function ProductDetailPage() {
       {state.status === 'error' && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-6 text-red-800"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800"
         >
           <p className="text-sm font-medium">
             {state.errorMessage ?? messages.productDetailLoadError}
@@ -463,7 +562,7 @@ export function ProductDetailPage() {
           <button
             type="button"
             onClick={state.retry}
-            className="rounded-md bg-red-700 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase hover:bg-red-800"
+            className="rounded-lg bg-red-700 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase hover:bg-red-800"
           >
             {messages.retry}
           </button>
