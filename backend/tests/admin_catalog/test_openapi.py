@@ -1,0 +1,17 @@
+from app.main import app
+
+ENDPOINTS = {
+    ("/api/admin/categories", "get"): set(),
+    ("/api/admin/products/{product_id}", "get"): {"404", "422"},
+}
+ERROR_REF = "#/components/schemas/ErrorBody"
+
+
+def test_openapi_documents_admin_endpoints():
+    paths = app.openapi()["paths"]
+    for (path, method), errors in ENDPOINTS.items():
+        op = paths[path][method]
+        assert op["security"] == [{"HTTPBearer": []}], (path, method)
+        for code in errors | {"401", "403"}:
+            content = op["responses"][code]["content"]["application/json"]
+            assert content["schema"] == {"$ref": ERROR_REF}, (path, method, code)
