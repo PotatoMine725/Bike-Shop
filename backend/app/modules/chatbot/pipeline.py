@@ -160,6 +160,8 @@ class ChatPipeline:
                 )
         except Exception:
             log.warning("Retrieval failed, answering without documents", exc_info=True)
+        if self.on_chunks:  # eval harness: what the model was given, empty if retrieval failed
+            self.on_chunks(chunks)
         try:
             async with self.session_factory() as session:
                 contact = await load_contact_block(session)
