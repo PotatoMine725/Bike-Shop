@@ -76,6 +76,12 @@ async def saving(session: AsyncSession) -> AsyncIterator[None]:
         raise
 
 
+def usage_text(carts: int, orders: int) -> str:
+    """Where a variant is used, e.g. "3 giỏ hàng và 2 đơn hàng"."""
+    counts = ((carts, "giỏ hàng"), (orders, "đơn hàng"))
+    return " và ".join(f"{n} {name}" for n, name in counts if n)
+
+
 def variant_out(row: Row) -> AdminVariantOut:
     attributes = {k: str(v) for k, v in row.attributes.items()}
     return AdminVariantOut.model_validate({**row._mapping, "attributes": attributes})
@@ -141,6 +147,22 @@ class AdminProductService:
                 raise PRODUCT_HAS_NO_VARIANTS
             await self.repo.update_product(product_id, values)
             return await self.get(product_id)
+
+    async def delete(self, product_id: int) -> None:
+        """Only a product that no cart or order holds: its cart lines would disappear and its
+        orders could not return stock."""
+        async with saving(self.session):
+            if await self.repo.lock_product(product_id) is None:
+                raise PRODUCT_NOT_FOUND
+            carts, orders = await self.repo.usage(await self.repo.lock_variants(product_id))
+            if carts or orders:
+                raise ApiError(
+                    409,
+                    "product_in_use",
+                    f"Sản phẩm đang có trong {usage_text(carts, orders)} nên không xoá được. "
+                    "Hãy chuyển sang ngừng bán.",
+                )
+            await self.repo.delete_product(product_id)
 
     async def _check_references(
         self, values: dict[str, Any], product_type: str, category_id: int

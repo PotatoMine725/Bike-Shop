@@ -1,8 +1,15 @@
 """Concurrent admin writes. Every request has its own DB connection, so they truly run in
 parallel. Lock order: product, then variants by ascending id."""
 
-from tests.orders.conftest import count
-from tests.orders.test_concurrency import _gather, _outcome
+import asyncio
+
+from sqlalchemy import text
+
+from tests.orders.conftest import count, insert_order
+from tests.orders.test_concurrency import TIMEOUT, _gather, _outcome, _wait_until_blocked
+
+from .conftest import make_user
+from .helpers import error
 
 PRODUCTS = "/api/admin/products"
 
@@ -18,3 +25,65 @@ async def test_two_creates_with_one_slug(api, admin, session_factory, new_produc
             (409, "product_slug_taken"),
         ]
     assert await count(session_factory, "products") == 5
+
+
+async def _while_held(session_factory, statements: list[tuple[str, dict]], request):
+    """Runs `request` against an open transaction that ran `statements`: checks that it waits,
+    commits the transaction, then returns the response."""
+    async with session_factory() as holder:
+        for sql, params in statements:
+            await holder.execute(text(sql), params)
+        task = asyncio.create_task(request)
+        try:
+            await _wait_until_blocked(session_factory)
+            assert not task.done()
+            await holder.commit()
+        except BaseException:
+            task.cancel()
+            raise
+    return await asyncio.wait_for(task, TIMEOUT)
+
+
+LOCK_VARIANT = "SELECT id FROM product_variants WHERE id = :v FOR UPDATE"
+
+
+async def test_delete_waits_for_checkout(api, admin, session_factory, catalog):
+    """An order being placed while the admin deletes is seen, not left without its variant."""
+    p = await catalog.product()
+    v = await catalog.variant(product_id=p)
+    order = await insert_order(session_factory, await make_user(session_factory))
+    insert_item = (
+        "INSERT INTO order_items (order_id, variant_id, sku, product_name, variant_label, "
+        "unit_price, quantity) VALUES (:o, :v, 'S', 'P', '', 1, 1)"
+    )
+
+    r = await _while_held(
+        session_factory,
+        [(LOCK_VARIANT, {"v": v}), (insert_item, {"o": order, "v": v})],
+        api.delete(f"{PRODUCTS}/{p}", headers=admin),
+    )
+
+    assert error(r) == (409, "product_in_use")
+    assert await count(session_factory, "product_variants") == 1
+
+
+async def test_delete_waits_for_add_to_cart(api, admin, session_factory, catalog):
+    p = await catalog.product()
+    v = await catalog.variant(product_id=p)
+    user = await make_user(session_factory)
+
+    r = await _while_held(
+        session_factory,
+        [
+            ("INSERT INTO carts (user_id) VALUES (:u)", {"u": user}),
+            (
+                "INSERT INTO cart_items (cart_id, variant_id, quantity) "
+                "SELECT id, :v, 1 FROM carts",
+                {"v": v},
+            ),
+        ],
+        api.delete(f"{PRODUCTS}/{p}", headers=admin),
+    )
+
+    assert error(r) == (409, "product_in_use")
+    assert await count(session_factory, "cart_items") == 1

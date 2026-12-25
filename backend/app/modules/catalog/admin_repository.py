@@ -1,12 +1,16 @@
 """SQL of the admin catalog API. Rows are read as columns and written with Core statements, so a
 session never answers from a stale ORM object."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import BigInteger, Row, Select, cast, func, insert, or_, select, update
+from sqlalchemy import BigInteger, Row, Select, cast, delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
+
+from app.modules.cart.models import CartItem
+from app.modules.orders.models import OrderItem
 
 from .models import Brand, Category, Product, ProductImage, ProductVariant
 from .repository import fold
@@ -139,3 +143,25 @@ class AdminCatalogRepository:
 
     async def update_product(self, product_id: int, values: dict[str, Any]) -> None:
         await self.session.execute(update(Product).where(Product.id == product_id).values(**values))
+
+    async def lock_variants(self, product_id: int) -> list[int]:
+        """Locks every variant of the product, in the order carts and orders lock them. Waits for
+        cart and order lines being inserted (their foreign key holds the variant)."""
+        V = ProductVariant
+        stmt = select(V.id).where(V.product_id == product_id).order_by(V.id).with_for_update()
+        return list(await self.session.scalars(stmt))
+
+    async def usage(self, variant_ids: Sequence[int]) -> tuple[int, int]:
+        """Number of carts and of orders (any status) holding one of these variants."""
+        carts = select(func.count(CartItem.cart_id.distinct())).where(
+            CartItem.variant_id.in_(variant_ids)
+        )
+        orders = select(func.count(OrderItem.order_id.distinct())).where(
+            OrderItem.variant_id.in_(variant_ids)
+        )
+        row = await self.session.execute(select(carts.scalar_subquery(), orders.scalar_subquery()))
+        return tuple(row.one())
+
+    async def delete_product(self, product_id: int) -> None:
+        """Its variants and images go with it (ON DELETE CASCADE)."""
+        await self.session.execute(delete(Product).where(Product.id == product_id))

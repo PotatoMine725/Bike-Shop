@@ -105,3 +105,18 @@ async def update_product(
     if body.model_fields_set:
         _reindex(tasks, product_id)
     return product
+
+
+@router.delete(
+    "/products/{product_id}",
+    status_code=204,
+    responses=error_responses(
+        e404="product_not_found", e409="product_in_use", e422="validation_error"
+    ),
+)
+async def delete_product(
+    product_id: Id, _: Admin, session: Session, tasks: BackgroundTasks
+) -> None:
+    """Deletes a product that is in no cart and no order; hide it (`is_active`) otherwise."""
+    await AdminProductService(session).delete(product_id)
+    _reindex(tasks, product_id)
