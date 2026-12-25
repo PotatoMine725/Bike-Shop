@@ -19,6 +19,16 @@
       rel="stylesheet"
     />
     <title>Bike Shop — Xe đạp thể thao, linh kiện & phụ kiện</title>
+    <script>
+      ;(function () {
+        try {
+          var t = localStorage.getItem('bikeshop-store-theme')
+          document.documentElement.dataset.storeTheme = t === 'light' ? 'light' : 'default'
+        } catch (e) {
+          document.documentElement.dataset.storeTheme = 'default'
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

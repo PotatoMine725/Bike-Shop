@@ -183,7 +183,7 @@ export function ProductListPage() {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial catalog banner */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <img
           src={HERO_BACKDROP_IMAGE}
           alt=""
@@ -379,7 +379,7 @@ export function ProductListPage() {
           <div
             aria-hidden="true"
             onClick={() => setMobileFiltersOpen(false)}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+            className="chat-backdrop-enter fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
           />
         )}
 
@@ -387,7 +387,7 @@ export function ProductListPage() {
           id="catalog-filter-sidebar"
           className={`${
             mobileFiltersOpen
-              ? 'fixed inset-x-0 bottom-0 z-50 block max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl'
+              ? 'bottom-sheet-enter fixed inset-x-0 bottom-0 z-50 block max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl'
               : 'hidden'
           } space-y-6 lg:sticky lg:top-24 lg:inset-auto lg:z-auto lg:col-span-3 lg:block lg:max-h-none lg:self-start lg:overflow-visible lg:rounded-2xl lg:border lg:border-neutral-200/90 lg:bg-white lg:p-5 lg:shadow-none`}
         >
@@ -728,7 +728,7 @@ export function ProductListPage() {
 
           {state.status === 'success' && state.items.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
+              <div key={searchKey} className="grid-fade-enter grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-3">
                 {state.items.map((product, index) => (
                   <Link
                     key={product.id}

@@ -1,0 +1,449 @@
+/*
+ * Theme #7 — Ochre Gold (Ochre & Charcoal Light Mode)
+ * Strictly scoped to html[data-store-theme='light'] + [data-storefront]
+ * so the default UI and Admin panel remain 100% untouched.
+ */
+
+html[data-store-theme='light'] {
+  background-color: #f4eee0;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] {
+  --color-orange-50: #fef0d5;
+  --color-orange-100: #fde6ba;
+  --color-orange-200: #e8d5b0;
+  --color-orange-300: #f59e0b;
+  --color-orange-400: #d97706;
+  --color-orange-500: #b45309;
+  --color-orange-600: #92400e;
+  --color-orange-700: #78350f;
+  --color-neutral-50: #f3ecdc;
+  --color-neutral-100: #ece3cf;
+  --color-neutral-200: #dfd4be;
+  --color-neutral-300: #d3c5ab;
+  --color-neutral-500: #625a4b;
+  --color-neutral-600: #5a5244;
+  --color-neutral-700: #3f382d;
+  --color-neutral-800: #2c271f;
+  --color-neutral-900: #1c1914;
+  --color-neutral-950: #1c1914;
+
+  background-color: #f4eee0;
+  color: #1c1914;
+}
+
+/* Warm parchment-ivory surface for all elevated cards (including responsive lg:bg-white) */
+html[data-store-theme='light'] [data-storefront] .bg-white,
+html[data-store-theme='light'] [data-storefront] .sm\:bg-white,
+html[data-store-theme='light'] [data-storefront] .md\:bg-white,
+html[data-store-theme='light'] [data-storefront] .lg\:bg-white {
+  background-color: #fbf7ed;
+}
+
+html[data-store-theme='light'] [data-storefront] .bg-white\/90,
+html[data-store-theme='light'] [data-storefront] .bg-white\/95 {
+  background-color: rgba(251, 247, 237, 0.94);
+}
+
+/* Keep focused & autofilled textboxes warm ivory instead of stark #ffffff */
+html[data-store-theme='light'] [data-storefront] .focus\:bg-white:focus,
+html[data-store-theme='light'] [data-storefront] input:not([type='range']):not([type='checkbox']):not([type='radio']):focus,
+html[data-store-theme='light'] [data-storefront] textarea:focus {
+  background-color: #f8f3e6;
+}
+
+html[data-store-theme='light'] [data-storefront] input:-webkit-autofill,
+html[data-store-theme='light'] [data-storefront] input:-webkit-autofill:hover,
+html[data-store-theme='light'] [data-storefront] input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f8f3e6 inset;
+  -webkit-text-fill-color: #1c1914;
+}
+
+/* Soft Ochre tint for empty-state & section icon badges instead of heavy black squares */
+html[data-store-theme='light'] [data-storefront] .rounded-2xl.bg-neutral-950.text-orange-400,
+html[data-store-theme='light'] [data-storefront] .rounded-2xl.bg-neutral-950.text-orange-500 {
+  background-color: #fef0d5;
+  border: 1px solid #e8d5b0;
+  color: #b45309;
+}
+
+/* Dark contrast info cards (e.g. Frame Size Guide) -> warm ivory card in Light Mode */
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] {
+  background-color: #fbf7ed;
+  border-color: #dfd4be;
+  color: #1c1914;
+  box-shadow: 0 2px 12px rgba(28, 25, 20, 0.05);
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-white {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-neutral-300 {
+  color: #3f382d;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-neutral-400 {
+  color: #625a4b;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-orange-300,
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-orange-400 {
+  color: #92400e;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-neutral-900 {
+  background-color: #f3ecdc;
+  border-color: #d3c5ab;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-orange-500\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-orange-500\/20 {
+  background-color: #fef0d5;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .border-orange-500\/30 {
+  border-color: #e8d5b0;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .border-white\/15 {
+  border-color: #dfd4be;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .divide-white\/10 > :not(:last-child) {
+  border-color: #e8dfd0;
+}
+
+/* Top utility bar stays rich warm charcoal anchor strip */
+html[data-store-theme='light'] [data-storefront] [data-store-topbar] {
+  background-color: #1c1914;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #f7f3e8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-topbar] .text-neutral-200,
+html[data-store-theme='light'] [data-storefront] [data-store-topbar] .text-neutral-300 {
+  color: #e7dfd0;
+}
+
+/* Sticky main header -> frosted warm linen */
+html[data-store-theme='light'] [data-storefront] [data-store-header] {
+  background-color: rgba(244, 238, 224, 0.95);
+  border-bottom-color: #dfd4be;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-white {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-neutral-100,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-neutral-200 {
+  color: #5a5244;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-neutral-300,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-neutral-400 {
+  color: #625a4b;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-orange-400,
+html[data-store-theme='light'] [data-storefront] [data-store-header] nav a[aria-current='page'] {
+  color: #92400e;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] nav a[aria-current='page'] {
+  border-bottom-color: #b45309;
+}
+
+/* Logout action red contrast (WCAG AA on #fbf7ed) */
+html[data-store-theme='light'] [data-storefront] [data-store-header] .text-red-400 {
+  color: #b91c1c;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:text-red-300:hover {
+  color: #991b1b;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:bg-red-500\/10:hover {
+  background-color: #fef2f2;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-white\/5,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-white\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-neutral-900,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-neutral-950 {
+  background-color: #fbf7ed;
+}
+
+/* Keep search input light & readable when focused */
+html[data-store-theme='light'] [data-storefront] [data-store-header] input:focus {
+  background-color: #fbf7ed;
+  border-color: #b45309;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .border-white\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .border-white\/15,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .border-white\/20,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .border-white\/25,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .border-neutral-800 {
+  border-color: #dfd4be;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-white\/15 {
+  background-color: #dfd4be;
+}
+
+/* Restore crisp Ochre hover & active states on Header links, icon buttons, search & dropdowns */
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:text-orange-400:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .group:hover .group-hover\:text-orange-400 {
+  color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:border-orange-500:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:border-orange-500\/70:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:border-white\/40:hover {
+  border-color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:text-white:hover {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] a[href='/cart'][aria-current='page'] {
+  border-color: #b45309;
+  background-color: #fef0d5;
+  color: #92400e;
+}
+
+/* Visible warm-sand hover & active state on dropdown & mobile menu items */
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:bg-white\/10:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:bg-white\/5:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-header] [id='mobile-store-menu'] a[aria-current='page'] {
+  background-color: #ece3cf;
+  color: #92400e;
+}
+
+/* Filled Ochre buttons/badges inside header always win last with crisp white ink */
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-orange-500,
+html[data-store-theme='light'] [data-storefront] [data-store-header] .bg-orange-500 .text-white,
+html[data-store-theme='light'] [data-storefront] [data-store-header] a[href='/login'][aria-current='page'],
+html[data-store-theme='light'] [data-storefront] [data-store-header] .hover\:bg-orange-500:hover {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] .ring-neutral-950 {
+  --tw-ring-color: #f4eee0;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] input::placeholder {
+  color: #786e5c;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-header] [id='mobile-store-menu'] {
+  background-color: #fbf7ed;
+  border-top-color: #dfd4be;
+}
+
+/* Editorial page banners -> warm Ochre linen */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] {
+  background-color: #efe9da;
+  border-bottom: 1px solid #e5dcc9;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-white {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-neutral-200,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-neutral-300 {
+  color: #5a5244;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-neutral-400,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-neutral-500 {
+  color: #625a4b;
+}
+
+/* WCAG AA 6.0:1 accent text on #efe9da banner surface */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-orange-400,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-orange-500 {
+  color: #92400e;
+}
+
+/* Base ghost & elevated surfaces inside banner (BEFORE hover:bg-orange-* so CTA hover always wins) */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-white\/5,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-white\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-900\/60 {
+  background-color: rgba(255, 253, 248, 0.72);
+}
+
+html[data-store-theme='light']
+  [data-storefront]
+  [data-store-banner]
+  .bg-white\/5:not(.hover\:bg-orange-500):not(.hover\:bg-orange-600):hover,
+html[data-store-theme='light']
+  [data-storefront]
+  [data-store-banner]
+  .bg-white\/10:not(.hover\:bg-orange-500):not(.hover\:bg-orange-600):hover,
+html[data-store-theme='light']
+  [data-storefront]
+  [data-store-banner]
+  .bg-neutral-900\/60:not(.hover\:bg-orange-500):not(.hover\:bg-orange-600):hover {
+  background-color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:text-white:hover {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:border-white\/30:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:border-white\/40:hover {
+  border-color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-900,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-900\/80,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-900\/90,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-900\/95,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-950\/85,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-950\/90,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-neutral-950\/95,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .sm\:bg-neutral-950\/85 {
+  background-color: #fbf7ed;
+  box-shadow: 0 4px 18px rgba(28, 25, 20, 0.06);
+}
+
+/* Inverted high-contrast button inside light banner cards (e.g. "XEM XE SIZE M") */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] a.bg-white,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] button.bg-white {
+  background-color: #1c1914;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:border-orange-500:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:border-orange-400:hover {
+  border-color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:text-orange-400:hover {
+  color: #92400e;
+}
+
+/* Filled Ochre CTA & hover buttons inside banner ALWAYS win last with crisp white ink */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-orange-500,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-orange-500 .text-white,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] a.bg-orange-500,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] button.bg-orange-500,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] span.bg-orange-500 {
+  background-color: #b45309;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:bg-orange-500:hover {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:bg-orange-600:hover {
+  background-color: #92400e;
+  border-color: #92400e;
+  color: #fffdf8;
+}
+
+/* Mobile hero slider inactive dots visible on #efe9da */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-white\/30 {
+  background-color: rgba(28, 25, 20, 0.25);
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .hover\:bg-white\/55:hover {
+  background-color: rgba(28, 25, 20, 0.45);
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-white\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-white\/15,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-white\/20,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-white\/25,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-neutral-700,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .border-neutral-800 {
+  border-color: #d9ceb7;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .bg-white\/20 {
+  background-color: #d9ceb7;
+}
+
+/* Only veil direct backdrop images & direct banner overlay gradients, preserving hero bike photo depth */
+html[data-store-theme='light'] [data-storefront] [data-store-banner] > img[aria-hidden='true'] {
+  opacity: 0.1;
+  mix-blend-mode: multiply;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] > .from-neutral-950 {
+  background-image: linear-gradient(
+    to right,
+    #efe9da 0%,
+    rgba(239, 233, 218, 0.92) 55%,
+    rgba(239, 233, 218, 0.72) 100%
+  );
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-emerald-400,
+html[data-store-theme='light'] [data-storefront] [data-store-banner] .text-emerald-300 {
+  color: #047857;
+}
+
+/* Warm editorial footer */
+html[data-store-theme='light'] [data-storefront] [data-store-footer] {
+  background-color: #eae2cf;
+  border-top-color: #d9ceb7;
+  color: #5a5244;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-white {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-neutral-200,
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-neutral-300,
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-neutral-400 {
+  color: #5a5244;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-neutral-500 {
+  color: #625a4b;
+}
+
+/* WCAG AA 5.65:1 accent text & hover on #eae2cf footer surface */
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-orange-400,
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .text-orange-500 {
+  color: #92400e;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .hover\:text-orange-300:hover,
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .hover\:text-orange-400:hover {
+  color: #78350f;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .bg-white\/5 {
+  background-color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .border-white\/10,
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .border-white\/15 {
+  border-color: #d9ceb7;
+}
+
+/* Social icons keep crisp white glyph when hovering onto Ochre fill */
+html[data-store-theme='light'] [data-storefront] [data-store-footer] .hover\:bg-orange-500:hover {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #fffdf8;
+}

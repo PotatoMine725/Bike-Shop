@@ -53,13 +53,13 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/45 backdrop-blur-xs sm:hidden"
+        className="chat-backdrop-enter fixed inset-0 z-40 bg-black/45 backdrop-blur-xs sm:hidden"
       />
       <div
         role="dialog"
         aria-label="Trợ lý Bike Shop"
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        className="fixed inset-x-3 bottom-3 z-50 flex h-[78dvh] max-h-[600px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[560px] sm:w-[380px]"
+        className="chat-panel-enter fixed inset-x-3 bottom-3 z-50 flex h-[78dvh] max-h-[600px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[560px] sm:w-[380px]"
       >
       <header className="flex items-center justify-between border-b border-white/10 bg-neutral-950 px-4 py-3.5 text-white">
         <div className="flex items-center gap-2">
