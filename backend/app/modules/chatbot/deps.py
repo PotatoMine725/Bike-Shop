@@ -1,22 +1,24 @@
-"""Request-level dependencies. `get_principal` is a seam: it reads the JWT directly until
-TV1's auth module exists, then Task 24 swaps it for theirs."""
+"""Request-level dependencies. Tokens are read exactly as the auth module issues and checks
+them (same key and algorithm, revoked ids rejected); the admin role is read from `user_roles`
+because it is not a token claim."""
 
 from dataclasses import dataclass
 from typing import Annotated
 
-import jwt
 from fastapi import Depends, Request
 
-from app.core.config import get_settings
+from app.core.security import TOKEN_ERRORS, read_access_token
+from app.modules.auth.repository import InvalidatedTokenRepository, UserRepository
 
 from .errors import ApiError
+
+ADMIN_ROLE = "admin"
 
 
 @dataclass
 class Principal:
     user_id: str | None  # users.id: a UUID string
     ip: str
-    role: str | None = None
 
     @property
     def key(self) -> str:
@@ -31,30 +33,31 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _subject(claims: dict) -> str:
-    sub = claims["sub"]
-    if not isinstance(sub, str) or not sub:
-        raise ValueError("token subject must be a non-empty string")
-    return sub
-
-
 async def get_principal(request: Request) -> Principal:
+    """The logged-in user, or a guest for a missing, invalid, expired or revoked token."""
     ip = _client_ip(request)
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:
         return Principal(user_id=None, ip=ip)
     try:
-        claims = jwt.decode(token.strip(), get_settings().jwt_secret, algorithms=["HS256"])
-        return Principal(user_id=_subject(claims), ip=ip, role=claims.get("role"))
-    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
+        claims = read_access_token(token.strip())
+    except TOKEN_ERRORS:
         return Principal(user_id=None, ip=ip)
+    async with request.app.state.session_factory() as session:
+        if await InvalidatedTokenRepository(session).contains(claims.token_id):
+            return Principal(user_id=None, ip=ip)
+    return Principal(user_id=claims.subject, ip=ip)
 
 
-async def require_admin(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
-    """401 without a valid token, 403 for a non-admin. Seam: replaced by TV1's guard later."""
+async def require_admin(
+    request: Request, principal: Annotated[Principal, Depends(get_principal)]
+) -> Principal:
+    """401 without a valid token, 403 unless the user holds the `admin` role in `user_roles`."""
     if principal.user_id is None:
         raise ApiError(401, "unauthorized", "Cần đăng nhập.")
-    if principal.role != "admin":
+    async with request.app.state.session_factory() as session:
+        is_admin = await UserRepository(session).has_role(principal.user_id, ADMIN_ROLE)
+    if not is_admin:
         raise ApiError(403, "forbidden", "Chỉ quản trị viên được thực hiện thao tác này.")
     return principal

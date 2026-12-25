@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import InvalidatedToken, User
+from app.modules.auth.models import InvalidatedToken, User, UserRole
 
 
 class UserRepository:
@@ -25,6 +25,14 @@ class UserRepository:
 
     async def get_by_facebook_id(self, facebook_id: str) -> User | None:
         return await self.session.scalar(select(User).where(User.facebook_id == facebook_id))
+
+    async def has_role(self, user_id: str, role_name: str) -> bool:
+        found = await self.session.scalar(
+            select(UserRole.user_id).where(
+                UserRole.user_id == user_id, UserRole.role_name == role_name
+            )
+        )
+        return found is not None
 
     async def add(self, user: User) -> User:
         self.session.add(user)
