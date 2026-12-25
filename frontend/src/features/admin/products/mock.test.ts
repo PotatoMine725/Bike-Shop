@@ -1,5 +1,13 @@
-import { getMockAdminProducts, queryAdminProducts } from './mock'
+import { DuplicateProductSlugError } from './create/productCreate'
+import {
+  createMockAdminProduct,
+  getMockAdminProducts,
+  queryAdminProducts,
+  resetMockAdminProducts,
+} from './mock'
 import { defaultProductQuery, type AdminProduct, type AdminProductQuery } from './types'
+
+afterEach(() => resetMockAdminProducts())
 
 const products: AdminProduct[] = [
   {
@@ -114,4 +122,46 @@ test('the demo catalog has more than one page and includes active and inactive p
   expect(
     (await getMockAdminProducts({ ...defaultProductQuery, status: 'inactive' })).total,
   ).toBeGreaterThan(0)
+})
+
+test('creates a mock product with zero price and stock, rejects duplicate slugs, and resets cleanly', async () => {
+  const initialTotal = (await getMockAdminProducts(defaultProductQuery)).total
+  const created = await createMockAdminProduct({
+    name: 'Xe đạp mới',
+    slug: 'xe-dap-moi',
+    type: 'bike',
+    category_id: 'road',
+    brand_id: 'aero',
+    description: 'Mô tả mẫu',
+    is_active: false,
+    specs: {},
+  })
+
+  expect(created.name).toBe('Xe đạp mới')
+  expect(created.slug).toBe('xe-dap-moi')
+  expect(created.description).toBe('Mô tả mẫu')
+  expect(created.category_name).toBe('Đường trường')
+  expect(created.brand_name).toBe('Aero')
+  expect(created.min_price).toBe(0)
+  expect(created.stock).toBe(0)
+  expect(created.is_active).toBe(false)
+  const listed = await getMockAdminProducts({ ...defaultProductQuery, q: 'xe-dap-moi' })
+  expect(listed.items[0]?.description).toBe('Mô tả mẫu')
+  expect((await getMockAdminProducts(defaultProductQuery)).total).toBe(initialTotal + 1)
+
+  await expect(
+    createMockAdminProduct({
+      name: 'Trùng slug',
+      slug: 'xe-dap-moi',
+      type: 'bike',
+      category_id: 'road',
+      brand_id: 'aero',
+      description: '',
+      is_active: false,
+      specs: {},
+    }),
+  ).rejects.toBeInstanceOf(DuplicateProductSlugError)
+
+  resetMockAdminProducts()
+  expect((await getMockAdminProducts(defaultProductQuery)).total).toBe(initialTotal)
 })

@@ -1,29 +1,41 @@
+import { DuplicateProductSlugError, type ProductCreateData } from './create/productCreate'
 import type {
   AdminProduct,
+  AdminProductBrand,
   AdminProductCategory,
   AdminProductQuery,
   AdminProductResult,
+  AdminProductType,
 } from './types'
 
-const categoryNames = {
-  road: 'Đường trường',
-  mtb: 'Địa hình',
-  city: 'Thành phố',
-  gravel: 'Gravel',
-  brakes: 'Phanh',
-  tires: 'Lốp xe',
-  helmets: 'Mũ bảo hiểm',
-  lights: 'Đèn xe',
-  locks: 'Khóa xe',
-  bottles: 'Bình nước',
-} as const
+const categoryDefinitions = {
+  road: { name: 'Đường trường', type: 'bike' },
+  mtb: { name: 'Địa hình', type: 'bike' },
+  city: { name: 'Thành phố', type: 'bike' },
+  gravel: { name: 'Gravel', type: 'bike' },
+  brakes: { name: 'Phanh', type: 'part' },
+  tires: { name: 'Lốp xe', type: 'part' },
+  helmets: { name: 'Mũ bảo hiểm', type: 'accessory' },
+  lights: { name: 'Đèn xe', type: 'accessory' },
+  locks: { name: 'Khóa xe', type: 'accessory' },
+  bottles: { name: 'Bình nước', type: 'accessory' },
+} as const satisfies Record<string, { name: string; type: AdminProductType }>
 
-export const mockProductCategories: AdminProductCategory[] = Object.entries(categoryNames).map(
-  ([id, name]) => ({ id, name }),
-)
+export const mockProductCategories: AdminProductCategory[] = Object.entries(
+  categoryDefinitions,
+).map(([id, category]) => ({ id, name: category.name, type: category.type }))
+
+export const mockProductBrands: AdminProductBrand[] = [
+  { id: 'aero', name: 'Aero' },
+  { id: 'trail', name: 'Trail' },
+  { id: 'cityline', name: 'Cityline' },
+  { id: 'track', name: 'Track' },
+  { id: 'velo', name: 'Velo' },
+  { id: 'urban', name: 'Urban' },
+]
 
 type FixtureProduct = Omit<AdminProduct, 'category_name' | 'category_id'> & {
-  category_id: keyof typeof categoryNames
+  category_id: keyof typeof categoryDefinitions
 }
 
 const fixtureProducts: FixtureProduct[] = [
@@ -194,10 +206,20 @@ const fixtureProducts: FixtureProduct[] = [
   },
 ]
 
-const mockProducts: AdminProduct[] = fixtureProducts.map((product) => ({
-  ...product,
-  category_name: categoryNames[product.category_id],
-}))
+function buildInitialMockProducts(): AdminProduct[] {
+  return fixtureProducts.map((product) => ({
+    ...product,
+    category_name: categoryDefinitions[product.category_id].name,
+  }))
+}
+
+let mockProducts: AdminProduct[] = buildInitialMockProducts()
+let nextCreatedProductId = 1
+
+export function resetMockAdminProducts(): void {
+  mockProducts = buildInitialMockProducts()
+  nextCreatedProductId = 1
+}
 
 function normalizeSearch(value: string): string {
   return value
@@ -237,4 +259,33 @@ export function queryAdminProducts(
 
 export function getMockAdminProducts(query: AdminProductQuery): Promise<AdminProductResult> {
   return Promise.resolve(queryAdminProducts(mockProducts, query))
+}
+
+export function createMockAdminProduct(data: ProductCreateData): Promise<AdminProduct> {
+  const slug = data.slug.trim().toLowerCase()
+  if (mockProducts.some((product) => product.slug.toLowerCase() === slug)) {
+    return Promise.reject(new DuplicateProductSlugError())
+  }
+  const category = mockProductCategories.find(
+    (item) => item.id === data.category_id && item.type === data.type,
+  )
+  const brand = mockProductBrands.find((item) => item.id === data.brand_id)
+  if (!category || !brand) {
+    return Promise.reject(new Error('Invalid category or brand'))
+  }
+  const created: AdminProduct = {
+    id: `demo-product-${nextCreatedProductId++}`,
+    name: data.name.trim(),
+    slug,
+    type: data.type,
+    category_id: category.id,
+    category_name: category.name,
+    brand_name: brand.name,
+    description: data.description.trim(),
+    min_price: 0,
+    stock: 0,
+    is_active: data.is_active,
+  }
+  mockProducts.push(created)
+  return Promise.resolve(created)
 }

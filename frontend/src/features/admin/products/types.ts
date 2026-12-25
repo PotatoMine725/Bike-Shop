@@ -9,12 +9,19 @@ export interface AdminProduct {
   category_id: string
   category_name: string
   brand_name: string
+  description?: string
   min_price: number
   stock: number
   is_active: boolean
 }
 
 export interface AdminProductCategory {
+  id: string
+  name: string
+  type: AdminProductType
+}
+
+export interface AdminProductBrand {
   id: string
   name: string
 }
