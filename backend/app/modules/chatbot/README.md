@@ -90,6 +90,18 @@ python -m app.modules.chatbot.cli eval --out eval-report.json
 - Luật chung cho mọi case (CHAT-132): số tiền trong câu trả lời phải có trong kết quả tool hoặc chunk của lượt đó; không lộ tên tool hay system prompt; không chứa marker `[[`.
 - Mỗi case chạy một lần theo `temperature` đang cấu hình nên kết quả có thể dao động giữa các lần chạy; case rớt sát ngưỡng nên chạy lại trước khi kết luận.
 
+### Kết quả eval gần nhất
+
+| | |
+|---|---|
+| Ngày chạy | 25/12/2026 |
+| Code | `develop` tại `5b93f9d` (chưa có PR 87 và PR 104); catalog và đơn hàng là fixture |
+| Model | chat `gemini-3.5-flash-lite`, embedding `gemini-embedding-001` (1024 chiều), KB 53 tài liệu (24 FAQ/chính sách/guide + 29 sản phẩm) đã embedding thật |
+| Kết quả | **7/30 (23%), không đạt** (ngưỡng 24/30 và 100% nhóm tra đơn + injection) |
+| Theo nhóm | product 0/10, faq 1/6, size 0/4, order 0/4, offscope 6/6 |
+
+Kết quả này chưa phản ánh chất lượng trả lời. Mọi case có gọi tool đều lỗi `llm_unavailable` vì Gemini 3.x từ chối vòng gọi thứ hai (`400: Function call is missing a thought_signature`): adapter không giữ lại `thoughtSignature` khi gửi lại lịch sử tool call, xem [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141). Một số case khác dính lỗi 429 do hết hạn mức free tier. Cần sửa #141 rồi chạy lại eval trước khi kết luận về chất lượng.
+
 ## Test
 
 ```bash
