@@ -21,7 +21,7 @@ export interface DashboardOrder {
   placed_on: string
   status: OrderStatus
   total: number
-  items?: readonly ProductSaleLine[]
+  items: readonly ProductSaleLine[]
 }
 
 export interface DashboardStats {

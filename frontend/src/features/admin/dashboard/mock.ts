@@ -93,7 +93,7 @@ export function aggregateDashboardStats(
     stats.orders_by_status[order.status] += 1
     if (REVENUE_STATUSES.has(order.status)) {
       stats.revenue += order.total
-      saleLines.push(...(order.items ?? []))
+      saleLines.push(...order.items)
     }
   }
 

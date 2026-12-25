@@ -3,7 +3,12 @@ import { aggregateDashboardStats, getMockDashboardStats } from './mock'
 import type { DashboardOrder } from './types'
 
 const orders: DashboardOrder[] = [
-  { placed_on: '2026-12-12', status: 'paid', total: 99_000_000 },
+  {
+    placed_on: '2026-12-12',
+    status: 'paid',
+    total: 99_000_000,
+    items: [{ product_id: 'outside-before', product_name: 'Ngoài khoảng trước', quantity: 9 }],
+  },
   {
     placed_on: '2026-12-13',
     status: 'pending_payment',
@@ -28,7 +33,12 @@ const orders: DashboardOrder[] = [
     total: 7_000_000,
     items: [{ product_id: 'mtb', product_name: 'Trail M1', quantity: 2 }],
   },
-  { placed_on: '2026-12-17', status: 'delivered', total: 8_000_000 },
+  {
+    placed_on: '2026-12-17',
+    status: 'delivered',
+    total: 8_000_000,
+    items: [{ product_id: 'helmet', product_name: 'Mũ bảo hiểm Urban', quantity: 1 }],
+  },
   {
     placed_on: '2026-12-18',
     status: 'cancelled',
@@ -41,7 +51,12 @@ const orders: DashboardOrder[] = [
     total: 4_000_000,
     items: [{ product_id: 'refunded', product_name: 'Hoàn tiền', quantity: 10 }],
   },
-  { placed_on: '2026-12-20', status: 'paid', total: 90_000_000 },
+  {
+    placed_on: '2026-12-20',
+    status: 'paid',
+    total: 90_000_000,
+    items: [{ product_id: 'outside-after', product_name: 'Ngoài khoảng sau', quantity: 9 }],
+  },
 ]
 
 test('aggregates an inclusive range and excludes unpaid, cancelled, and refunded revenue', () => {
@@ -61,6 +76,7 @@ test('aggregates an inclusive range and excludes unpaid, cancelled, and refunded
     top_products: [
       { product_id: 'road', product_name: 'Aero R2', quantity_sold: 3 },
       { product_id: 'mtb', product_name: 'Trail M1', quantity_sold: 2 },
+      { product_id: 'helmet', product_name: 'Mũ bảo hiểm Urban', quantity_sold: 1 },
     ],
     low_stock_variants: [
       { sku: 'SKU-OUT', product_name: 'Hết hàng', variant_label: 'S', stock: 0 },
