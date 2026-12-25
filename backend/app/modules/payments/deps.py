@@ -21,3 +21,14 @@ def get_payment_provider(
     if not settings.stripe_secret_key.startswith(TEST_KEY_PREFIXES):
         raise PAYMENT_NOT_CONFIGURED
     return StripePaymentProvider(settings.stripe_secret_key)
+
+
+def get_optional_payment_provider(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> PaymentProvider | None:
+    """None without a test key, for work that only sometimes needs Stripe: then only orders
+    that never got a session can be cancelled."""
+    try:
+        return get_payment_provider(settings)
+    except ApiError:
+        return None

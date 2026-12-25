@@ -2,6 +2,7 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.chatbot.errors import ApiError
 from app.modules.orders.repository import AdminOrderFilters, OrderRepository
 from app.modules.orders.schemas import (
     AdminHistoryOut,
@@ -13,13 +14,49 @@ from app.modules.orders.schemas import (
     AdminUserOut,
     ShippingAddress,
 )
-from app.modules.orders.service import ORDER_NOT_FOUND
+from app.modules.orders.service import ORDER_NOT_FOUND, OrderService
+
+STATUS_LABELS = {
+    "pending_payment": "Chờ thanh toán",
+    "paid": "Đã thanh toán",
+    "processing": "Đang xử lý",
+    "shipping": "Đang giao",
+    "delivered": "Đã giao",
+    "cancelled": "Đã huỷ",
+    "refunding": "Đang hoàn tiền",
+    "refunded": "Đã hoàn tiền",
+}
+# The status each delivery move starts from.
+MOVES = {"processing": "paid", "shipping": "processing", "delivered": "shipping"}
+
+
+def _bad_transition(message: str) -> ApiError:
+    return ApiError(409, "invalid_status_transition", message)
+
+
+def _wrong_move(current: str, target: str) -> ApiError:
+    if current == target:
+        return _bad_transition(f'Đơn đã ở trạng thái "{STATUS_LABELS[current]}".')
+    return _bad_transition(
+        f'Không thể chuyển đơn từ "{STATUS_LABELS[current]}" sang "{STATUS_LABELS[target]}".'
+    )
 
 
 class AdminOrderService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = OrderRepository(session)
+
+    async def move(self, order_id: int, to_status: str, admin_id: str) -> AdminOrderOut:
+        """A delivery move. The order row lock lets one of two admins win."""
+        orders = OrderService(self.session)
+        if not await orders.change_status(order_id, [MOVES[to_status]], to_status, admin_id):
+            current = await self.repo.get_status(order_id)
+            if current is None:
+                raise ORDER_NOT_FOUND
+            raise _wrong_move(current, to_status)
+        await self.session.commit()
+        return await self.get(order_id)
 
     async def list(
         self, filters: AdminOrderFilters, page: int, page_size: int

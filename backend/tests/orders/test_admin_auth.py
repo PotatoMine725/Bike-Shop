@@ -8,6 +8,7 @@ from .conftest import ADDRESS, auth, count, fetch_all, insert_order, make_user
 ENDPOINTS = [
     ("GET", "/api/admin/orders", None),
     ("GET", "/api/admin/orders/{id}", None),
+    ("PATCH", "/api/admin/orders/{id}/status", {"status": "processing"}),
 ]
 
 

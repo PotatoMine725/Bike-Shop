@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
@@ -175,3 +175,9 @@ class AdminOrderListOut(BaseModel):
     page: int
     page_size: int
     total: int
+
+
+class AdminStatusIn(BaseModel):
+    model_config = _STRICT
+
+    status: Literal["processing", "shipping", "delivered"]

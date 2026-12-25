@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 
 from app.main import app
-from app.modules.payments.deps import get_payment_provider
+from app.modules.payments.deps import get_optional_payment_provider, get_payment_provider
 from tests.cart.conftest import (  # noqa: F401  (fixtures are found by name)
     Catalog,
     api,
@@ -40,9 +40,12 @@ CHECKOUT_BODY = {"contact_email": "an.nguyen@example.com", "shipping_address": A
 def payments() -> FakePaymentProvider:
     """Every order test pays through the fake: tests never call Stripe."""
     fake = FakePaymentProvider()
-    app.dependency_overrides[get_payment_provider] = lambda: fake
+    providers = (get_payment_provider, get_optional_payment_provider)
+    for dependency in providers:
+        app.dependency_overrides[dependency] = lambda: fake
     yield fake
-    app.dependency_overrides.pop(get_payment_provider, None)
+    for dependency in providers:
+        app.dependency_overrides.pop(dependency, None)
 
 
 async def insert_order(
