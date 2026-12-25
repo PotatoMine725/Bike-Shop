@@ -74,6 +74,13 @@ LLM_FALLBACK_API_KEY=...
 - `LLM_BASE_URL`/`EMBED_BASE_URL` do người vận hành đặt và API key được gửi tới đó: chỉ dùng `https://` cho endpoint ngoài máy/mạng nội bộ.
 - Provider tự tạo `httpx.AsyncClient`; gọi `await provider.aclose()` khi tắt app (gắn vào lifespan khi module chat dùng provider).
 
+## Lịch sử tool nhiều provider (issue #141)
+
+- `ToolCall.thought_signature` là trường mờ do adapter sinh ra (hiện chỉ Gemini 3.x dùng). Vòng lặp tool phải gửi lại đúng các đối tượng `ToolCall` nhận từ `ToolCalls.calls`, không dựng lại.
+- Mọi adapter phải chấp nhận lịch sử trung lập hợp lệ, kể cả bước tool do provider khác tạo; cách vá riêng của từng provider nằm trong adapter (Gemini: chữ ký giả, spec CHAT-096).
+- `FallbackProvider` vẫn không giữ trạng thái: mỗi vòng tool thử provider chính trước.
+- Đã cân nhắc và bỏ: chuyển bước tool thành văn bản (đưa dữ liệu tool vào role `user`), fallback dính theo lượt (cần trạng thái theo lượt), retry khi gặp 400 rồi chuyển văn bản (phải khớp chuỗi lỗi, tốn quota), lưu chữ ký vào DB (Gemini chỉ kiểm lượt hiện tại).
+
 ## Chưa làm (cố ý)
 
-Streaming (SSE), circuit breaker (hiện mỗi request đều thử provider chính trước). Thêm khi pipeline chatbot cần.
+Circuit breaker (hiện mỗi request đều thử provider chính trước). Thêm khi pipeline chatbot cần.
