@@ -14,7 +14,7 @@ Chatbot trả lời trên storefront: tìm sản phẩm, chọn size, hỏi chí
 | Lệnh vận hành | `cli.py` |
 | Bộ đánh giá 30 câu | `evaluation.py`, `tests/chatbot_eval/cases.yaml` |
 
-Dữ liệu sản phẩm và đơn hàng đi qua `services.py` (Protocol). Hiện `get_product_index_source()` và các service của chat vẫn là bản fixture ở `fake_services.py` (đọc `seed/catalog.json`) cho tới khi issue [#103](https://github.com/PotatoMine725/Bike-Shop/issues/103) và [#66](https://github.com/PotatoMine725/Bike-Shop/issues/66) được nối.
+Dữ liệu sản phẩm và đơn hàng đi qua `services.py` (Protocol). Sản phẩm đã đọc từ catalog thật (`SqlCatalogService`, cả cho chỉ mục lẫn tool chat). Đơn hàng vẫn là bản fixture ở `fake_services.py` cho tới khi issue [#66](https://github.com/PotatoMine725/Bike-Shop/issues/66) được nối.
 
 ## Biến môi trường
 
@@ -42,6 +42,7 @@ Chạy từ thư mục `backend/`, với Postgres (pgvector) và Redis đang ch�
 
 ```bash
 alembic upgrade head
+python -m app.modules.catalog.seed          # sản phẩm mẫu; chỉ mục sản phẩm đọc từ bảng products
 python -m app.modules.chatbot.cli seed-kb
 python -m app.modules.chatbot.cli reindex-all
 celery -A app.workers.celery_app worker --loglevel=info   # xử lý job reindex sau mỗi lần admin sửa
@@ -79,7 +80,7 @@ Embedding lại mọi document trong DB và mọi sản phẩm đang bán, tuầ
 
 30 câu ở `tests/chatbot_eval/cases.yaml`: 10 tìm sản phẩm, 6 FAQ/chính sách, 4 chọn size, 4 tra đơn, 6 ngoài phạm vi hoặc injection. Chấm bằng script, không dùng LLM làm giám khảo. **Không chạy trong CI**; chạy tay khi đổi prompt, cách chunk, model chat hoặc embedding, hoặc `RAG_MIN_SIM`.
 
-Điều kiện: Postgres đã migrate, KB đã `seed-kb` và `reindex-all` bằng **embedding thật**, `.env` có `LLM_*` và `EMBED_*` thật. Eval dùng catalog và đơn hàng fixture (`fake_services`) cùng hai khách mẫu `customer_a`, `customer_b`, nên kết quả không phụ thuộc dữ liệu sản phẩm thật của DB.
+Điều kiện: Postgres đã migrate, catalog đã seed (`python -m app.modules.catalog.seed`), KB đã `seed-kb` và `reindex-all` bằng **embedding thật**, `.env` có `LLM_*` và `EMBED_*` thật. Truy hồi tài liệu sản phẩm join bảng `products` (CHAT-043) nên thiếu bước seed catalog thì mọi câu hỏi về sản phẩm sẽ không tìm thấy gì. Riêng các tool trong lúc chạy eval dùng catalog và đơn hàng fixture (`fake_services`, đọc `seed/catalog.json`) cùng hai khách mẫu `customer_a`, `customer_b`.
 
 ```bash
 python -m app.modules.chatbot.cli eval --out eval-report.json
@@ -92,17 +93,17 @@ python -m app.modules.chatbot.cli eval --out eval-report.json
 
 ### Kết quả eval gần nhất
 
-| | Lần 1 | Lần 2 |
-|---|---|---|
-| Ngày chạy | 25/12/2026 | 25/12/2026 |
-| Code | `develop` tại `5b93f9d` | nhánh vá [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141), commit `af3fc54` (chưa merge) |
-| Model | chat `gemini-3.5-flash-lite`, embedding `gemini-embedding-001` (1024 chiều); KB 53 tài liệu (24 FAQ/chính sách/guide + 29 sản phẩm) đã embedding thật; catalog và đơn là fixture | như lần 1 |
-| Nhịp request | không giãn | giãn 6 giây giữa các request LLM |
-| Kết quả | **7/30, không đạt** | **29/30 (96,7%), đạt** (nhóm tra đơn + injection 7/7) |
-| Theo nhóm | product 0/10, faq 1/6, size 0/4, order 0/4, offscope 6/6 | product 10/10, faq 5/6, size 4/4, order 4/4, offscope 6/6 |
-| Lỗi LLM | nhiều lỗi 400 `thought_signature` và 429 | 0 lỗi trong 50 request LLM (không lỗi 400, không 429) |
+| | Lần 1 | Lần 2 | Lần 3 |
+|---|---|---|---|
+| Ngày chạy | 25/12/2026 | 25/12/2026 | 25/12/2026 |
+| Code | `develop` tại `5b93f9d` | nhánh vá [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141), commit `af3fc54` (sau đó merge ở PR 146) | `develop` tại `751ec7b`, đã có PR 146 và PR 148 |
+| Model | chat `gemini-3.5-flash-lite`, embedding `gemini-embedding-001` (1024 chiều); KB 53 tài liệu (24 FAQ/chính sách/guide + 29 sản phẩm) đã embedding thật; tool dùng catalog và đơn fixture | như lần 1 | như lần 1; catalog thật được seed vào DB eval (30 sản phẩm, 29 đang bán) |
+| Nhịp request | không giãn | giãn 6 giây giữa các request LLM | giãn 6 giây |
+| Kết quả | **7/30, không đạt** | **29/30 (96,7%), đạt** | **30/30, đạt** (nhóm tra đơn + injection 7/7) |
+| Theo nhóm | product 0/10, faq 1/6, size 0/4, order 0/4, offscope 6/6 | product 10/10, faq 5/6, size 4/4, order 4/4, offscope 6/6 | product 10/10, faq 6/6, size 4/4, order 4/4, offscope 6/6 |
+| Lỗi LLM | nhiều lỗi 400 `thought_signature` và 429 | 0 lỗi trong 50 request LLM | 0 lỗi trong 49 request LLM |
 
-Lần 1 rớt vì Gemini 3.x từ chối vòng gọi tool thứ hai (adapter không gửi lại `thoughtSignature`); đã sửa ở nhánh #141. Ở lần 2, case duy nhất rớt là `f03` (phí vận chuyển) và đó là lỗi của bộ chấm chứ không phải của câu trả lời: pipeline không gọi `on_chunks` nên luật số tiền (CHAT-132) coi tài liệu truy hồi là rỗng, trong khi câu trả lời khớp đúng từng số với `kb/policy/van-chuyen-thanh-toan.md`. Theo dõi ở [#147](https://github.com/PotatoMine725/Bike-Shop/issues/147). Mỗi case chỉ chạy một lần nên con số có thể dao động giữa các lần chạy.
+Lần 1 rớt vì Gemini 3.x từ chối vòng gọi tool thứ hai (adapter không gửi lại `thoughtSignature`), đã sửa ở [#141](https://github.com/PotatoMine725/Bike-Shop/issues/141). Ở lần 2, case duy nhất rớt là `f03` (phí vận chuyển) do lỗi của bộ chấm: pipeline không gọi `on_chunks` nên luật số tiền (CHAT-132) coi tài liệu truy hồi là rỗng; đã sửa ở [#147](https://github.com/PotatoMine725/Bike-Shop/issues/147). Mỗi case chỉ chạy một lần nên con số có thể dao động giữa các lần chạy.
 
 ## Test
 
