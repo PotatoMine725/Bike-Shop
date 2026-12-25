@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,11 +34,21 @@ class UserRepository:
         )
         return found is not None
 
-    async def add(self, user: User) -> User:
+    async def list_roles(self, user_id: str) -> list[str]:
+        names = await self.session.scalars(
+            select(UserRole.role_name)
+            .where(UserRole.user_id == user_id)
+            .order_by(UserRole.role_name)
+        )
+        return list(names)
+
+    async def insert(self, user: User) -> None:
+        """Flushes so that a taken username or social id fails here; the caller commits."""
         self.session.add(user)
-        await self.session.commit()
-        await self.session.refresh(user)
-        return user
+        await self.session.flush()
+
+    async def grant_role(self, user_id: str, role_name: str) -> None:
+        await self.session.execute(insert(UserRole).values(user_id=user_id, role_name=role_name))
 
 
 class InvalidatedTokenRepository:

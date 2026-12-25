@@ -25,6 +25,10 @@ class UserResponse(BaseModel):
     dob: date | None
 
 
+class CurrentUserResponse(UserResponse):
+    roles: list[str]
+
+
 class RegisterData(BaseModel):
     id: str
     username: str

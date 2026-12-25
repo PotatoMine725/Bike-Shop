@@ -13,7 +13,7 @@ from app.core.security import (
 )
 from app.modules.auth.facebook import verify_facebook_access_token
 from app.modules.auth.google import GoogleIdentity, verify_google_id_token
-from app.modules.auth.models import User
+from app.modules.auth.models import CUSTOMER_ROLE, User
 from app.modules.auth.repository import UserRepository
 from app.modules.auth.schemas import ChangePasswordRequest, LoginRequest, RegisterRequest
 
@@ -56,9 +56,13 @@ class AuthService:
             dob=request.dob,
         )
         try:
-            return await self.repository.add(user)
+            await self.repository.insert(user)
         except IntegrityError as exc:
             raise AuthConflictError from exc
+        # Outside the `try`: a missing role must not be reported as a taken username.
+        await self.repository.grant_role(user.id, CUSTOMER_ROLE)
+        await self.session.commit()
+        return user
 
     async def login(self, request: LoginRequest) -> tuple[User, str]:
         user = await self.repository.get_by_username(request.username)
@@ -87,10 +91,10 @@ class AuthService:
             first_name=identity.first_name,
             last_name=identity.last_name,
         )
-        self.session.add(user)
         try:
+            await self.repository.insert(user)
+            await self.repository.grant_role(user.id, CUSTOMER_ROLE)
             await self.session.commit()
-            await self.session.refresh(user)
         except IntegrityError:
             await self.session.rollback()
             user = await self.repository.get_by_google_sub(identity.subject)
@@ -123,10 +127,10 @@ class AuthService:
             first_name=identity.first_name,
             last_name=identity.last_name,
         )
-        self.session.add(user)
         try:
+            await self.repository.insert(user)
+            await self.repository.grant_role(user.id, CUSTOMER_ROLE)
             await self.session.commit()
-            await self.session.refresh(user)
         except IntegrityError:
             await self.session.rollback()
             user = await self.repository.get_by_facebook_id(identity.subject)
