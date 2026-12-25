@@ -53,16 +53,19 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
       role="dialog"
       aria-label="Trợ lý Bike Shop"
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      className="fixed inset-0 z-50 flex flex-col border border-gray-200 bg-white shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[560px] sm:w-[380px] sm:rounded-xl"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden border border-neutral-200 bg-white shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[560px] sm:w-[380px] sm:rounded-2xl"
     >
-      <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-        <h2 className="text-sm font-semibold text-gray-900">Trợ lý Bike Shop</h2>
+      <header className="flex items-center justify-between border-b border-white/10 bg-neutral-950 px-4 py-3.5 text-white">
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-500" />
+          <h2 className="text-sm font-black tracking-wide uppercase">Trợ lý Bike Shop</h2>
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label="Cuộc trò chuyện mới"
             onClick={chat.reset}
-            className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100"
+            className="rounded-lg px-2.5 py-1 text-xs font-semibold text-neutral-300 transition-colors hover:bg-white/10 hover:text-orange-400"
           >
             Mới
           </button>
@@ -70,22 +73,24 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
             type="button"
             aria-label="Đóng trợ lý chat"
             onClick={onClose}
-            className="rounded px-2 py-1 text-gray-600 hover:bg-gray-100"
+            className="rounded-lg px-2 py-1 text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
           >
             ✕
           </button>
         </div>
       </header>
-      <p className="bg-amber-50 px-4 py-1.5 text-xs text-amber-800">{PRIVACY}</p>
+      <p className="border-b border-amber-200/70 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+        {PRIVACY}
+      </p>
 
       <div
         role="log"
         aria-live="polite"
-        className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3.5"
       >
         {messages.length === 0 && (
           <div className="flex flex-col gap-3">
-            <p className="max-w-[90%] rounded-2xl rounded-bl-sm bg-gray-100 px-3 py-2 text-sm text-gray-900">
+            <p className="max-w-[90%] rounded-2xl rounded-bl-sm bg-neutral-100 px-3.5 py-2.5 text-sm text-neutral-900">
               {GREETING}
             </p>
             <div className="flex flex-col items-start gap-2">
@@ -95,7 +100,7 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
                   type="button"
                   disabled={inputLocked}
                   onClick={() => void chat.send(s)}
-                  className="rounded-full border border-blue-300 px-3 py-1 text-left text-sm text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                  className="rounded-full border border-orange-300 bg-orange-50/40 px-3.5 py-1.5 text-left text-sm font-medium text-orange-700 transition-colors hover:border-orange-500 hover:bg-orange-50 disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -144,13 +149,13 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
             placeholder="Nhập câu hỏi của bạn…"
             onChange={(e) => setValue(e.target.value.slice(0, MAX_CHARS))}
             onKeyDown={onKeyDown}
-            className="min-h-[2.5rem] flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-50"
+            className="min-h-[2.5rem] flex-1 resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none disabled:bg-neutral-100"
           />
           <button
             type="submit"
             aria-label="Gửi"
             disabled={inputLocked || value.trim() === ''}
-            className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-orange-600 disabled:opacity-45"
           >
             Gửi
           </button>

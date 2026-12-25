@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { messages } from '@/lib/messages'
+import { useAuthStore } from '@/stores/authStore'
+import { useCartStore } from '@/stores/cartStore'
 
 interface StoreHeaderProps {
   accessToken: string | null
@@ -10,10 +12,18 @@ interface StoreHeaderProps {
 }
 
 const desktopLinkClass =
-  'inline-flex h-16 items-center border-b-2 border-transparent px-1 text-sm font-semibold tracking-wide text-neutral-200 uppercase transition-colors hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-20'
+  'inline-flex h-[72px] items-center gap-1 border-b-2 border-transparent px-1 text-xs font-bold tracking-wider text-neutral-200 uppercase transition-colors hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+
+const BIKE_CATEGORY_LINKS = [
+  { to: '/products?category=xe-dap', label: messages.headerBikesAll },
+  { to: '/products?category=road', label: messages.headerBikesRoad },
+  { to: '/products?category=mtb', label: messages.headerBikesMtb },
+  { to: '/products?category=touring', label: messages.headerBikesTouring },
+  { to: '/products?category=hybrid', label: messages.headerBikesHybrid },
+] as const
 
 const mobileLinkClass =
-  'block rounded-md px-3 py-2.5 text-sm font-semibold tracking-wide text-neutral-100 uppercase transition-colors hover:bg-white/10 hover:text-orange-400 aria-[current=page]:bg-white/10 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+  'flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold tracking-wide text-neutral-100 uppercase transition-colors hover:bg-white/10 hover:text-orange-400 aria-[current=page]:bg-white/10 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
 
 function BrandMark() {
   return (
@@ -32,42 +42,81 @@ function BrandMark() {
         <circle cx="32" cy="18" r="6.5" />
         <path d="M8 18 16 8h12L20 18H8Zm12 0L14 4m-3 0h6m15 14L26 2h5" />
       </svg>
-      <span className="flex flex-col leading-none">
-        <span className="text-lg font-black tracking-wider text-white uppercase italic sm:text-xl">
-          {messages.appName}
-        </span>
-        <span className="mt-0.5 h-0.5 w-full bg-orange-500" aria-hidden="true" />
+      <span className="text-lg leading-none font-black tracking-wider text-white uppercase italic sm:text-xl">
+        {messages.appName}
       </span>
     </span>
   )
 }
 
+function getUserInitials(name?: string | null): string {
+  if (!name) return 'TV'
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+  }
+  return parts[0].slice(0, 2).toUpperCase()
+}
+
 export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderProps) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [prevPathname, setPrevPathname] = useState(pathname)
+  const [quickQuery, setQuickQuery] = useState('')
   const toggleButtonRef = useRef<HTMLButtonElement>(null)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
+
+  const activeCategory = pathname === '/products' ? new URLSearchParams(search).get('category') : null
+  const isBikeCategoryActive = Boolean(
+    activeCategory && ['xe-dap', 'road', 'mtb', 'touring', 'hybrid'].includes(activeCategory),
+  )
+  const isAccessoriesActive = activeCategory === 'phu-kien'
+
+  const user = useAuthStore((state) => state.user)
+  const cartCount = useCartStore((state) =>
+    state.items.reduce((sum, item) => sum + item.quantity, 0),
+  )
 
   if (prevPathname !== pathname) {
     setPrevPathname(pathname)
-    if (menuOpen) {
-      setMenuOpen(false)
-    }
+    if (menuOpen) setMenuOpen(false)
+    if (accountMenuOpen) setAccountMenuOpen(false)
   }
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen && !accountMenuOpen) return
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setMenuOpen(false)
-        toggleButtonRef.current?.focus()
+        if (menuOpen) {
+          setMenuOpen(false)
+          toggleButtonRef.current?.focus()
+        }
+        if (accountMenuOpen) {
+          setAccountMenuOpen(false)
+        }
+      }
+    }
+
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        accountMenuOpen &&
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target as Node)
+      ) {
+        setAccountMenuOpen(false)
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [menuOpen])
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [menuOpen, accountMenuOpen])
 
   function handleToggleMenu() {
     setMenuOpen((current) => !current)
@@ -77,127 +126,440 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
     setMenuOpen(false)
   }
 
+  function handleQuickSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const trimmed = quickQuery.trim()
+    closeMenu()
+    navigate(trimmed ? `/products?q=${encodeURIComponent(trimmed)}` : '/products')
+  }
+
   async function handleMobileLogout() {
     closeMenu()
     await onLogout()
   }
 
+  const displayName = [user?.last_name, user?.first_name].filter(Boolean).join(' ') || user?.username
+  const avatarInitials = getUserInitials(displayName)
+  const telHref = `tel:${messages.footerHotline.replace(/\s+/g, '')}`
+
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950 text-white">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-8">
-        <Link
-          to="/"
-          aria-label={messages.appName}
-          className="shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
-        >
-          <BrandMark />
-        </Link>
-
-        <nav aria-label={messages.mainNavigation} className="hidden items-center gap-6 md:flex">
-          <NavLink to="/" end className={desktopLinkClass}>
-            {messages.home}
-          </NavLink>
-          <NavLink to="/products" className={desktopLinkClass}>
-            {messages.products}
-          </NavLink>
-          <NavLink to="/cart" className={desktopLinkClass}>
-            {messages.cart}
-          </NavLink>
-          {accessToken ? (
-            <button
-              className={`${desktopLinkClass} cursor-pointer disabled:cursor-not-allowed disabled:opacity-60`}
-              disabled={loggingOut}
-              onClick={() => void onLogout()}
-              type="button"
+    <>
+      {/* Non-sticky top utility bar (scrolls away naturally to save vertical space) */}
+      <div className="hidden border-b border-white/10 bg-neutral-900 text-xs text-neutral-200 sm:block">
+        <div className="mx-auto flex h-9 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
+          <p className="flex items-center gap-2 font-medium text-neutral-200">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+            <span>{messages.headerTopShipping}</span>
+          </p>
+          <div className="flex items-center gap-5 text-neutral-200">
+            <a
+              href={telHref}
+              className="inline-flex items-center gap-1.5 font-semibold tabular-nums transition-colors hover:text-orange-400"
             >
-              {loggingOut ? messages.authProcessing : messages.logout}
-            </button>
-          ) : (
-            <NavLink to="/login" className={desktopLinkClass}>
-              {messages.login}
-            </NavLink>
-          )}
-        </nav>
-
-        <button
-          ref={toggleButtonRef}
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-store-menu"
-          aria-label={menuOpen ? messages.closeMenu : messages.openMenu}
-          onClick={handleToggleMenu}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:hidden"
-        >
-          {menuOpen ? (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
-        </button>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5 text-orange-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" />
+              </svg>
+              <span>{messages.footerHotline}</span>
+            </a>
+            <span className="inline-flex items-center gap-1.5 text-neutral-300">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5 text-neutral-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+              <span>{messages.footerHours}</span>
+            </span>
+          </div>
+        </div>
       </div>
 
-      {menuOpen && (
-        <nav
-          id="mobile-store-menu"
-          aria-label={messages.mobileNavigation}
-          data-testid="mobile-menu-panel"
-          className="border-t border-white/10 bg-neutral-900 px-4 py-3 md:hidden"
-        >
-          <ul className="space-y-1">
-            <li>
-              <NavLink to="/" end onClick={closeMenu} className={mobileLinkClass}>
-                {messages.home}
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/products" onClick={closeMenu} className={mobileLinkClass}>
+      {/* Sticky main navigation header */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/95 text-white backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-8">
+          {/* Left: Logo (Home link) + Main Nav */}
+          <div className="flex items-center gap-7">
+            <NavLink
+              to="/"
+              end
+              aria-label={messages.home}
+              className="shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
+            >
+              <BrandMark />
+            </NavLink>
+
+            <nav aria-label={messages.mainNavigation} className="hidden items-center gap-6 md:flex">
+              <NavLink
+                to="/products"
+                className={({ isActive }) =>
+                  `inline-flex h-[72px] items-center gap-1 border-b-2 px-1 text-xs font-bold tracking-wider uppercase transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                    isActive && !isBikeCategoryActive && !isAccessoriesActive
+                      ? 'border-orange-500 text-orange-400'
+                      : 'border-transparent text-neutral-200'
+                  }`
+                }
+              >
                 {messages.products}
               </NavLink>
-            </li>
-            <li>
-              <NavLink to="/cart" onClick={closeMenu} className={mobileLinkClass}>
-                {messages.cart}
-              </NavLink>
-            </li>
-            <li>
-              {accessToken ? (
+
+              <div className="group relative">
+                <Link
+                  to="/products?category=xe-dap"
+                  className={`${desktopLinkClass} ${
+                    isBikeCategoryActive ? 'border-orange-500 text-orange-400' : ''
+                  }`}
+                >
+                  <span>{messages.footerBikes}</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5 text-neutral-400 transition-transform duration-150 group-hover:rotate-180 group-hover:text-orange-400"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </Link>
+
+                <div className="pointer-events-none absolute top-full left-0 z-50 w-52 pt-1 opacity-0 transition-all duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+                  <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-xl shadow-black/40">
+                    {BIKE_CATEGORY_LINKS.map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className="block rounded-xl px-3.5 py-2 text-xs font-bold tracking-wide text-neutral-200 transition-colors hover:bg-white/10 hover:text-orange-400"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                to="/products?category=phu-kien"
+                className={`${desktopLinkClass} ${
+                  isAccessoriesActive ? 'border-orange-500 text-orange-400' : ''
+                }`}
+              >
+                {messages.footerAccessories}
+              </Link>
+            </nav>
+          </div>
+
+          {/* Center-Right: Wide Search Input */}
+          <form onSubmit={handleQuickSearch} className="relative hidden flex-1 max-w-xs lg:block xl:max-w-[320px]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-neutral-300"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              aria-label={messages.headerQuickSearchLabel}
+              value={quickQuery}
+              onChange={(event) => setQuickQuery(event.target.value)}
+              placeholder={messages.headerQuickSearchPlaceholder}
+              className="w-full rounded-full border border-white/25 bg-white/10 py-2 pr-4 pl-10 text-xs font-medium text-white placeholder:text-neutral-300 transition-colors hover:border-white/40 focus:border-orange-500 focus:bg-neutral-900 focus:outline-none"
+            />
+          </form>
+
+          {/* Right Utility Cluster: Cart + Account/Login + Mobile Menu */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* Cart icon button with count badge */}
+            <NavLink
+              to="/cart"
+              aria-label={messages.cart}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:bg-orange-500/15 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="8" cy="21" r="1" />
+                <circle cx="19" cy="21" r="1" />
+                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+              </svg>
+              {cartCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-black tabular-nums text-white ring-2 ring-neutral-950"
+                >
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
+            </NavLink>
+
+            <span aria-hidden="true" className="hidden h-5 w-px bg-white/15 sm:block" />
+
+            {/* Auth controls */}
+            {accessToken ? (
+              <div ref={accountMenuRef} className="relative">
                 <button
                   type="button"
-                  disabled={loggingOut}
-                  onClick={() => void handleMobileLogout()}
-                  className={`${mobileLinkClass} w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-60`}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label={messages.headerAccountNav}
+                  onClick={() => setAccountMenuOpen((open) => !open)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 py-1 pr-2.5 pl-1 transition-colors hover:border-orange-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                 >
-                  {loggingOut ? messages.authProcessing : messages.logout}
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-xs font-black text-white">
+                    {avatarInitials}
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className={`h-3.5 w-3.5 text-neutral-300 transition-transform duration-150 ${
+                      accountMenuOpen ? 'rotate-180 text-orange-400' : ''
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
                 </button>
+
+                <div
+                  role="menu"
+                  className={
+                    accountMenuOpen
+                      ? 'absolute top-12 right-0 z-50 w-52 overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-xl shadow-black/40'
+                      : 'sr-only'
+                  }
+                >
+                  <Link
+                    to="/account"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block rounded-xl px-3.5 py-2.5 text-xs font-bold tracking-wide text-neutral-100 uppercase transition-colors hover:bg-white/10 hover:text-orange-400"
+                  >
+                    {messages.account}
+                  </Link>
+                  <Link
+                    to="/account/orders"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block rounded-xl px-3.5 py-2.5 text-xs font-bold tracking-wide text-neutral-100 uppercase transition-colors hover:bg-white/10 hover:text-orange-400"
+                  >
+                    {messages.orders}
+                  </Link>
+                  <div className="my-1 border-t border-white/10" role="separator" />
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={() => {
+                      setAccountMenuOpen(false)
+                      void onLogout()
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold tracking-wide text-red-400 uppercase transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="h-3.5 w-3.5 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" x2="9" y1="12" y2="12" />
+                    </svg>
+                    <span>{loggingOut ? messages.authProcessing : messages.logout}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <NavLink
+                to="/login"
+                aria-label={messages.login}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-orange-500/80 bg-orange-500/10 px-2.5 text-xs font-bold tracking-wider text-orange-400 uppercase transition-colors hover:bg-orange-500 hover:text-white aria-[current=page]:bg-orange-500 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:px-4"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span className="hidden md:inline">{messages.login}</span>
+              </NavLink>
+            )}
+
+            {/* Mobile menu toggle */}
+            <button
+              ref={toggleButtonRef}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-store-menu"
+              aria-label={menuOpen ? messages.closeMenu : messages.openMenu}
+              onClick={handleToggleMenu}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:hidden"
+            >
+              {menuOpen ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               ) : (
-                <NavLink to="/login" onClick={closeMenu} className={mobileLinkClass}>
-                  {messages.login}
-                </NavLink>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
               )}
-            </li>
-          </ul>
-        </nav>
-      )}
-    </header>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile slide-down menu */}
+        {menuOpen && (
+          <nav
+            id="mobile-store-menu"
+            aria-label={messages.mobileNavigation}
+            data-testid="mobile-menu-panel"
+            className="border-t border-white/10 bg-neutral-900 px-4 py-4 md:hidden"
+          >
+            <form onSubmit={handleQuickSearch} className="mb-3">
+              <input
+                type="search"
+                aria-label={messages.headerQuickSearchLabel}
+                value={quickQuery}
+                onChange={(event) => setQuickQuery(event.target.value)}
+                placeholder={messages.headerQuickSearchPlaceholder}
+                className="w-full rounded-xl border border-white/20 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-400 focus:border-orange-500 focus:outline-none"
+              />
+            </form>
+
+            <ul className="space-y-1">
+              <li>
+                <NavLink to="/" end onClick={closeMenu} className={mobileLinkClass}>
+                  {messages.home}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/products" onClick={closeMenu} className={mobileLinkClass}>
+                  {messages.products}
+                </NavLink>
+              </li>
+              <li>
+                <Link to="/products?category=xe-dap" onClick={closeMenu} className={mobileLinkClass}>
+                  {messages.footerBikes}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/products?category=phu-kien"
+                  onClick={closeMenu}
+                  className={mobileLinkClass}
+                >
+                  {messages.footerAccessories}
+                </Link>
+              </li>
+              <li>
+                <NavLink to="/cart" onClick={closeMenu} className={mobileLinkClass}>
+                  <span>{messages.cart}</span>
+                  {cartCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-black tabular-nums text-white"
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
+                </NavLink>
+              </li>
+              {accessToken && (
+                <>
+                  <li>
+                    <NavLink to="/account" onClick={closeMenu} className={mobileLinkClass}>
+                      {messages.account}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/account/orders" onClick={closeMenu} className={mobileLinkClass}>
+                      {messages.orders}
+                    </NavLink>
+                  </li>
+                </>
+              )}
+              <li>
+                {accessToken ? (
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={() => void handleMobileLogout()}
+                    className={`${mobileLinkClass} w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-60`}
+                  >
+                    {loggingOut ? messages.authProcessing : messages.logout}
+                  </button>
+                ) : (
+                  <NavLink to="/login" onClick={closeMenu} className={mobileLinkClass}>
+                    {messages.login}
+                  </NavLink>
+                )}
+              </li>
+            </ul>
+          </nav>
+        )}
+      </header>
+    </>
   )
 }
