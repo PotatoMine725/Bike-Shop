@@ -5,14 +5,14 @@ from app.modules.chatbot.fake_services import (
     CUSTOMER_B_ID,
     FakeCatalog,
     FakeOrders,
+    default_catalog,
+    default_orders,
     sample_orders,
 )
 from app.modules.chatbot.services import (
     CatalogService,
     OrderService,
     ProductIndexSource,
-    get_catalog_service,
-    get_order_service,
 )
 
 
@@ -96,8 +96,8 @@ async def test_fake_catalog_implements_index_source(catalog):
     assert await catalog.get_for_index(30) is None
 
 
-def test_dependencies_return_the_fakes():
-    catalog: CatalogService = get_catalog_service()
-    orders: OrderService = get_order_service()
-    source: ProductIndexSource = get_catalog_service()  # same object serves the indexer
+def test_fake_dependencies_still_serve_tests_and_eval():
+    catalog: CatalogService = default_catalog()
+    orders: OrderService = default_orders()
+    source: ProductIndexSource = default_catalog()  # same object serves the indexer
     assert isinstance(catalog, FakeCatalog) and isinstance(orders, FakeOrders) and source

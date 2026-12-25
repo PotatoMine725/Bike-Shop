@@ -2,6 +2,7 @@
 from `products.min_price`, so a size filter and the unfiltered view use one code path."""
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -172,3 +173,43 @@ async def list_categories(session: AsyncSession) -> list[Category]:
 
 async def list_brands(session: AsyncSession) -> list[Brand]:
     return list((await session.scalars(select(Brand).order_by(Brand.name, Brand.id))).all())
+
+
+# --- chatbot indexing (`ProductIndexSource`): content only, never price or stock -----------
+
+
+async def get_index_row(session: AsyncSession, product_id: int):
+    """Active product with its category and brand names, or None."""
+    stmt = (
+        select(
+            Product.id,
+            Product.name,
+            Product.type,
+            Product.specs,
+            Product.description,
+            Category.name.label("category_name"),
+            Category.slug.label("category_slug"),
+            Brand.name.label("brand_name"),
+            Brand.slug.label("brand_slug"),
+        )
+        .join(Brand, Brand.id == Product.brand_id)
+        .join(Category, Category.id == Product.category_id)
+        .where(Product.id == product_id, Product.is_active)
+    )
+    return (await session.execute(stmt)).first()
+
+
+async def list_active_product_ids(session: AsyncSession) -> list[int]:
+    return list(
+        await session.scalars(select(Product.id).where(Product.is_active).order_by(Product.id))
+    )
+
+
+async def list_product_changes(
+    session: AsyncSession, since: datetime | None
+) -> list[tuple[int, datetime]]:
+    """(id, updated_at) of every product, hidden ones included, changed after `since`."""
+    stmt = select(Product.id, Product.updated_at).order_by(Product.id)
+    if since is not None:
+        stmt = stmt.where(Product.updated_at > since)
+    return [(row.id, row.updated_at) for row in await session.execute(stmt)]
