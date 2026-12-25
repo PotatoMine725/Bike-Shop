@@ -1,5 +1,8 @@
 """What the shop's admins do with orders (#66). Status changes still go through `OrderService`."""
 
+import logging
+from collections.abc import Callable
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chatbot.errors import ApiError
@@ -14,7 +17,11 @@ from app.modules.orders.schemas import (
     AdminUserOut,
     ShippingAddress,
 )
-from app.modules.orders.service import ORDER_NOT_FOUND, OrderService
+from app.modules.orders.service import ORDER_NOT_FOUND, PAYMENT_PROVIDER_ERROR, OrderService
+from app.modules.payments.deps import PAYMENT_NOT_CONFIGURED
+from app.modules.payments.provider import PaymentProvider, PaymentProviderError
+
+log = logging.getLogger(__name__)
 
 STATUS_LABELS = {
     "pending_payment": "Chờ thanh toán",
@@ -34,12 +41,23 @@ def _bad_transition(message: str) -> ApiError:
     return ApiError(409, "invalid_status_transition", message)
 
 
+REFUND_HINT = "Đơn đã thanh toán, hãy dùng chức năng hoàn tiền."
+PAID_MISMATCH = "Khách đã trả tiền nhưng số liệu không khớp, hãy kiểm tra trên Stripe Dashboard."
+
+
 def _wrong_move(current: str, target: str) -> ApiError:
     if current == target:
         return _bad_transition(f'Đơn đã ở trạng thái "{STATUS_LABELS[current]}".')
     return _bad_transition(
         f'Không thể chuyển đơn từ "{STATUS_LABELS[current]}" sang "{STATUS_LABELS[target]}".'
     )
+
+
+def _cannot_cancel(current: str) -> ApiError:
+    error = _wrong_move(current, "cancelled")
+    if current in ("paid", "processing"):
+        return _bad_transition(f"{error.message} {REFUND_HINT}")
+    return error
 
 
 class AdminOrderService:
@@ -56,6 +74,47 @@ class AdminOrderService:
                 raise ORDER_NOT_FOUND
             raise _wrong_move(current, to_status)
         await self.session.commit()
+        return await self.get(order_id)
+
+    async def cancel(
+        self,
+        order_id: int,
+        provider: PaymentProvider | None,
+        admin_id: str,
+        on_paid: Callable[[int], None],
+    ) -> AdminOrderOut:
+        """Cancels an order waiting for payment, closing its Checkout Session first. If the
+        customer has paid meanwhile, the order becomes `paid` (`on_paid` is then called) and
+        the cancel is refused."""
+        current = await self.repo.get_status(order_id)
+        if current is None:
+            raise ORDER_NOT_FOUND
+        if current != "pending_payment":
+            raise _cannot_cancel(current)
+        try:
+            completed = await OrderService(self.session).close_and_cancel(
+                order_id, provider, admin_id, on_paid
+            )
+        except PaymentProviderError as e:
+            if e.kind == "NotConfigured":
+                raise PAYMENT_NOT_CONFIGURED from None
+            # Only safe fields: the provider's message may echo the customer's email.
+            log.warning(
+                "order %s: could not close its session: %s (Stripe request %s)",
+                order_id,
+                e.kind,
+                e.request_id,
+            )
+            raise PAYMENT_PROVIDER_ERROR from None
+        current = await self.repo.get_status(order_id)
+        if completed is not None:
+            raise _bad_transition(REFUND_HINT if current == "paid" else PAID_MISMATCH)
+        if current != "cancelled":
+            raise _cannot_cancel(current)
+        # `close_and_cancel` also returns None when someone else cancelled first. The system
+        # doing it (the `expired` webhook our own call set off) is still what the admin wanted.
+        if await self.repo.cancelled_by(order_id) not in (admin_id, None):
+            raise _wrong_move(current, "cancelled")
         return await self.get(order_id)
 
     async def list(

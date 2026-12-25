@@ -349,3 +349,12 @@ class OrderRepository:
         )
         total = await self.session.scalar(select(func.count()).select_from(Order).where(*where))
         return list(rows.all()), total
+
+    async def cancelled_by(self, order_id: int) -> str | None:
+        """Who cancelled the order (None: the system)."""
+        return await self.session.scalar(
+            select(OrderStatusHistory.changed_by).where(
+                OrderStatusHistory.order_id == order_id,
+                OrderStatusHistory.to_status == "cancelled",
+            )
+        )

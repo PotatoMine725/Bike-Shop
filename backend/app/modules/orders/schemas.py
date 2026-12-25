@@ -180,4 +180,4 @@ class AdminOrderListOut(BaseModel):
 class AdminStatusIn(BaseModel):
     model_config = _STRICT
 
-    status: Literal["processing", "shipping", "delivered"]
+    status: Literal["processing", "shipping", "delivered", "cancelled"]

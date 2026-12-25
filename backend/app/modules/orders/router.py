@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -34,6 +34,18 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Provider = Annotated[PaymentProvider, Depends(get_payment_provider)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+async def error_with_paid_mail(
+    request: Request, error: ApiError, order_id: int, background_tasks: BackgroundTasks
+) -> Response:
+    """The error answer for a cancel that found the order paid, still queueing its `order_paid`
+    mail: tasks added to BackgroundTasks are dropped when a handler raises, so the response is
+    built here and carries them."""
+    background_tasks.add_task(notify.enqueue_order_email, order_id, "order_paid")
+    response = await api_error_handler(request, error)
+    response.background = background_tasks
+    return response
 
 
 @router.post(
@@ -105,9 +117,5 @@ async def cancel_my_order(
     except ApiError as e:
         if not paid:
             raise
-        # The customer had paid: the order is now `paid` and the answer is a 409. Tasks added
-        # to BackgroundTasks are dropped when a handler raises, so answer here and attach one.
-        background_tasks.add_task(notify.enqueue_order_email, paid[0], "order_paid")
-        response = await api_error_handler(request, e)
-        response.background = background_tasks
-        return response
+        # The customer had paid: the order is now `paid` and the answer is a 409.
+        return await error_with_paid_mail(request, e, paid[0], background_tasks)
