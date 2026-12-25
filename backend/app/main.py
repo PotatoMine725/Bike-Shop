@@ -21,6 +21,7 @@ from app.modules.chatbot.router import router as chat_router
 from app.modules.chatbot.services import get_catalog_service, get_order_service
 from app.modules.chatbot.startup import assert_embedding_dimensions
 from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import router as payments_router
 
 
 @asynccontextmanager
@@ -97,6 +98,7 @@ api.include_router(auth_router)
 api.include_router(catalog_router)
 api.include_router(cart_router)
 api.include_router(orders_router)
+api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 app.include_router(api)
