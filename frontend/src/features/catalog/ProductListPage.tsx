@@ -278,7 +278,7 @@ export function ProductListPage() {
                   value={searchDraft}
                   onChange={(event) => setSearchDraft(event.target.value)}
                   placeholder={messages.searchProductsPlaceholder}
-                  className="w-full rounded-lg border border-neutral-300 bg-neutral-50 py-2.5 pr-9 pl-10 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-neutral-300 bg-neutral-50 py-2.5 pr-9 pl-10 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                 />
                 {searchDraft && (
                   <button
@@ -326,7 +326,7 @@ export function ProductListPage() {
                 id="catalog-sort"
                 value={filters.sort}
                 onChange={(event) => updateFilters({ sort: event.target.value as ProductSort })}
-                className="mt-1.5 rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm font-medium text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                className="mt-1.5 rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm font-medium text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
               >
                 <option value="newest">{messages.sortNewest}</option>
                 <option value="price_asc">{messages.sortPriceAsc}</option>
@@ -391,7 +391,7 @@ export function ProductListPage() {
               id="filter-category"
               value={filters.category}
               onChange={(event) => updateFilters({ category: event.target.value })}
-              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
             >
               <option value="">{messages.filterAllCategories}</option>
               {state.categories.map((cat) => (
@@ -413,7 +413,7 @@ export function ProductListPage() {
               id="filter-brand"
               value={filters.brand}
               onChange={(event) => updateFilters({ brand: event.target.value })}
-              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
             >
               <option value="">{messages.filterAllBrands}</option>
               {state.brands.map((brand) => (
@@ -435,7 +435,7 @@ export function ProductListPage() {
               id="filter-frame-size"
               value={filters.frame_size}
               onChange={(event) => updateFilters({ frame_size: event.target.value })}
-              className="w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
             >
               <option value="">{messages.filterAllSizes}</option>
               {FRAME_SIZE_OPTIONS.map((size) => (
@@ -521,7 +521,7 @@ export function ProductListPage() {
                   value={minPriceDraft}
                   onChange={(event) => setMinPriceDraft(event.target.value)}
                   placeholder="0"
-                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                 />
               </div>
 
@@ -540,7 +540,7 @@ export function ProductListPage() {
                   value={maxPriceDraft}
                   onChange={(event) => setMaxPriceDraft(event.target.value)}
                   placeholder="60000000"
-                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm tabular-nums text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                 />
               </div>
 

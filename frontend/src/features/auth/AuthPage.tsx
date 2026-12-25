@@ -22,7 +22,7 @@ const AUTH_SHOWCASE_IMAGE =
   'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1000&q=85'
 
 const INPUT_CLASS =
-  'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:outline-none'
+  'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none'
 
 function evaluatePasswordStrength(password: string): number {
   let score = 0
@@ -364,7 +364,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <input
                   id="auth-password"
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                  className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                   maxLength={72}
                   minLength={isRegister ? 6 : 1}
                   onChange={(event) => setPassword(event.target.value)}
@@ -424,7 +424,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                   <input
                     id="auth-confirm-password"
                     autoComplete="new-password"
-                    className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none"
+                    className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
                     maxLength={72}
                     minLength={6}
                     onChange={(event) => setConfirmPassword(event.target.value)}

@@ -447,7 +447,7 @@ export function MyOrdersPage() {
                           <button
                             type="button"
                             onClick={() => void handleCopyCode(detailOrder.code)}
-                            className="rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
+                            className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
                           >
                             {copiedCode === detailOrder.code
                               ? messages.ordersCopiedCode

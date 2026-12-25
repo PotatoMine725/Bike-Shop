@@ -29,7 +29,7 @@ const INITIAL_FORM: CheckoutFormValues = {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:outline-none'
+  'mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none'
 
 export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
   const checkout = useCheckout(onRedirect)

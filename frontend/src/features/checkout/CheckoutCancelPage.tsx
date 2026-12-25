@@ -316,7 +316,7 @@ export function CheckoutCancelPage() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(order.code)}
-                        className="rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
+                        className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
                       >
                         {copied ? messages.stripeCopiedCode : messages.stripeCopyCode}
                       </button>

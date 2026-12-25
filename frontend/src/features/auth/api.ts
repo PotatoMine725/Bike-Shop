@@ -1,3 +1,4 @@
+import { isMockApiEnabled } from '@/api/dataMode'
 import { messages } from '@/lib/messages'
 
 export interface GoogleLoginResponse {
@@ -106,6 +107,7 @@ async function postJson<T>(path: string, body: unknown, accessToken?: string): P
 }
 
 export async function logout(accessToken: string): Promise<void> {
+  if (isMockApiEnabled()) return
   await postJson<{ message: string }>('/api/auth/logout', {}, accessToken)
 }
 

@@ -98,6 +98,8 @@ export const messages = {
   loginSubmit: 'Đăng nhập',
   logout: 'Đăng xuất',
   logoutFailure: 'Không thể đăng xuất. Vui lòng thử lại.',
+  dismissNotification: 'Đóng thông báo',
+  scrollToTop: 'Lên đầu trang',
   registerSubmit: 'Tạo tài khoản',
   loginInvalid: 'Tên đăng nhập hoặc mật khẩu không đúng.',
   usernameExists: 'Tên đăng nhập đã được sử dụng.',
@@ -488,6 +490,8 @@ export const messages = {
     deleteDescription: (name: string) => `Bạn có chắc muốn xóa ảnh ${name}?`,
     deleteError: 'Không thể xóa ảnh. Vui lòng thử lại.',
   },
+  notFoundDescription:
+    'Đường dẫn bạn truy cập không tồn tại hoặc sản phẩm đã được chuyển sang địa chỉ mới.',
   backHome: 'Về trang chủ',
   chatLoading: 'Đang tải trợ lý…',
   chatSessionTimeout: 'Kết nối tới trợ lý quá chậm. Bạn bấm thử lại nhé.',
