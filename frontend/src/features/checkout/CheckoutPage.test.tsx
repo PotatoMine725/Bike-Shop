@@ -259,3 +259,83 @@ test('displays backend 409 order_total_too_low and 401 login prompt on submit', 
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Đơn hàng tối thiểu 20.000 ₫.')
 })
+
+test('refetches cart and order quote when revisiting /checkout after cart changes within staleTime', async () => {
+  setAccessToken('user-jwt')
+  let cartQuantity = 1
+  let quoteCalls = 0
+
+  apiClient.defaults.adapter = async (config) => {
+    if (config.url === '/cart' && config.method === 'get') {
+      const subtotal = 4_500_000 * cartQuantity
+      return {
+        data: {
+          items: [
+            {
+              variant_id: 101,
+              sku: 'ROAD-001-S-DEN',
+              product_name: 'Aerion R7 Carbon',
+              unit_price: 4_500_000,
+              quantity: cartQuantity,
+            },
+          ],
+          total_quantity: cartQuantity,
+          subtotal,
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    if (config.url === '/orders/quote' && config.method === 'post') {
+      quoteCalls += 1
+      const subtotal = 4_500_000 * cartQuantity
+      const shippingFee = subtotal >= 5_000_000 ? 0 : 150_000
+      return {
+        data: { subtotal, discount: 0, shipping_fee: shippingFee, total: subtotal + shippingFee },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    throw makeAxiosError(config, 404, 'not_found', 'Not found')
+  }
+
+  // Simulate production QueryClient with 30s default staleTime
+  const sharedClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+  })
+
+  const firstVisit = render(
+    <QueryClientProvider client={sharedClient}>
+      <MemoryRouter initialEntries={['/checkout']}>
+        <Routes>
+          <Route path="/checkout" element={<CheckoutPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+  expect(quoteCalls).toBe(1)
+  firstVisit.unmount()
+
+  // Customer updates cart quantity from 1 to 2 and returns to /checkout within 30s
+  cartQuantity = 2
+
+  render(
+    <QueryClientProvider client={sharedClient}>
+      <MemoryRouter initialEntries={['/checkout']}>
+        <Routes>
+          <Route path="/checkout" element={<CheckoutPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('9.000.000 ₫')
+  expect(screen.getByTestId('checkout-shipping-fee')).toHaveTextContent('Miễn phí')
+  expect(quoteCalls).toBe(2)
+})

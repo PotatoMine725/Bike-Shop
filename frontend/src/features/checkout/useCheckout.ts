@@ -53,6 +53,9 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
     {
       queryKey,
       enabled: !useMock && Boolean(accessToken),
+      staleTime: 0,
+      gcTime: 0,
+      refetchOnMount: 'always',
       queryFn: async ({ signal }) => {
         try {
           const pending = useCartStore.getState().toMergePayload()
@@ -175,7 +178,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
     }
   }
 
-  if (checkoutQuery.isPending) {
+  if (checkoutQuery.isPending || checkoutQuery.isFetching) {
     return {
       phase: 'loading',
       items: [],
