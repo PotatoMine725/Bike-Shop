@@ -116,12 +116,12 @@ Quy ước: nhánh `main` (production) – `develop` – `feature/<tên>`; merge
 | Sản phẩm | `product_variants` | product_id, sku, attributes JSONB (size, color), price, compare_at_price, stock, weight_g | sku UNIQUE; CHECK stock >= 0 |
 | Sản phẩm | `product_images` | product_id, variant_id (null), url, sort_order |  |
 | Mua hàng | `carts`, `cart_items` | user_id; cart_id, variant_id, quantity | 1 user – 1 giỏ; guest lưu localStorage, merge khi login |
-| Mua hàng | `orders` | code, user_id, status, subtotal, discount, shipping_fee, total, coupon_id, shipping_address JSONB, payment_method, note, contact_email, expires_at | code UNIQUE (vd `BK2612-0042`); `contact_email` do khách nhập, dùng để gửi mail đơn; `expires_at` là hạn thanh toán |
+| Mua hàng | `orders` | code, user_id, status, subtotal, discount, shipping_fee, total, coupon_id, shipping_address JSONB, payment_method, note, contact_email, expires_at | code UNIQUE (vd `BK2612-0042`); `contact_email` do khách nhập, dùng để gửi mail đơn; `expires_at` là hạn thanh toán; `coupon_id` → `coupons` ON DELETE RESTRICT |
 | Mua hàng | `order_items` | order_id, variant_id, product_name, variant_label, unit_price, quantity | Snapshot |
 | Mua hàng | `order_status_history` | order_id, from_status, to_status, changed_by, created_at | Timeline đơn cho khách + audit |
 | Thanh toán | `payments` | order_id, provider, amount, currency, status (`pending`/`paid`/`cancelled`/`refunded`/`review`), idempotency_key, stripe_session_id, checkout_url, stripe_payment_intent_id, paid_at, refund_idempotency_key, stripe_refund_id, refunded_at, review_reason | order_id, stripe_session_id, stripe_payment_intent_id, stripe_refund_id đều UNIQUE: mỗi đơn đúng 1 dòng |
 | Thanh toán | `stripe_events` | event_id, type, processed_at | event_id UNIQUE → chống xử lý webhook trùng |
-| Khác | `coupons` | code, type (`percent`/`fixed`), value, min_order, max_uses, used_count, starts_at, expires_at |  |
+| Khác | `coupons` | code, type (`percent`/`fixed`), value, min_order, max_uses, used_count, is_active, starts_at, expires_at | code UNIQUE, luôn chữ hoa; used_count = lượt đang giữ + đã dùng; is_active = false để tắt mã đã có đơn |
 | Khác | `reviews` | product_id, user_id, order_item_id, rating 1–5, comment | UNIQUE(product_id, user_id); chỉ khi đã nhận hàng |
 | Khác | `wishlists` | user_id, product_id | PK kép |
 | AI | `kb_documents` | source_type (`product`/`faq`/`policy`/`guide`), source_id (chuỗi), is_active, title, content, content_hash, updated_at | Đổi hash → re-index |
@@ -163,11 +163,11 @@ FE chỉ ẩn/hiện giao diện (`AdminRoute`); quyền thật luôn kiểm ở
 Dùng **Stripe Checkout (trang thanh toán do Stripe host)**: web không bao giờ chạm vào số thẻ, nên không phải lo PCI. Nguồn sự thật duy nhất về việc “đã trả tiền” là **webhook**, không phải trang redirect `success`.
 
 1. Khách bấm “Đặt hàng” → `POST /api/orders/checkout` với giỏ hàng, địa chỉ, coupon.
-2. BE **tính lại toàn bộ giá từ DB** (không tin giá FE gửi), kiểm tồn kho bằng `SELECT … FOR UPDATE`, giữ hàng (trừ stock), tạo order `pending_payment`, giữ hàng 35 phút (`orders.expires_at`).
+2. BE **tính lại toàn bộ giá từ DB** (không tin giá FE gửi), kiểm tồn kho bằng `SELECT … FOR UPDATE`, giữ hàng (trừ stock), giữ một lượt coupon (`UPDATE` có điều kiện, cùng transaction), tạo order `pending_payment`, giữ hàng 35 phút (`orders.expires_at`).
 3. BE tạo Checkout Session: `currency="vnd"` (VND là zero-decimal, gửi đúng số đồng), `metadata.order_id`, `expires_at` = 35 phút (Stripe đòi ít nhất 30 phút kể từ lúc tạo session, đặt sát 30 dễ bị từ chối), `success_url`, `cancel_url` → trả `url` cho FE redirect.
 4. Stripe gọi `POST /api/payments/stripe/webhook`. BE xác minh chữ ký bằng `stripe.Webhook.construct_event(payload, sig_header, STRIPE_WEBHOOK_SECRET)`, ghi `event_id` vào `stripe_events` (trùng thì bỏ qua).
-5. `checkout.session.completed` → order `paid`, cập nhật `payments`, tăng `used_count` coupon, xoá giỏ, đẩy job gửi email xác nhận.
-6. `checkout.session.expired` → order `cancelled`, hoàn lại tồn kho.
+5. `checkout.session.completed` → order `paid`, cập nhật `payments`, xoá giỏ, đẩy job gửi email xác nhận.
+6. `checkout.session.expired` → order `cancelled`, hoàn lại tồn kho và trả lượt coupon. Đơn đã trả tiền rồi hoàn tiền vẫn tính lượt.
 7. Trang `success` của FE chỉ hiển thị và poll `GET /api/orders/{code}` tới khi trạng thái là `paid`.
 
 Hoàn tiền: chỉ hoàn **toàn bộ**, chỉ từ đơn `paid` hoặc `processing`, và trả hàng về kho. Admin bấm “Refund” → BE gọi `stripe.Refund.create(payment_intent=…)` → order `refunding` → `refunded` khi Stripe xác nhận thành công (refund có thể `pending` trước khi `succeeded`/`failed`). Đơn đang giao hoặc đã giao thì đổi trả theo chính sách, xử lý ngoài hệ thống. Khi dev local, dùng `stripe listen --forward-to localhost:8000/api/payments/stripe/webhook` để nhận webhook; thẻ test `4242 4242 4242 4242`.
