@@ -21,10 +21,10 @@ export function StoreFooter() {
   return (
     <footer className="border-t border-white/10 bg-neutral-950 text-neutral-300">
       <div className="h-1 w-full bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500" />
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12">
           {/* Brand + Description + Social Icons */}
-          <div className="space-y-4 lg:col-span-3">
+          <div className="col-span-2 space-y-4 lg:col-span-3">
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
@@ -130,7 +130,7 @@ export function StoreFooter() {
           </div>
 
           {/* Account */}
-          <div className="lg:col-span-2">
+          <div className="col-span-2 sm:col-span-1 lg:col-span-2">
             <h2 className="text-xs font-bold tracking-widest text-white uppercase">
               {messages.footerAccount}
             </h2>
@@ -159,7 +159,7 @@ export function StoreFooter() {
           </div>
 
           {/* Customer Support with icons and clickable actions */}
-          <div className="lg:col-span-3">
+          <div className="col-span-2 sm:col-span-1 lg:col-span-3">
             <h2 className="text-xs font-bold tracking-widest text-white uppercase">
               {messages.footerSupport}
             </h2>

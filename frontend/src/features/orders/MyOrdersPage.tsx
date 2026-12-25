@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
@@ -94,6 +94,8 @@ export function MyOrdersPage() {
   const [mockCancelledCodes, setMockCancelledCodes] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
+  const listSectionRef = useRef<HTMLDivElement>(null)
+  const detailSectionRef = useRef<HTMLElement>(null)
 
   const {
     data: listData,
@@ -149,6 +151,11 @@ export function MyOrdersPage() {
   function handleSelectOrder(code: string) {
     setSelectedCode(code)
     clearFeedback()
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      window.requestAnimationFrame(() => {
+        detailSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      })
+    }
   }
 
   async function handleCopyCode(code: string) {
@@ -239,8 +246,12 @@ export function MyOrdersPage() {
       ) : (
         <>
           {/* Status filter pills bar */}
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-3.5 shadow-xs">
-            <div className="flex flex-wrap gap-2" role="group" aria-label={messages.orders}>
+          <div className="rounded-2xl border border-neutral-200/90 bg-white p-3 shadow-xs sm:p-3.5">
+            <div
+              className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              role="group"
+              aria-label={messages.orders}
+            >
               {ORDER_STATUS_FILTERS.map((filterValue) => {
                 const active = statusFilter === filterValue
                 return (
@@ -249,7 +260,7 @@ export function MyOrdersPage() {
                     type="button"
                     onClick={() => handleStatusChange(filterValue)}
                     aria-pressed={active}
-                    className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                    className={`min-h-9 shrink-0 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                       active
                         ? 'bg-neutral-950 text-white'
                         : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-orange-500 hover:text-orange-600'
@@ -308,7 +319,7 @@ export function MyOrdersPage() {
           ) : (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
               {/* Left: Order cards list */}
-              <div className="space-y-4">
+              <div ref={listSectionRef} className="space-y-4 scroll-mt-24">
                 <ul className="space-y-3">
                   {items.map((order) => {
                     const isSelected = selectedCode === order.code
@@ -390,7 +401,26 @@ export function MyOrdersPage() {
               </div>
 
               {/* Right: Sticky order detail panel */}
-              <section className="rounded-2xl border border-neutral-200/90 bg-white p-6 shadow-xs lg:sticky lg:top-24">
+              <section
+                ref={detailSectionRef}
+                className="scroll-mt-24 rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs sm:p-6 lg:sticky lg:top-24"
+              >
+                {selectedCode && (
+                  <div className="mb-4 flex items-center justify-between border-b border-neutral-100 pb-3 lg:hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        listSectionRef.current?.scrollIntoView?.({
+                          behavior: 'smooth',
+                          block: 'start',
+                        })
+                      }
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-bold text-neutral-700 transition-colors hover:border-orange-500 hover:text-orange-600"
+                    >
+                      ↑ {messages.ordersBackToList}
+                    </button>
+                  </div>
+                )}
                 {!selectedCode ? (
                   <div className="py-14 text-center">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400">

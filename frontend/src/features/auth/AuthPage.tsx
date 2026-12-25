@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
+import { StoreDatePicker } from '@/components/StoreDatePicker'
 import { messages } from '@/lib/messages'
 
 import {
@@ -22,7 +23,7 @@ const AUTH_SHOWCASE_IMAGE =
   'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1000&q=85'
 
 const INPUT_CLASS =
-  'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none'
+  'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
 function evaluatePasswordStrength(password: string): number {
   let score = 0
@@ -177,11 +178,11 @@ export function AuthPage({ mode }: AuthPageProps) {
   return (
     <section
       aria-labelledby="auth-title"
-      className="mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-neutral-200/90 bg-white shadow-2xl shadow-neutral-950/12 ring-1 ring-neutral-950/5"
+      className="mx-auto w-full max-w-5xl rounded-3xl border border-neutral-200/90 bg-white shadow-2xl shadow-neutral-950/12 ring-1 ring-neutral-950/5"
     >
       <div className="grid lg:grid-cols-[410px_minmax(0,1fr)]">
-        {/* Left Full-Bleed Editorial Cycling Cover */}
-        <aside className="relative flex min-h-[340px] flex-col justify-between overflow-hidden bg-neutral-950 p-8 text-white sm:p-10">
+        {/* Left Full-Bleed Editorial Cycling Cover (compact banner on mobile so form stays above the fold) */}
+        <aside className="relative flex flex-col justify-between overflow-hidden rounded-t-3xl bg-neutral-950 px-5 py-5 text-white sm:px-8 sm:py-6 lg:min-h-[340px] lg:rounded-tr-none lg:rounded-l-3xl lg:p-10">
           <img
             src={AUTH_SHOWCASE_IMAGE}
             alt="Xe đạp thể thao Bike Shop"
@@ -212,18 +213,18 @@ export function AuthPage({ mode }: AuthPageProps) {
             </div>
           </div>
 
-          <div className="relative mt-auto space-y-5 pt-28">
+          <div className="relative mt-auto space-y-5 pt-6 lg:pt-28">
             <div>
               <span className="inline-block h-1 w-10 rounded-full bg-orange-500" />
-              <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+              <h2 className="mt-2.5 text-xl font-black tracking-tight sm:text-2xl lg:mt-3 lg:text-3xl">
                 {isRegister ? messages.authBrandHeadlineRegister : messages.authBrandHeadlineLogin}
               </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-neutral-200">
+              <p className="mt-2 hidden text-sm leading-relaxed text-neutral-200 lg:block">
                 {messages.authBrandSubtitle}
               </p>
             </div>
 
-            <ul className="space-y-2.5 text-sm text-neutral-100">
+            <ul className="hidden space-y-2.5 text-sm text-neutral-100 lg:block">
               {[
                 messages.authBenefitOrders,
                 messages.authBenefitCart,
@@ -239,7 +240,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               ))}
             </ul>
 
-            <div className="space-y-1 border-t border-white/15 pt-4 text-xs text-neutral-300">
+            <div className="hidden space-y-1 border-t border-white/15 pt-4 text-xs text-neutral-300 lg:block">
               <p>{messages.authSecurityNote}</p>
               <p>
                 {messages.footerHotlineLabel}:{' '}
@@ -250,7 +251,7 @@ export function AuthPage({ mode }: AuthPageProps) {
         </aside>
 
         {/* Right Form Panel */}
-        <div className="p-8 sm:p-10 lg:p-12">
+        <div className="p-5 sm:p-8 lg:p-12">
           <h1
             id="auth-title"
             className="text-3xl font-black tracking-tight text-neutral-950 uppercase italic"
@@ -331,15 +332,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <label htmlFor="auth-dob" className="block text-xs font-semibold text-neutral-700">
                   {messages.dateOfBirth}
                 </label>
-                <input
-                  id="auth-dob"
-                  autoComplete="bday"
-                  className={INPUT_CLASS}
-                  onChange={(event) => setDob(event.target.value)}
-                  required
-                  type="date"
-                  value={dob}
-                />
+                <StoreDatePicker id="auth-dob" required value={dob} onChange={setDob} />
               </div>
             )}
 
@@ -364,7 +357,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <input
                   id="auth-password"
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
+                  className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-base text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm"
                   maxLength={72}
                   minLength={isRegister ? 6 : 1}
                   onChange={(event) => setPassword(event.target.value)}
@@ -424,7 +417,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                   <input
                     id="auth-confirm-password"
                     autoComplete="new-password"
-                    className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
+                    className="block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 py-2.5 pr-11 pl-3.5 text-base text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm"
                     maxLength={72}
                     minLength={6}
                     onChange={(event) => setConfirmPassword(event.target.value)}

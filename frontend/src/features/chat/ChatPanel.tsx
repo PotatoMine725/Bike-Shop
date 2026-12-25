@@ -49,12 +49,18 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
   }
 
   return (
-    <div
-      role="dialog"
-      aria-label="Trợ lý Bike Shop"
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden border border-neutral-200 bg-white shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[560px] sm:w-[380px] sm:rounded-2xl"
-    >
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 z-40 bg-black/45 backdrop-blur-xs sm:hidden"
+      />
+      <div
+        role="dialog"
+        aria-label="Trợ lý Bike Shop"
+        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        className="fixed inset-x-3 bottom-3 z-50 flex h-[78dvh] max-h-[600px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[560px] sm:w-[380px]"
+      >
       <header className="flex items-center justify-between border-b border-white/10 bg-neutral-950 px-4 py-3.5 text-white">
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-500" />
@@ -136,7 +142,7 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
           e.preventDefault()
           submit()
         }}
-        className="border-t border-gray-200 p-3"
+        className="border-t border-gray-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-end gap-2">
           <textarea
@@ -149,7 +155,7 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
             placeholder="Nhập câu hỏi của bạn…"
             onChange={(e) => setValue(e.target.value.slice(0, MAX_CHARS))}
             onKeyDown={onKeyDown}
-            className="min-h-[2.5rem] flex-1 resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:outline-none disabled:bg-neutral-100"
+            className="min-h-[2.5rem] flex-1 resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2 text-base text-neutral-900 transition-colors focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none disabled:bg-neutral-100 sm:text-sm"
           />
           <button
             type="submit"
@@ -166,6 +172,7 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
           </p>
         )}
       </form>
-    </div>
+      </div>
+    </>
   )
 }
