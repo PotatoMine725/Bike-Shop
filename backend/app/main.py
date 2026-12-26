@@ -22,6 +22,7 @@ from app.modules.chatbot.ratelimit import RateLimiter, SessionLock
 from app.modules.chatbot.router import router as chat_router
 from app.modules.chatbot.services import get_catalog_service, get_order_service
 from app.modules.chatbot.startup import assert_embedding_dimensions
+from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 
@@ -80,6 +81,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/brands",
             "/api/cart",
             "/api/orders",
+            "/api/admin/orders",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}
@@ -106,6 +108,7 @@ api.include_router(orders_router)
 api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
+api.include_router(admin_orders_router)
 api.include_router(admin_catalog_router)
 api.include_router(admin_variant_router)
 app.include_router(api)

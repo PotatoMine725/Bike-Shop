@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
@@ -61,6 +61,35 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
   const [adding, setAdding] = useState(false)
   const [addedFeedback, setAddedFeedback] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
+  const [showStickyBuyBar, setShowStickyBuyBar] = useState(false)
+  const buyCtaRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const node = buyCtaRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        setShowStickyBuyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+      },
+      { threshold: 0 },
+    )
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--mobile-fab-offset',
+      showStickyBuyBar ? '4.75rem' : '0px',
+    )
+    return () => {
+      document.documentElement.style.removeProperty('--mobile-fab-offset')
+    }
+  }, [showStickyBuyBar])
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(
     product.images[0]?.url ?? product.image_url,
   )
@@ -144,12 +173,13 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
             {selectedImageUrl ? (
               <img
+                key={selectedImageUrl}
                 src={selectedImageUrl}
                 alt={product.name}
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="h-full w-full object-cover"
+                className="media-fade-enter h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -284,7 +314,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelectColor(color)}
-                      className={`rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                      className={`min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                         active
                           ? 'border-neutral-950 bg-neutral-950 text-white'
                           : 'border-neutral-300 bg-white text-neutral-800 hover:border-orange-500'
@@ -310,7 +340,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelectSize(size)}
-                      className={`min-w-12 rounded-lg border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                      className={`min-h-11 min-w-12 rounded-lg border px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                         active
                           ? 'border-orange-500 bg-orange-500 text-white'
                           : 'border-neutral-300 bg-white text-neutral-800 hover:border-orange-500'
@@ -324,7 +354,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div ref={buyCtaRef} className="flex flex-wrap items-center gap-3 pt-1">
             <div className="inline-flex items-center rounded-lg border border-neutral-300 bg-neutral-50">
               <button
                 type="button"
@@ -356,7 +386,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
               type="button"
               disabled={!canAddToCart}
               onClick={() => void handleAddToCart()}
-              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
             >
               {adding ? messages.addingToCart : messages.addToCart}
             </button>
@@ -419,7 +449,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </dl>
         </section>
 
-        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8 lg:col-span-5">
+        <section
+          data-store-light-card=""
+          className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8 lg:col-span-5"
+        >
           <h3 className="text-lg font-black tracking-tight text-orange-400 uppercase">
             {messages.sizeGuideHeading}
           </h3>
@@ -491,6 +524,29 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
       </div>
 
       <ProductReviewsSection productId={product.id} fallbackAvgRating={product.avg_rating} />
+
+      {showStickyBuyBar && selectedVariant && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-neutral-500">
+                {[selectedColor, selectedSize].filter(Boolean).join(' · ') || product.name}
+              </p>
+              <p className="text-base font-black tabular-nums text-orange-600">
+                {formatVnd(selectedVariant.price)}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={!canAddToCart}
+              onClick={() => void handleAddToCart()}
+              className="min-h-11 shrink-0 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold tracking-wide text-white uppercase shadow-sm transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+            >
+              {adding ? messages.addingToCart : messages.addToCart}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -502,7 +558,7 @@ export function ProductDetailPage() {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial header */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-orange-500 via-orange-500/60 to-transparent"

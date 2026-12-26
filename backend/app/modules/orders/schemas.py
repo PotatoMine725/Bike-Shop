@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
@@ -112,3 +112,72 @@ class OrderListOut(BaseModel):
     page: int
     page_size: int
     total: int
+
+
+class AdminOrderItemOut(OrderItemOut):
+    id: int
+
+
+class AdminHistoryOut(HistoryOut):
+    changed_by: str | None  # username; None = the system
+
+
+class AdminUserOut(BaseModel):
+    id: str
+    username: str
+    email: str | None
+
+
+class AdminPaymentOut(BaseModel):
+    status: str
+    review_reason: str | None
+    stripe_payment_intent_id: str | None
+    stripe_refund_id: str | None
+    paid_at: datetime | None
+    refunded_at: datetime | None
+
+
+class AdminOrderOut(BaseModel):
+    """`OrderOut` for the shop: adds the ids, the customer and who made each change; no payment
+    link."""
+
+    id: int
+    user: AdminUserOut
+    code: str
+    status: str
+    created_at: datetime
+    expires_at: datetime
+    subtotal: int
+    discount: int
+    shipping_fee: int
+    total: int
+    contact_email: str
+    shipping_address: ShippingAddress
+    note: str | None
+    items: list[AdminOrderItemOut]
+    history: list[AdminHistoryOut]
+    payment: AdminPaymentOut
+
+
+class AdminOrderSummaryOut(BaseModel):
+    id: int
+    code: str
+    created_at: datetime
+    status: str
+    payment_status: str
+    total: int
+    contact_email: str
+    recipient: str
+
+
+class AdminOrderListOut(BaseModel):
+    items: list[AdminOrderSummaryOut]
+    page: int
+    page_size: int
+    total: int
+
+
+class AdminStatusIn(BaseModel):
+    model_config = _STRICT
+
+    status: Literal["processing", "shipping", "delivered", "cancelled"]

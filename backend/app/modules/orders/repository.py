@@ -1,9 +1,12 @@
-from datetime import timedelta
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import Row, delete, func, insert, select, text, update
+from sqlalchemy import Date, Row, cast, delete, func, insert, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.models import User
 from app.modules.cart.models import Cart, CartItem
 from app.modules.catalog.models import Product, ProductVariant
 from app.modules.orders.models import Order, OrderItem, OrderStatusHistory
@@ -14,6 +17,29 @@ from app.modules.payments.models import Payment
 HOLD_STOCK_FOR = timedelta(minutes=35)
 # How long past the deadline the expiry job waits, so the `expired` webhook normally wins.
 EXPIRY_GRACE = timedelta(minutes=2)
+
+
+@dataclass(frozen=True)
+class AdminOrderFilters:
+    q: str | None = None
+    status: str | None = None
+    date_from: date | None = None  # days in Vietnam time, both included
+    date_to: date | None = None
+
+
+def _fold(expr):
+    """Case and accents ignored, like the catalog search."""
+    return func.lower(func.immutable_unaccent(expr))
+
+
+def _contains(q: str) -> list:
+    """The columns the admin search looks in, matched against `q` as plain text."""
+    escaped = unicodedata.normalize("NFC", q)
+    for char in ("\\", "%", "_"):
+        escaped = escaped.replace(char, "\\" + char)
+    pattern = func.concat("%", _fold(escaped), "%")
+    columns = (Order.code, Order.contact_email, Order.shipping_address["recipient"].astext)
+    return [_fold(c).like(pattern, escape="\\") for c in columns]
 
 
 class OrderRepository:
@@ -267,3 +293,68 @@ class OrderRepository:
         )
         total = await self.session.scalar(select(func.count()).select_from(Order).where(*where))
         return list(rows.all()), total
+
+    async def get_user(self, user_id: str) -> Row:
+        rows = await self.session.execute(
+            select(User.id, User.username, User.email).where(User.id == user_id)
+        )
+        return rows.one()
+
+    async def list_history_with_names(self, order_id: int) -> list[Row]:
+        """The history, oldest first, with the username of who made each change (None: the
+        system)."""
+        rows = await self.session.execute(
+            select(
+                OrderStatusHistory.from_status,
+                OrderStatusHistory.to_status,
+                OrderStatusHistory.created_at,
+                User.username.label("changed_by"),
+            )
+            .outerjoin(User, User.id == OrderStatusHistory.changed_by)
+            .where(OrderStatusHistory.order_id == order_id)
+            .order_by(OrderStatusHistory.created_at, OrderStatusHistory.id)
+        )
+        return list(rows.all())
+
+    async def list_all(
+        self, filters: AdminOrderFilters, offset: int, limit: int
+    ) -> tuple[list[Row], int]:
+        """One page of everyone's orders, newest first, and how many match in all."""
+        day = cast(func.timezone("Asia/Ho_Chi_Minh", Order.created_at), Date)
+        where = []
+        if filters.q:
+            where.append(or_(*_contains(filters.q)))
+        if filters.status is not None:
+            where.append(Order.status == filters.status)
+        if filters.date_from is not None:
+            where.append(day >= filters.date_from)
+        if filters.date_to is not None:
+            where.append(day <= filters.date_to)
+        rows = await self.session.execute(
+            select(
+                Order.id,
+                Order.code,
+                Order.created_at,
+                Order.status,
+                Payment.status.label("payment_status"),
+                Order.total,
+                Order.contact_email,
+                Order.shipping_address["recipient"].astext.label("recipient"),
+            )
+            .join(Payment, Payment.order_id == Order.id)
+            .where(*where)
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        total = await self.session.scalar(select(func.count()).select_from(Order).where(*where))
+        return list(rows.all()), total
+
+    async def cancelled_by(self, order_id: int) -> str | None:
+        """Who cancelled the order (None: the system)."""
+        return await self.session.scalar(
+            select(OrderStatusHistory.changed_by).where(
+                OrderStatusHistory.order_id == order_id,
+                OrderStatusHistory.to_status == "cancelled",
+            )
+        )

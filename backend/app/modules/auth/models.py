@@ -6,6 +6,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
+ADMIN_ROLE = "admin"
+CUSTOMER_ROLE = "customer"
+
 
 class Role(Base):
     __tablename__ = "roles"

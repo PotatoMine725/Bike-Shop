@@ -5,7 +5,9 @@ import { messages } from '@/lib/messages'
 import { DashboardSummary } from './DashboardSummary'
 import { DateRangeFilter } from './DateRangeFilter'
 import { getDefaultDateRange } from './dates'
+import { LowStockSummary } from './LowStockSummary'
 import { OrderStatusSummary } from './OrderStatusSummary'
+import { TopProductsSummary } from './TopProductsSummary'
 import { useDashboardStats } from './useDashboardStats'
 
 interface DashboardStatsViewProps {
@@ -91,6 +93,13 @@ export function DashboardStatsView({ title, children }: DashboardStatsViewProps)
         >
           {stats && <OrderStatusSummary counts={stats.orders_by_status} />}
           {children}
+        </div>
+      )}
+
+      {stats && (
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+          <TopProductsSummary products={stats.top_products} />
+          <LowStockSummary variants={stats.low_stock_variants} />
         </div>
       )}
     </>

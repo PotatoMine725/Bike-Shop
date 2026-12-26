@@ -100,7 +100,7 @@ export function CheckoutCancelPage() {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial header */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-orange-500 via-orange-500/60 to-transparent"
@@ -316,7 +316,7 @@ export function CheckoutCancelPage() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(order.code)}
-                        className="rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
+                        className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:border-orange-500 hover:text-orange-600"
                       >
                         {copied ? messages.stripeCopiedCode : messages.stripeCopyCode}
                       </button>

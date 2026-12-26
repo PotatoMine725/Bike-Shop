@@ -136,3 +136,41 @@ test('retains entered fields on a general save error and allows cancellation', a
   await user.click(screen.getByRole('button', { name: 'Hủy' }))
   expect(onCancel).toHaveBeenCalledOnce()
 })
+
+test('resumes slug auto-generation after clearing a manual slug', async () => {
+  const user = userEvent.setup()
+  renderForm()
+  await user.type(screen.getByLabelText('Tên sản phẩm'), 'Xe đạp')
+  expect(screen.getByLabelText('Slug')).toHaveValue('xe-dap')
+  await user.clear(screen.getByLabelText('Slug'))
+  await user.type(screen.getByLabelText('Slug'), 'slug-thu-cong')
+  await user.clear(screen.getByLabelText('Slug'))
+  await user.type(screen.getByLabelText('Tên sản phẩm'), ' mới')
+  expect(screen.getByLabelText('Slug')).toHaveValue('xe-dap-moi')
+})
+
+test('preserves initialValues slug when editing the product name', async () => {
+  const user = userEvent.setup()
+  render(
+    <ProductCreateForm
+      initialValues={{
+        name: 'Aero R2',
+        slug: 'aero-r2',
+        type: 'bike',
+        category_id: 'road',
+        brand_id: 'aero',
+        description: 'Mô tả sẵn',
+        is_active: true,
+      }}
+      categories={[
+        { id: 'road', name: 'Đường trường', type: 'bike' },
+        { id: 'helmet', name: 'Mũ bảo hiểm', type: 'accessory' },
+      ]}
+      brands={[{ id: 'aero', name: 'Aero' }]}
+      onCreate={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  )
+  await user.type(screen.getByLabelText('Tên sản phẩm'), ' Pro')
+  expect(screen.getByLabelText('Slug')).toHaveValue('aero-r2')
+})

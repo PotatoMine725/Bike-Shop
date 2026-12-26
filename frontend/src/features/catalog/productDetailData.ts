@@ -1,4 +1,8 @@
 import { apiClient } from '@/api/client'
+import {
+  getMockCatalogProductBySlug,
+  type MockCatalogProduct,
+} from '@/features/catalog/catalogData'
 import { useCartStore } from '@/stores/cartStore'
 
 export interface ProductVariant {
@@ -202,8 +206,80 @@ const MOCK_DETAILS: Record<string, ProductDetailData> = {
   'xe-dap-mau': { ...AERION_DETAIL, slug: 'xe-dap-mau' },
 }
 
+function buildFallbackMockDetail(product: MockCatalogProduct): ProductDetailData {
+  const isAccessory = product.parent_category_slug === 'phu-kien'
+  const colors = isAccessory ? ['Đen nhám', 'Cam đậm'] : ['Đen nhám', 'Xám titan']
+  const sizes = product.frame_sizes.length > 0 ? product.frame_sizes : ['Tiêu chuẩn']
+
+  const variants: ProductVariant[] = []
+  let seq = 1
+  for (const color of colors) {
+    for (const size of sizes) {
+      const stock = product.in_stock ? (seq % 4 === 0 ? 1 : 4) : 0
+      variants.push({
+        id: product.id * 100 + seq,
+        sku: `${product.category_slug.toUpperCase()}-${String(product.id).padStart(3, '0')}-${size}-${seq}`,
+        attributes: { color, size },
+        price: product.min_price,
+        compare_at_price: Math.round(product.min_price * 1.08),
+        stock,
+      })
+      seq += 1
+    }
+  }
+
+  const specs: Record<string, string | number | boolean> = isAccessory
+    ? {
+        'Thương hiệu': product.brand,
+        'Phân loại': product.category,
+        'Chất liệu': 'Polycarbonate + Nhôm CNC cao cấp',
+        'Trọng lượng': '260 g',
+        'Bảo hành': '12 tháng chính hãng',
+      }
+    : {
+        'Thương hiệu': product.brand,
+        'Dòng xe': product.category,
+        'Chất liệu khung': 'Hợp kim nhôm 6061 / Carbon siêu nhẹ',
+        'Bộ truyền động': 'Shimano chính hãng',
+        'Hệ thống phanh': 'Phanh đĩa thuỷ lực an toàn',
+        'Bảo hành khung': '5 năm chính hãng',
+      }
+
+  const primaryImage =
+    product.image_url ??
+    'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1200&q=85'
+
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    brand: product.brand,
+    brand_slug: product.brand_slug,
+    category: product.category,
+    category_slug: product.category_slug,
+    min_price: product.min_price,
+    in_stock: product.in_stock,
+    image_url: primaryImage,
+    description: isAccessory
+      ? `${product.name} chính hãng từ ${product.brand}, thiết kế tối ưu an toàn và sự tiện dụng cho mọi hành trình đạp xe.`
+      : `${product.name} thuộc dòng ${product.category.toLowerCase()} từ ${product.brand}, được cân chỉnh 24 điểm tại xưởng kỹ thuật Bike Shop trước khi giao đến tay bạn.`,
+    specs,
+    avg_rating: 4.7,
+    variants,
+    images: [
+      { url: primaryImage, variant_id: null },
+      {
+        url: 'https://images.pexels.com/photos/5807638/pexels-photo-5807638.jpeg?auto=compress&cs=tinysrgb&w=1200',
+        variant_id: null,
+      },
+    ],
+  }
+}
+
 export function getMockProductDetail(slug: string): ProductDetailData | null {
-  return MOCK_DETAILS[slug] ?? null
+  if (MOCK_DETAILS[slug]) return MOCK_DETAILS[slug]
+  const catalogProduct = getMockCatalogProductBySlug(slug)
+  return catalogProduct ? buildFallbackMockDetail(catalogProduct) : null
 }
 
 export async function fetchProductDetail(

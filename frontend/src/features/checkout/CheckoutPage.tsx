@@ -29,7 +29,7 @@ const INITIAL_FORM: CheckoutFormValues = {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:outline-none'
+  'mt-1.5 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
 export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
   const checkout = useCheckout(onRedirect)
@@ -82,7 +82,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial checkout header */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <img
           src={HERO_BACKDROP_IMAGE}
           alt=""

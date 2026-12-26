@@ -42,6 +42,8 @@ test('renders the dashboard statistics and date filter at /admin', async () => {
   expect(screen.getByRole('button', { name: 'Áp dụng' })).toBeInTheDocument()
   const statuses = screen.getByRole('region', { name: 'Đơn hàng theo trạng thái' })
   expect(within(statuses).getAllByRole('rowheader')).toHaveLength(7)
+  expect(screen.getByRole('region', { name: 'Sản phẩm bán chạy' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Cảnh báo tồn kho' })).toBeInTheDocument()
 })
 
 test('keeps the storefront home inside its original layout', () => {

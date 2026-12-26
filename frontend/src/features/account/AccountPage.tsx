@@ -185,7 +185,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-neutral-950 px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10">
+      <section data-store-banner="" className="relative overflow-hidden rounded-3xl bg-neutral-950 px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-orange-500/20 blur-3xl"
