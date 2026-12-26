@@ -173,12 +173,13 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
             {selectedImageUrl ? (
               <img
+                key={selectedImageUrl}
                 src={selectedImageUrl}
                 alt={product.name}
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="h-full w-full object-cover"
+                className="media-fade-enter h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -385,7 +386,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
               type="button"
               disabled={!canAddToCart}
               onClick={() => void handleAddToCart()}
-              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
             >
               {adding ? messages.addingToCart : messages.addToCart}
             </button>
@@ -448,7 +449,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </dl>
         </section>
 
-        <section className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8 lg:col-span-5">
+        <section
+          data-store-light-card=""
+          className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg sm:p-8 lg:col-span-5"
+        >
           <h3 className="text-lg font-black tracking-tight text-orange-400 uppercase">
             {messages.sizeGuideHeading}
           </h3>
@@ -554,7 +558,7 @@ export function ProductDetailPage() {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial header */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute right-0 bottom-0 h-1 w-full bg-gradient-to-r from-orange-500 via-orange-500/60 to-transparent"

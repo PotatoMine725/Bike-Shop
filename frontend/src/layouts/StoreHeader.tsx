@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
+import { useThemeStore } from '@/stores/themeStore'
 
 interface StoreHeaderProps {
   accessToken: string | null
@@ -75,6 +76,8 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   const isAccessoriesActive = activeCategory === 'phu-kien'
 
   const user = useAuthStore((state) => state.user)
+  const theme = useThemeStore((state) => state.theme)
+  const toggleTheme = useThemeStore((state) => state.toggleTheme)
   const cartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   )
@@ -145,7 +148,10 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   return (
     <>
       {/* Non-sticky top utility bar (scrolls away naturally to save vertical space) */}
-      <div className="hidden border-b border-white/10 bg-neutral-900 text-xs text-neutral-200 sm:block">
+      <div
+        data-store-topbar=""
+        className="hidden border-b border-white/10 bg-neutral-900 text-xs text-neutral-200 sm:block"
+      >
         <div className="mx-auto flex h-9 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
           <p className="flex items-center gap-2 font-medium text-neutral-200">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-500" />
@@ -191,7 +197,10 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
       </div>
 
       {/* Sticky main navigation header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/95 text-white backdrop-blur-md">
+      <header
+        data-store-header=""
+        className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/95 text-white backdrop-blur-md"
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-8">
           {/* Left: Logo (Home link) + Main Nav */}
           <div className="flex items-center gap-7">
@@ -199,6 +208,11 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               to="/"
               end
               aria-label={messages.home}
+              onClick={() => {
+                if (pathname === '/') {
+                  window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+                }
+              }}
               className="shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
             >
               <BrandMark />
@@ -240,7 +254,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                   </svg>
                 </Link>
 
-                <div className="pointer-events-none absolute top-full left-0 z-50 w-52 pt-1 opacity-0 transition-all duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+                <div className="pointer-events-none absolute top-full left-0 z-50 w-52 translate-y-1.5 pt-1 opacity-0 transition-all duration-200 ease-out group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
                   <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-xl shadow-black/40">
                     {BIKE_CATEGORY_LINKS.map((item) => (
                       <Link
@@ -291,8 +305,53 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
             />
           </form>
 
-          {/* Right Utility Cluster: Cart + Account/Login + Mobile Menu */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Right Utility Cluster: Theme Toggle + Cart + Account/Login + Mobile Menu */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
+            {/* Light / Default theme toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-pressed={theme === 'light'}
+              aria-label={
+                theme === 'light' ? messages.themeSwitchToDefault : messages.themeSwitchToLight
+              }
+              title={
+                theme === 'light' ? messages.themeSwitchToDefault : messages.themeSwitchToLight
+              }
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-all hover:border-orange-500 hover:text-orange-400 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+            >
+              {theme === 'light' ? (
+                <svg
+                  key="moon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="theme-icon-pop h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              ) : (
+                <svg
+                  key="sun"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="theme-icon-pop h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              )}
+            </button>
+
             {/* Cart icon button with count badge */}
             <NavLink
               to="/cart"
@@ -315,8 +374,9 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               </svg>
               {cartCount > 0 && (
                 <span
+                  key={cartCount}
                   aria-hidden="true"
-                  className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-black tabular-nums text-white ring-2 ring-neutral-950"
+                  className="cart-badge-bump absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-black tabular-nums text-white ring-2 ring-neutral-950"
                 >
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
@@ -359,7 +419,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                   role="menu"
                   className={
                     accountMenuOpen
-                      ? 'absolute top-12 right-0 z-50 w-52 overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-xl shadow-black/40'
+                      ? 'dropdown-panel-enter absolute top-12 right-0 z-50 w-52 overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-xl shadow-black/40'
                       : 'sr-only'
                   }
                 >
@@ -475,13 +535,13 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
             <div
               aria-hidden="true"
               onClick={closeMenu}
-              className="fixed inset-0 top-16 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+              className="chat-backdrop-enter fixed inset-0 top-16 z-40 bg-black/60 backdrop-blur-xs md:hidden"
             />
             <nav
               id="mobile-store-menu"
               aria-label={messages.mobileNavigation}
               data-testid="mobile-menu-panel"
-              className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-neutral-900 px-4 py-4 shadow-2xl shadow-black/50 md:hidden"
+              className="mobile-drawer-enter absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-neutral-900 px-4 py-4 shadow-2xl shadow-black/50 md:hidden"
             >
             <form onSubmit={handleQuickSearch} className="mb-3">
               <input

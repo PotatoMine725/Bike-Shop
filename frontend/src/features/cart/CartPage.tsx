@@ -105,7 +105,7 @@ export function CartPage() {
   return (
     <div className="space-y-8">
       {/* Full-bleed dark editorial cart header */}
-      <section className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
+      <section data-store-banner="" className="relative right-1/2 left-1/2 -mt-10 -mr-[50vw] -ml-[50vw] w-screen overflow-hidden bg-neutral-950 text-white sm:-mt-16">
         <img
           src={HERO_BACKDROP_IMAGE}
           alt=""

@@ -19,7 +19,7 @@ export function StoreFooter() {
   const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(messages.footerAddress)}`
 
   return (
-    <footer className="border-t border-white/10 bg-neutral-950 text-neutral-300">
+    <footer data-store-footer="" className="border-t border-white/10 bg-neutral-950 text-neutral-300">
       <div className="h-1 w-full bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500" />
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-12">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-12">
@@ -27,6 +27,7 @@ export function StoreFooter() {
           <div className="col-span-2 space-y-4 lg:col-span-3">
             <Link
               to="/"
+              onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
               className="inline-flex items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
             >
               <svg
