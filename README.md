@@ -64,7 +64,25 @@ Thư mục làm việc cá nhân (đã gitignore): `mkdir -p docs/{specs,plan,re
 
 ## Tạo admin đầu tiên
 
-Chưa có — sẽ thêm script seed (`backend/scripts/create_admin.py`) khi module `auth` xong. Không có API tự nâng quyền.
+Chạy một lần, sau khi migration đã chạy. Lệnh sẽ hỏi mật khẩu hai lần và không hiện chữ.
+
+Local:
+
+```bash
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.modules.auth.create_admin --username ten-dang-nhap
+```
+
+Trên server, ở thư mục `~/bike-shop` (deploy đã tự chạy migration):
+
+```bash
+docker compose -f infra/docker-compose.prod.yml exec api python -m app.modules.auth.create_admin --username ten-dang-nhap
+```
+
+- Mật khẩu: 8–72 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.
+- Chạy lại với cùng tên thì không đổi gì, kể cả mật khẩu. Đã có admin khác, hoặc tên đã thuộc về một khách, thì lệnh từ chối.
+- Đăng nhập bằng tên đăng nhập này. Tài khoản không có email nên không dùng được "quên mật khẩu"; đổi mật khẩu ở trang tài khoản.
+- Không có API tự nâng quyền.
 
 ## Cấu trúc
 

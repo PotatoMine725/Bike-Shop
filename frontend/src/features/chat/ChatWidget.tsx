@@ -27,7 +27,7 @@ export default function ChatWidget() {
           type="button"
           aria-label="Mở trợ lý chat"
           onClick={() => setOpen(true)}
-          className="fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/30 transition-transform hover:scale-105 hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+          className="fixed right-4 bottom-[calc(1rem+var(--mobile-fab-offset,0px))] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/30 transition-[transform,bottom] duration-200 hover:scale-105 hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-14 sm:w-14 lg:bottom-4"
         >
           <svg
             aria-hidden="true"

@@ -53,7 +53,7 @@ export interface ProductFilters {
   page_size: number
 }
 
-interface MockCatalogProduct extends CatalogProduct {
+export interface MockCatalogProduct extends CatalogProduct {
   frame_sizes: string[]
   parent_category_slug: string
 }
@@ -254,6 +254,10 @@ const MOCK_PRODUCTS: MockCatalogProduct[] = [
     frame_sizes: ['S', 'M', 'L'],
   },
 ]
+
+export function getMockCatalogProductBySlug(slug: string): MockCatalogProduct | null {
+  return MOCK_PRODUCTS.find((product) => product.slug === slug) ?? null
+}
 
 export function filterMockProducts(filters: ProductFilters): ProductPageResponse {
   const query = filters.q.trim().toLowerCase()

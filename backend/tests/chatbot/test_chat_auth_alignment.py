@@ -12,7 +12,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.main import app
-from app.modules.auth.models import Role, UserRole
+from app.modules.auth.models import UserRole
 
 from .test_chat_api import ANSWER, Api
 
@@ -31,7 +31,6 @@ async def stack(session_factory, redis_client):
     async def wipe() -> None:
         async with session_factory() as s:
             await s.execute(text("TRUNCATE invalidated_token, users CASCADE"))
-            await s.execute(text("DELETE FROM roles WHERE name = 'admin'"))
             await s.commit()
 
     app.dependency_overrides[get_session] = override_session
@@ -64,8 +63,6 @@ def bearer(token: str) -> dict[str, str]:
 
 async def grant_admin(session_factory, user_id: str) -> None:
     async with session_factory() as s:
-        s.add(Role(name="admin"))
-        await s.flush()
         s.add(UserRole(user_id=user_id, role_name="admin"))
         await s.commit()
 
