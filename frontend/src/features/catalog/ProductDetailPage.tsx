@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
@@ -49,6 +50,7 @@ function uniqueValues(variants: ProductVariant[], key: string): string[] {
 }
 
 function ProductDetailContent({ product }: { product: ProductDetailData }) {
+  const queryClient = useContext(QueryClientContext)
   const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
   const colors = uniqueValues(product.variants, 'color')
   const sizes = uniqueValues(product.variants, 'size')
@@ -144,7 +146,12 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
     if (accessToken && !isMockApiEnabled()) {
       setAdding(true)
       try {
-        await addServerCartItem(selectedVariant.id, effectiveQuantity)
+        const updatedCart = await addServerCartItem(selectedVariant.id, effectiveQuantity)
+        if (updatedCart && typeof updatedCart.total_quantity === 'number') {
+          queryClient?.setQueryData(['cart', accessToken], updatedCart)
+        } else {
+          void queryClient?.invalidateQueries({ queryKey: ['cart'] })
+        }
         setAddedFeedback(true)
       } catch (reason) {
         setAddError(reason instanceof Error ? reason.message : messages.addToCartFailure)

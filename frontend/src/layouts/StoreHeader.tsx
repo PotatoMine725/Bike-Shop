@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query'
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 
+import { isMockApiEnabled } from '@/api/dataMode'
+import { fetchServerCart } from '@/features/cart/cartData'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
 import { useThemeStore } from '@/stores/themeStore'
+
+const FALLBACK_QUERY_CLIENT = new QueryClient()
 
 interface StoreHeaderProps {
   accessToken: string | null
@@ -75,12 +80,26 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   )
   const isAccessoriesActive = activeCategory === 'phu-kien'
 
+  const contextClient = useContext(QueryClientContext)
   const user = useAuthStore((state) => state.user)
   const theme = useThemeStore((state) => state.theme)
   const toggleTheme = useThemeStore((state) => state.toggleTheme)
-  const cartCount = useCartStore((state) =>
+  const guestCartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   )
+  const useServerCart = Boolean(contextClient && accessToken && !isMockApiEnabled())
+  const serverCartQuery = useQuery(
+    {
+      queryKey: ['cart', accessToken ?? 'guest'],
+      queryFn: ({ signal }) => fetchServerCart(signal),
+      enabled: useServerCart,
+      staleTime: 30_000,
+    },
+    contextClient ?? FALLBACK_QUERY_CLIENT,
+  )
+  const cartCount = useServerCart
+    ? (serverCartQuery.data?.total_quantity ?? guestCartCount)
+    : guestCartCount
 
   if (prevPathname !== pathname) {
     setPrevPathname(pathname)

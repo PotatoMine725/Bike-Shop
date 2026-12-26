@@ -2,6 +2,8 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
+import { isMockApiEnabled } from '@/api/dataMode'
+import { fetchAccountProfile } from '@/features/account/accountApi'
 import { logout } from '@/features/auth/api'
 import { clearAccessToken, getAccessToken, subscribeToAuthChanges } from '@/features/auth/session'
 import { ChatWidget } from '@/features/chat'
@@ -9,15 +11,34 @@ import { clearStoredChatSession } from '@/features/chat/session'
 import { StoreFooter } from '@/layouts/StoreFooter'
 import { StoreHeader } from '@/layouts/StoreHeader'
 import { messages } from '@/lib/messages'
+import { useAuthStore } from '@/stores/authStore'
 
 export function StoreLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const queryClient = useContext(QueryClientContext)
   const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
+  const user = useAuthStore((state) => state.user)
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
+
+  useEffect(() => {
+    if (!queryClient || !accessToken || user || isMockApiEnabled()) return
+    const controller = new AbortController()
+    void fetchAccountProfile(controller.signal)
+      .then((profile) => {
+        if (!controller.signal.aborted) {
+          useAuthStore.getState().setUser(profile)
+        }
+      })
+      .catch(() => {
+        // 401 is handled by apiClient interceptor; ignore transient hydration failures
+      })
+    return () => {
+      controller.abort()
+    }
+  }, [queryClient, accessToken, user])
 
   useEffect(() => {
     if (window.scrollY > 0) {
@@ -43,8 +64,12 @@ export function StoreLayout() {
     try {
       await logout(accessToken)
       clearAccessToken()
+      useAuthStore.getState().clearSession()
       clearStoredChatSession()
       queryClient?.removeQueries({ queryKey: ['account'] })
+      queryClient?.removeQueries({ queryKey: ['cart'] })
+      queryClient?.removeQueries({ queryKey: ['orders'] })
+      queryClient?.removeQueries({ queryKey: ['checkout'] })
       navigate('/login', { replace: true })
     } catch (reason) {
       setLogoutError(reason instanceof Error ? reason.message : messages.logoutFailure)

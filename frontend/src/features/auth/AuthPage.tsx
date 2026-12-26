@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { StoreDatePicker } from '@/components/StoreDatePicker'
 import { messages } from '@/lib/messages'
+import { useAuthStore } from '@/stores/authStore'
 
 import {
   AuthApiError,
@@ -13,7 +14,6 @@ import {
 } from './api'
 import { FacebookSignInButton } from './FacebookSignInButton'
 import { GoogleSignInButton } from './GoogleSignInButton'
-import { setAccessToken } from './session'
 
 interface AuthPageProps {
   mode: 'login' | 'register'
@@ -88,7 +88,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setError('')
     try {
       const response = await exchangeGoogleIdToken(idToken)
-      setAccessToken(response.data.access_token)
+      useAuthStore.getState().setSession(response.data.access_token, response.data.user)
       navigate('/', { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.googleLoginFailure)
@@ -102,7 +102,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setError('')
     try {
       const response = await exchangeFacebookAccessToken(accessToken)
-      setAccessToken(response.data.access_token)
+      useAuthStore.getState().setSession(response.data.access_token, response.data.user)
       navigate('/', { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.facebookLoginFailure)
@@ -123,7 +123,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       if (mode === 'login') {
         const response = await loginWithPassword(username.trim(), password)
-        setAccessToken(response.data.access_token)
+        useAuthStore.getState().setSession(response.data.access_token, response.data.user)
         navigate('/', { replace: true })
         return
       }
