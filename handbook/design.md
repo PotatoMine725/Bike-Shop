@@ -146,15 +146,17 @@ Facebook có thể không trả email (người dùng đăng ký bằng SĐT); A
 **Phân quyền (RBAC):** 2 role `customer` và `admin` (có thể thêm `staff` chỉ xử lý đơn). BE kiểm tra bằng dependency:
 
 ```python
-def require_role(*roles: Role):
-    def checker(user: User = Depends(get_current_user)):
-        if user.role not in roles:
-            raise HTTPException(403, "Forbidden")
-        return user
-    return checker
+from app.modules.auth.deps import require_role
+from app.modules.auth.models import ADMIN_ROLE
 
-@router.post("/admin/products", dependencies=[Depends(require_role(Role.ADMIN))])
+AdminId = Annotated[str, Depends(require_role(ADMIN_ROLE))]  # users.id
+
+
+@router.post("/admin/products")
+async def create_product(admin_id: AdminId): ...
 ```
+
+Role đọc từ `user_roles` ở mỗi request, không nằm trong JWT.
 
 FE chỉ ẩn/hiện giao diện (`AdminRoute`); quyền thật luôn kiểm ở BE. Ngoài role còn kiểm **quyền sở hữu**: user chỉ xem được đơn, địa chỉ, chat của chính mình.
 
