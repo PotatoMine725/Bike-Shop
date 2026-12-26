@@ -195,7 +195,7 @@ class OrderService(Protocol):
 | `get_order_status` | `order_code` str | Chỉ user đã đăng nhập | `{code, status, status_label, created_at, total, items:[...], history:[{status, status_label, at}]}`; lỗi: `login_required`, `not_found` |
 
 - **CHAT-064** `search_products` chỉ trả sản phẩm `is_active`. `in_stock` = có ít nhất 1 variant `stock > 0`; nếu có tham số `size` thì chỉ tính variant đúng size.
-- **CHAT-065** `status_label` là nhãn tiếng Việt (Chờ thanh toán, Đã thanh toán, Đang xử lý, Đang giao, Đã giao, Đã huỷ, Đã hoàn tiền) từ một bảng ánh xạ duy nhất.
+- **CHAT-065** `status_label` là nhãn tiếng Việt (Chờ thanh toán, Đã thanh toán, Đang xử lý, Đang giao, Đã giao, Đã huỷ, Đang hoàn tiền, Đã hoàn tiền) từ một bảng ánh xạ duy nhất.
 - **CHAT-066** Thời gian chờ mỗi tool 5 giây; hết giờ trả `error.code = "timeout"`.
 - **CHAT-067** `url` = đường dẫn FE `/products/{slug}`.
 - **CHAT-068** `get_order_status` trả `history` đã sắp tăng dần theo `(created_at, id)`; không để thứ tự phụ thuộc DB.
@@ -437,6 +437,7 @@ Nhật ký thay đổi sau freeze:
 
 | Ngày | Mục | Thay đổi | PR |
 |---|---|---|---|
+| 26/12/2026 | 8.1 | v1.4.1: `status_label` thêm `refunding` = "Đang hoàn tiền" (đơn hàng thật có trạng thái này, bản giả thì không); không đổi hành vi nào khác | #164 |
 | 25/12/2026 | 9, 11, 15, 16, 18 | v1.4: `ToolCall` có `thought_signature` mờ (CHAT-090/091); adapter Gemini gửi lại chữ ký và đặt giá trị giả cho bước tool không có chữ ký dùng được, để Gemini 3.x không trả 400 khi lịch sử trộn provider (CHAT-096, CHAT-092/072); eval chạy tay thêm các ca Gemini (CHAT-135); thêm CHAT-153 | #141 |
 | 16/12/2026 | 8.2 | v1.3.1: kết quả `search_products` và `get_product_detail` thêm `image_url` (CHAT-077 cần ảnh trong ảnh chụp thẻ nhưng bảng 8.2 thiếu); không đổi hành vi nào khác | PR D |
 | 15/12/2026 | toàn bộ | Freeze v1.0 | #4 |
