@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
+from app.modules.catalog.admin_image_router import router as admin_image_router
 from app.modules.catalog.admin_router import router as admin_catalog_router
 from app.modules.catalog.admin_variant_router import router as admin_variant_router
 from app.modules.catalog.router import router as catalog_router
@@ -111,4 +112,5 @@ api.include_router(admin_kb_router)
 api.include_router(admin_orders_router)
 api.include_router(admin_catalog_router)
 api.include_router(admin_variant_router)
+api.include_router(admin_image_router)
 app.include_router(api)

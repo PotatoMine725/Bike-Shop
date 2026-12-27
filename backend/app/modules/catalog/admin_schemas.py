@@ -151,6 +151,12 @@ class AdminImageOut(BaseModel):
     sort_order: int
 
 
+class UploadOut(BaseModel):
+    url: str
+    width: int
+    height: int
+
+
 class AdminProductSummaryOut(BaseModel):
     id: int
     name: str
