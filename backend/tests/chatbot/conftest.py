@@ -1,11 +1,13 @@
 import os
 import subprocess
 import sys
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
 import redis.asyncio as aioredis
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -56,15 +58,37 @@ async def session_factory(engine):
     """Real committing sessions for code that opens its own transactions (reindex).
     Tables the tests touch are emptied afterwards."""
     factory = async_sessionmaker(engine, expire_on_commit=False)
+    await _seed_chat_users(factory)
     yield factory
     async with factory() as s:
         await s.execute(_truncate())
+        await s.execute(text("DELETE FROM users WHERE username LIKE 'chat-test-%'"))
+        await s.commit()
+
+
+# chat_sessions.user_id and kb_documents.updated_by are foreign keys to users.id, so the stable
+# ids the chat tests use (`uid(n)`, the fake customers) must belong to real users.
+CHAT_TEST_USER_IDS = [
+    *(str(uuid.UUID(int=n)) for n in range(1, 21)),
+    "11111111-1111-4111-8111-111111111111",
+    "22222222-2222-4222-8222-222222222222",
+]
+
+
+async def _seed_chat_users(factory) -> None:
+    async with factory() as s:
+        for i, user_id in enumerate(CHAT_TEST_USER_IDS):
+            await s.execute(
+                text(
+                    "INSERT INTO users (id, username, password) VALUES (:i, :u, 'x') "
+                    "ON CONFLICT (id) DO NOTHING"
+                ),
+                {"i": user_id, "u": f"chat-test-{i}"},
+            )
         await s.commit()
 
 
 def _truncate():
-    from sqlalchemy import text
-
     return text(
         "TRUNCATE kb_chunks, kb_documents, chat_messages, chat_sessions RESTART IDENTITY CASCADE"
     )

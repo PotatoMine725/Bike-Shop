@@ -39,7 +39,9 @@ async def test_upgrade_keeps_existing_owners_and_accepts_uuid_strings(scratch_ur
     alembic(scratch_url, "upgrade", BEFORE)
     owned, guest = await seed(scratch, legacy_user=12)
 
-    alembic(scratch_url, "upgrade", "head")
+    alembic(
+        scratch_url, "upgrade", "g8j0l2n4q108"
+    )  # the revision under test; later ones add the FK
 
     assert await owner_of(scratch, owned) == "12"
     assert await owner_of(scratch, guest) is None

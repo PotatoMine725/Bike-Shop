@@ -315,7 +315,7 @@ def test_openapi_lists_the_three_chat_routes():
 
 
 async def test_user_with_uuid_subject_owns_session(api, session_factory):
-    headers = api.token(str(uuid.uuid4()))
+    headers = api.token(uid(11))  # a seeded user: the owner column is a foreign key
     sid = await api.new_session(headers)
     api.script(ANSWER)
 
