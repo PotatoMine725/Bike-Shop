@@ -12,6 +12,7 @@ from pydantic import (
     StrictBool,
     StrictInt,
     field_validator,
+    model_validator,
 )
 
 MAX_ID = 2**63 - 1
@@ -19,6 +20,7 @@ MAX_PRICE = 1_000_000_000  # VND
 MAX_STOCK = 1_000_000
 MAX_WEIGHT_G = 1_000_000
 MAX_SKU_LENGTH = 64
+MAX_IMAGES = 10
 
 ProductType = Literal["bike", "part", "accessory"]
 
@@ -125,6 +127,34 @@ class AdminVariantPatch(AdminInput):
     weight_g: Weight | None = None
 
 
+class AdminImageInput(AdminInput):
+    """A kept image is named by `id`; a new one by the `url` that the upload returned."""
+
+    id: Id | None = None
+    url: Annotated[str, Field(max_length=500)] | None = None
+    variant_id: Id | None = None
+
+    @model_validator(mode="after")
+    def _id_or_url(self):
+        if (self.id is None) == (self.url is None):
+            raise ValueError("send exactly one of id and url")
+        return self
+
+
+class AdminImagesPut(AdminInput):
+    """The whole list, in order; an image that is left out is removed from the product."""
+
+    images: Annotated[list[AdminImageInput], Field(max_length=MAX_IMAGES)]
+
+    @field_validator("images")
+    @classmethod
+    def _no_repeated_id(cls, images: list[AdminImageInput]) -> list[AdminImageInput]:
+        ids = [image.id for image in images if image.id is not None]
+        if len(ids) != len(set(ids)):
+            raise ValueError("an id is repeated")
+        return images
+
+
 class AdminCategoryOut(BaseModel):
     id: int
     name: str
@@ -155,6 +185,10 @@ class UploadOut(BaseModel):
     url: str
     width: int
     height: int
+
+
+class AdminImagesOut(BaseModel):
+    images: list[AdminImageOut]
 
 
 class AdminProductSummaryOut(BaseModel):

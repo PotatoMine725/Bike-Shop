@@ -240,7 +240,7 @@ Tất cả dưới prefix `/api`, JSON, phân trang kiểu `?page=&size=`, lỗi
 | Payment | `POST /payments/stripe/webhook` | Stripe (xác minh chữ ký) |
 | Wishlist | `GET /wishlist`, `POST/DELETE /wishlist/{product_id}` | Customer |
 | Chat | `POST /chat/sessions`, `POST /chat/sessions/{id}/messages` (SSE), `GET /chat/sessions/{id}` | Public (rate limit) |
-| Admin | `CRUD /admin/products`, `/admin/variants`, `/admin/categories`, `/admin/brands`, `POST /admin/uploads` | Admin |
+| Admin | `CRUD /admin/products`, `/admin/variants`, `/admin/categories`, `/admin/brands`, `POST /admin/uploads`, `PUT /admin/products/{id}/images` | Admin |
 | Admin | `GET /admin/orders?q=&status=&date_from=&date_to=`, `GET /admin/orders/{id}`, `PATCH /admin/orders/{id}/status`, `POST /admin/orders/{id}/refund` | Admin |
 | Admin | `GET/PATCH /admin/users` (khoá tài khoản, đổi role), `CRUD /admin/coupons`, `CRUD /admin/kb-documents` | Admin |
 | Admin | `GET /admin/stats?from=&to=` (doanh thu, số đơn, top sản phẩm, hết hàng) | Admin |

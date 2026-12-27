@@ -8,7 +8,7 @@ from sqlalchemy import text
 from tests.orders.conftest import count, fetch_all, insert_order, put_line
 from tests.orders.test_concurrency import TIMEOUT, _checkout, _gather, _outcome, _wait_until_blocked
 
-from .conftest import make_user
+from .conftest import SHOP_URL, make_user
 from .helpers import error
 
 PRODUCTS = "/api/admin/products"
@@ -153,3 +153,47 @@ async def test_two_deletes_leave_one_variant(api, admin, session_factory, catalo
             (409, "last_active_variant"),
         ]
         assert await count(session_factory, "product_variants") == n + 1
+
+
+async def test_images_wait_for_variant_delete(api, admin, cloudinary, session_factory, catalog):
+    """A variant being deleted is not attached to an image: 422 once the delete commits, not 500."""
+    p = await catalog.product()
+    v = await catalog.variant(product_id=p)
+    body = {"images": [{"url": SHOP_URL.format("a"), "variant_id": v}]}
+
+    r = await _while_held(
+        session_factory,
+        [
+            ("SELECT id FROM products WHERE id = :p FOR UPDATE", {"p": p}),
+            ("DELETE FROM product_variants WHERE id = :v", {"v": v}),
+        ],
+        api.put(f"{PRODUCTS}/{p}/images", json=body, headers=admin),
+    )
+
+    assert error(r) == (422, "variant_not_in_product")
+    assert await count(session_factory, "product_images") == 0
+
+
+async def test_two_image_saves_do_not_mix(api, admin, cloudinary, session_factory, catalog):
+    p = await catalog.product()
+    for n in range(5):
+        lists = [
+            [SHOP_URL.format(f"a{n}-1"), SHOP_URL.format(f"a{n}-2")],
+            [SHOP_URL.format(f"b{n}")],
+        ]
+        requests = [
+            api.put(
+                f"{PRODUCTS}/{p}/images",
+                json={"images": [{"url": u} for u in urls]},
+                headers=admin,
+            )
+            for urls in lists
+        ]
+
+        results = await _gather(*requests)
+
+        assert [_outcome(r) for r in results] == [(200, None), (200, None)]
+        saved = await fetch_all(
+            session_factory, "SELECT url FROM product_images ORDER BY sort_order, id"
+        )
+        assert [url for (url,) in saved] in lists

@@ -1,4 +1,5 @@
-"""Product images of the admin catalog: `/api/admin/uploads` sends a file to Cloudinary."""
+"""Product images of the admin catalog: `/api/admin/uploads` sends a file to Cloudinary;
+`PUT /api/admin/products/{id}/images` saves the product's list without calling it."""
 
 from typing import Annotated
 
@@ -7,10 +8,11 @@ from fastapi import APIRouter, Depends, Request
 from app.modules.auth.router import bearer_scheme
 from app.modules.chatbot.errors import ApiError
 
-from .admin_router import Admin
-from .admin_schemas import UploadOut
-from .cloudinary import CloudinaryStorage, ImageUploadError
-from .image_upload import get_image_storage, read_image
+from .admin_image_service import AdminImageService
+from .admin_router import Admin, Id, Session
+from .admin_schemas import AdminImagesOut, AdminImagesPut, UploadOut
+from .cloudinary import CloudinaryConfig, CloudinaryStorage, ImageUploadError
+from .image_upload import get_cloudinary_config, get_image_storage, read_image
 from .schemas import error_responses
 
 UPLOAD_FAILED = ApiError(
@@ -66,3 +68,22 @@ async def upload_image(
     except ImageUploadError:
         raise UPLOAD_FAILED from None
     return UploadOut(url=image.url, width=image.width, height=image.height)
+
+
+@router.put(
+    "/products/{product_id}/images",
+    responses=error_responses(
+        e404="product_not_found",
+        e422="validation_error, image_not_in_product, variant_not_in_product, invalid_image_url",
+    ),
+)
+async def replace_images(
+    product_id: Id,
+    body: AdminImagesPut,
+    _: Admin,
+    session: Session,
+    config: Annotated[CloudinaryConfig | None, Depends(get_cloudinary_config)],
+) -> AdminImagesOut:
+    """Send the whole list, in order; the first image is the cover. An image without
+    `variant_id` belongs to the whole product."""
+    return await AdminImageService(session, config).replace(product_id, body.images)
