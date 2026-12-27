@@ -160,6 +160,7 @@ export const messages = {
     'Email này đã có tài khoản. Hãy đăng nhập tài khoản đó trước khi liên kết Facebook.',
   facebookLoginCancelled: 'Bạn đã hủy đăng nhập Facebook.',
   facebookLoginLoading: 'Đang kết nối Facebook…',
+  oauthSignedIn: 'Đã đăng nhập',
   register: 'Đăng ký',
   adminUserManagement: {
     title: 'Người dùng',

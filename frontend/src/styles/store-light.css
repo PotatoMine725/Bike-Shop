@@ -68,7 +68,7 @@ html[data-store-theme='light'] [data-storefront] .rounded-2xl.bg-neutral-950.tex
   color: #b45309;
 }
 
-/* Dark contrast info cards (e.g. Frame Size Guide) -> warm ivory card in Light Mode */
+/* Dark contrast info & summary cards (Size Guide, Cart Summary, Checkout Summary) -> warm ivory in Light Mode */
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] {
   background-color: #fbf7ed;
   border-color: #dfd4be;
@@ -80,6 +80,7 @@ html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-w
   color: #1c1914;
 }
 
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-neutral-200,
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-neutral-300 {
   color: #3f382d;
 }
@@ -93,10 +94,26 @@ html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-o
   color: #92400e;
 }
 
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .hover\:text-orange-400:hover {
+  color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-emerald-400 {
+  color: #047857;
+}
+
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-neutral-900 {
   background-color: #f3ecdc;
   border-color: #d3c5ab;
   color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-white\/5 {
+  background-color: #f3ecdc;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-white\/10 {
+  background-color: #e8dfd0;
 }
 
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-orange-500\/10,
@@ -104,10 +121,36 @@ html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-ora
   background-color: #fef0d5;
 }
 
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-orange-500,
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] button.bg-orange-500 {
+  background-color: #b45309;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .hover\:bg-orange-600:hover {
+  background-color: #92400e;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] button:disabled {
+  background-color: #e5dcc9;
+  color: #625a4b;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .bg-red-500\/15 {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-red-200 {
+  color: #991b1b;
+}
+
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] .border-orange-500\/30 {
   border-color: #e8d5b0;
 }
 
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .border-white\/10,
 html[data-store-theme='light'] [data-storefront] [data-store-light-card] .border-white\/15 {
   border-color: #dfd4be;
 }

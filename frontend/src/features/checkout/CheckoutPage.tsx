@@ -547,7 +547,10 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
             </section>
 
             {/* Sticky Dark Charcoal Payment Summary */}
-            <aside className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+            <aside
+              data-store-light-card=""
+              className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-5 lg:self-start"
+            >
               <h2 className="text-lg font-black tracking-wide uppercase">
                 {messages.checkoutSummaryHeading}
               </h2>

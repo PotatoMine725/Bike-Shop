@@ -232,6 +232,161 @@
   animation: toast-open 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Lucian #401 inspired animated OAuth pill buttons (Google & Facebook) */
+@keyframes oauth-arc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.oauth-pill {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 450ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.group:hover .oauth-pill:not(:disabled),
+.oauth-pill:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 6px rgba(28, 25, 20, 0.14),
+    0 10px 20px -10px rgba(28, 25, 20, 0.24);
+}
+
+.group:active .oauth-pill:not(:disabled),
+.oauth-pill:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 120ms;
+}
+
+.oauth-ic {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.oauth-ic svg {
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.oauth-logo {
+  transition:
+    transform 450ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 220ms ease;
+}
+
+.oauth-arc {
+  opacity: 0;
+  transform: scale(0.35) rotate(-120deg);
+  transition:
+    transform 500ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 200ms ease;
+}
+
+.oauth-arc g {
+  transform-origin: 10px 10px;
+  animation: oauth-arc-spin 0.9s linear infinite;
+}
+
+.oauth-arc circle {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 8.6 41.7;
+  transition: stroke-dasharray 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.oauth-ck {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    transform 450ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 200ms ease;
+}
+
+.oauth-ck path {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 380ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms;
+}
+
+.oauth-pill.is-busy .oauth-logo,
+.oauth-pill.is-ok .oauth-logo {
+  opacity: 0;
+  transform: scale(0.3) rotate(90deg);
+}
+
+.oauth-pill.is-busy .oauth-arc {
+  opacity: 1;
+  transform: none;
+}
+
+.oauth-pill.is-ok .oauth-arc {
+  opacity: 0;
+  transform: scale(1.4);
+}
+
+.oauth-pill.is-ok .oauth-ck {
+  opacity: 1;
+  transform: none;
+}
+
+.oauth-pill.is-ok .oauth-ck path {
+  stroke-dashoffset: 0;
+}
+
+.oauth-lb {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.oauth-lb span {
+  grid-area: 1 / 1;
+  justify-self: center;
+  white-space: nowrap;
+  transition:
+    opacity 220ms ease,
+    transform 420ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    filter 260ms ease;
+}
+
+.oauth-lb .s1,
+.oauth-lb .s2 {
+  opacity: 0;
+  transform: translateY(9px);
+  filter: blur(2px);
+}
+
+.oauth-pill.is-busy .oauth-lb .s0,
+.oauth-pill.is-ok .oauth-lb .s0,
+.oauth-pill.is-ok .oauth-lb .s1 {
+  opacity: 0;
+  transform: translateY(-9px);
+  filter: blur(2px);
+}
+
+.oauth-pill.is-busy .oauth-lb .s1,
+.oauth-pill.is-ok .oauth-lb .s2 {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
 /* Smooth theme color transitions across primary storefront shells */
 [data-storefront],
 [data-storefront] [data-store-header],
