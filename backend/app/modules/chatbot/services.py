@@ -111,7 +111,8 @@ def get_catalog_service(session_factory: async_sessionmaker, cache: Any = None) 
     return SqlCatalogService(session_factory, cache)
 
 
-def get_order_service() -> OrderService:
-    from .fake_services import default_orders
+def get_order_service(session_factory: async_sessionmaker) -> OrderService:
+    """The chat tool's order lookup: TV1's real orders (#66)."""
+    from app.modules.orders.chatbot_adapter import SqlOrderService  # imports this module
 
-    return default_orders()
+    return SqlOrderService(session_factory)

@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         llm=llm,
         embedder=embedder,
         catalog=get_catalog_service(SessionLocal, redis),
-        orders=get_order_service(),
+        orders=get_order_service(SessionLocal),
         settings=settings,
     )
     yield
