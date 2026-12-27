@@ -9,6 +9,7 @@ ENDPOINTS = [
     ("GET", "/api/admin/orders", None),
     ("GET", "/api/admin/orders/{id}", None),
     ("PATCH", "/api/admin/orders/{id}/status", {"status": "processing"}),
+    ("POST", "/api/admin/orders/{id}/refund", None),
 ]
 
 
