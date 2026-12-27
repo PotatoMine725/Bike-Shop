@@ -8,7 +8,9 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The directory, not the file: `git pull` swaps the Caddyfile for a new inode, which a
+      # single-file mount would never see.
+      - ./:/etc/caddy:ro
       - caddy_data:/data
     depends_on: [api, frontend]
 
