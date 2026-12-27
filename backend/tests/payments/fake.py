@@ -1,7 +1,12 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 
-from app.modules.payments.provider import CheckoutRequest, CheckoutSession, PaymentProviderError
+from app.modules.payments.provider import (
+    CheckoutRequest,
+    CheckoutSession,
+    PaymentProviderError,
+    Refund,
+)
 
 
 @dataclass
@@ -10,7 +15,11 @@ class FakePaymentProvider:
     the session created the first time, and only an `open` session can be expired. `error` makes
     every call fail, `broken` only the calls about those session ids; `during_call` runs while a
     call is "in flight" (to look at the DB at that moment), `before_expire` just before an expiry
-    (e.g. the customer pays there, with `pay`)."""
+    (e.g. the customer pays there, with `pay`).
+
+    Refunds: new ones get `refund_status`; a repeated key returns the same refund; an intent
+    already refunded in full (`charged`) refuses another. `fail_refund` fails a create before
+    Stripe gets it, `lose_answer` after the refund exists."""
 
     error: PaymentProviderError | None = None
     during_call: Callable[[], Awaitable[None]] | None = None
@@ -20,7 +29,15 @@ class FakePaymentProvider:
     retrieved: list[str] = field(default_factory=list)
     expired: list[str] = field(default_factory=list)
     sessions: dict[str, CheckoutSession] = field(default_factory=dict)
+    refunds: list[Refund] = field(default_factory=list)
+    refund_status: str = "succeeded"
+    charged: int = 1_150_000
+    fail_refund: PaymentProviderError | None = None
+    lose_answer: bool = False
+    refund_requests: list[tuple[str, dict[str, str], str]] = field(default_factory=list)
+    listed: list[str] = field(default_factory=list)
     _by_key: dict[str, str] = field(default_factory=dict)
+    _refunds_by_key: dict[str, Refund] = field(default_factory=dict)
 
     @staticmethod
     def url(session_id: str) -> str:
@@ -91,3 +108,55 @@ class FakePaymentProvider:
             raise PaymentProviderError("only open sessions can be expired")
         self.sessions[session_id] = replace(self.sessions[session_id], status="expired")
         return self.sessions[session_id]
+
+    def add_refund(
+        self,
+        payment_intent_id: str,
+        *,
+        status: str | None = None,
+        amount: int | None = None,
+        metadata: dict[str, str] | None = None,
+    ) -> Refund:
+        """A refund Stripe already has (e.g. made on the Dashboard)."""
+        refund = Refund(
+            id=f"re_test_fake_{len(self.refunds) + 1}",
+            status=status or self.refund_status,
+            amount=self.charged if amount is None else amount,
+            payment_intent_id=payment_intent_id,
+            metadata=dict(metadata or {}),
+        )
+        self.refunds.append(refund)
+        return refund
+
+    async def create_refund(
+        self, payment_intent_id: str, metadata: dict[str, str], idempotency_key: str
+    ) -> Refund:
+        self.refund_requests.append((payment_intent_id, metadata, idempotency_key))
+        await self._enter()
+        if self.fail_refund is not None:
+            raise self.fail_refund
+        if idempotency_key in self._refunds_by_key:
+            return self._refunds_by_key[idempotency_key]
+        live = self._refunds_of(payment_intent_id)
+        if sum(r.amount for r in live if r.status not in ("failed", "canceled")) >= self.charged:
+            raise PaymentProviderError(
+                "already refunded",
+                kind="InvalidRequestError",
+                code="charge_already_refunded",
+                rejected=True,
+            )
+        refund = self.add_refund(payment_intent_id, metadata=metadata)
+        self._refunds_by_key[idempotency_key] = refund
+        if self.lose_answer:
+            self.lose_answer = False
+            raise PaymentProviderError("timed out", kind="APIConnectionError")
+        return refund
+
+    async def list_refunds(self, payment_intent_id: str) -> list[Refund]:
+        self.listed.append(payment_intent_id)
+        await self._enter()
+        return self._refunds_of(payment_intent_id)
+
+    def _refunds_of(self, payment_intent_id: str) -> list[Refund]:
+        # Newest first, like Stripe.
+        return [r for r in reversed(self.refunds) if r.payment_intent_id == payment_intent_id]
