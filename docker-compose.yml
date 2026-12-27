@@ -1,4 +1,4 @@
-# Dev stack: db, redis, api, worker, frontend
+# Dev stack: db, redis, api, worker, beat, frontend
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -29,6 +29,15 @@ services:
     build: ./backend
     env_file: .env
     command: celery -A app.workers.celery_app worker --loglevel=info
+    volumes: ["./backend:/app"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  beat:
+    build: ./backend
+    env_file: .env
+    command: celery -A app.workers.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
     volumes: ["./backend:/app"]
     depends_on:
       db: { condition: service_healthy }
