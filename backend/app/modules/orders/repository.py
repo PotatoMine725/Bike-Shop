@@ -174,6 +174,25 @@ class OrderRepository:
             .values(stripe_refund_id=refund_id, updated_at=func.now())
         )
 
+    async def clear_refund_key(self, order_id: int, refund_id: str | None) -> None:
+        """Ends a failed attempt; the failed refund's id stays, to recognise late events."""
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(refund_idempotency_key=None, stripe_refund_id=refund_id, updated_at=func.now())
+        )
+
+    async def status_before_refunding(self, order_id: int) -> str:
+        return await self.session.scalar(
+            select(OrderStatusHistory.from_status)
+            .where(
+                OrderStatusHistory.order_id == order_id,
+                OrderStatusHistory.to_status == "refunding",
+            )
+            .order_by(OrderStatusHistory.id.desc())
+            .limit(1)
+        )
+
     async def set_payment_refunded(self, order_id: int, refund_id: str) -> None:
         await self.session.execute(
             update(Payment)

@@ -82,4 +82,4 @@ async def moves(factory, order_id: int) -> list[tuple[str, str]]:
         "SELECT from_status, to_status FROM order_status_history WHERE order_id = :o ORDER BY id",
         o=order_id,
     )
-    return [r for r in rows if r[1] not in ("pending_payment", "paid")]
+    return [r for r in rows if r[0] is not None and r != ("pending_payment", "paid")]
