@@ -27,6 +27,7 @@ STATUS_LABELS = {
     "shipping": "Đang giao",
     "delivered": "Đã giao",
     "cancelled": "Đã huỷ",
+    "refunding": "Đang hoàn tiền",
     "refunded": "Đã hoàn tiền",
 }
 

@@ -8,7 +8,7 @@ from tests.catalog.conftest import alembic
 
 from .conftest import add_coupon, insert_order, make_user
 
-PARENT_REVISION = "d7f9b1c3e215"  # order tables
+PARENT_REVISION = "h9k1m3o5r209"  # chat user foreign keys
 FK_NAME = "fk_orders_coupon_id_coupons"
 
 

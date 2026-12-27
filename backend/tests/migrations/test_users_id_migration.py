@@ -94,7 +94,9 @@ async def test_cleanup_repairs_a_database_that_ran_the_old_migration(scratch_url
 
 async def insert_uuid_users(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
-        await conn.execute(text("INSERT INTO roles (name) VALUES ('customer')"))
+        await conn.execute(
+            text("INSERT INTO roles (name) VALUES ('customer') ON CONFLICT DO NOTHING")
+        )
         for name in ("an", "binh"):
             await conn.execute(
                 text("INSERT INTO users (id, username, password) VALUES (:id, :u, 'x')"),

@@ -4,7 +4,7 @@ from sqlalchemy import func, select, text, update
 
 from app.core.security import create_access_token
 from app.main import app
-from app.modules.auth.models import Role, User, UserRole
+from app.modules.auth.models import User, UserRole
 from app.modules.chatbot import admin_router
 from app.modules.chatbot.chunker import document_hash
 from app.modules.chatbot.cli import seed_kb
@@ -27,7 +27,6 @@ CUSTOMER = auth(uid(1))
 
 async def seed_users(factory) -> None:
     async with factory() as s:
-        s.add_all([Role(name="admin"), Role(name="customer")])
         s.add_all([User(id=uid(1), username="customer"), User(id=uid(5), username="admin")])
         await s.flush()
         s.add_all(
@@ -42,7 +41,6 @@ async def seed_users(factory) -> None:
 async def drop_users(factory) -> None:
     async with factory() as s:
         await s.execute(text("TRUNCATE users CASCADE"))
-        await s.execute(text("DELETE FROM roles WHERE name IN ('admin', 'customer')"))
         await s.commit()
 
 

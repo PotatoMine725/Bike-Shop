@@ -33,6 +33,17 @@ services:
       db: { condition: service_healthy }
       redis: { condition: service_started }
 
+  # Exactly one beat: it fires the schedule in app/workers/celery_app.py (chatbot reconcile every
+  # 15 min, overdue order expiry every 5 min). A second copy would run every job twice.
+  beat:
+    image: ghcr.io/potatomine725/bike-shop-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: ../.env
+    command: celery -A app.workers.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped

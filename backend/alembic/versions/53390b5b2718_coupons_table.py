@@ -1,7 +1,7 @@
 """coupons table and orders.coupon_id foreign key
 
 Revision ID: 53390b5b2718
-Revises: d7f9b1c3e215
+Revises: h9k1m3o5r209
 Create Date: 2026-12-25
 """
 
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "53390b5b2718"
-down_revision = "d7f9b1c3e215"
+down_revision = "h9k1m3o5r209"
 branch_labels = None
 depends_on = None
 

@@ -107,6 +107,8 @@ export const messages = {
   logoutFailure: 'Không thể đăng xuất. Vui lòng thử lại.',
   dismissNotification: 'Đóng thông báo',
   scrollToTop: 'Lên đầu trang',
+  themeSwitchToLight: 'Chuyển sang giao diện sáng',
+  themeSwitchToDefault: 'Quay lại giao diện mặc định',
   registerSubmit: 'Tạo tài khoản',
   loginInvalid: 'Tên đăng nhập hoặc mật khẩu không đúng.',
   usernameExists: 'Tên đăng nhập đã được sử dụng.',
