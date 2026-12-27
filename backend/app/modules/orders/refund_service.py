@@ -131,6 +131,36 @@ class RefundService:
         await self.session.commit()
         raise ORDER_NOT_REFUNDABLE
 
+    async def apply_event(self, order_id: int, refund: Refund) -> bool:
+        """Applies what a webhook says about a refund of this order's payment. True if the
+        order has just become `refunded`. Calls no one; the caller commits."""
+        status = await self.repo.lock_status(order_id)
+        state = await self.repo.get_refund_state(order_id)
+        key = state.refund_idempotency_key and str(state.refund_idempotency_key)
+        refund_key = refund.metadata.get("refund_key")
+        known = refund.id == state.stripe_refund_id
+        if refund.status in DEAD:
+            if status == "refunding" and (known or refund_key == key):
+                await self.revert(order_id, key, refund.id, None)
+            elif status == "refunded" and known:
+                # The stock is back on sale and the customer was told: a person has to act.
+                await self.repo.set_payment_review(order_id, "refund_failed_after_refunded")
+                log.error("order %s: refund %s failed after it succeeded", order_id, refund.id)
+        elif refund.amount != state.amount:
+            await self.repo.set_payment_review(order_id, "refund_mismatch")
+            log.error("order %s: refund %s is not for the whole payment", order_id, refund.id)
+        elif status == "refunding":
+            if refund_key is not None and refund_key != key:
+                return False  # an earlier attempt, arriving late
+            if refund.status == "succeeded":
+                return await self.finish(order_id, refund.id, None)
+            if state.stripe_refund_id is None:
+                await self.repo.set_refund_id(order_id, refund.id)
+        elif not known and status != "refunded":
+            await self.repo.set_payment_review(order_id, "refund_mismatch")
+            log.error("order %s: refund %s was made outside the shop", order_id, refund.id)
+        return False
+
     async def start(self, order_id: int, admin_id: str) -> Attempt:
         """Moves the order to `refunding` with a new idempotency key, or finds the key of
         an unanswered attempt. Commits."""
