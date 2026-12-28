@@ -1,5 +1,5 @@
 """Coupon test fixtures. DB, sessions, catalog rows, users, orders and the API client come from
-the cart and order tests; this file adds coupon rows."""
+the cart and order tests; this file adds coupon rows and an admin."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -8,10 +8,12 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.main import app
 from app.modules.coupons.models import Coupon
+from tests.admin_catalog.conftest import admin  # noqa: F401
+from tests.cart.conftest import api as cart_api  # noqa: F401
 from tests.cart.conftest import session_factory as cart_session_factory  # noqa: F401
 from tests.orders.conftest import (  # noqa: F401  (fixtures are found by name)
-    api,
     auth,
     catalog,
     engine,
@@ -34,6 +36,13 @@ async def session_factory(cart_session_factory) -> AsyncIterator[async_sessionma
     await _truncate_coupons(cart_session_factory)
     yield cart_session_factory
     await _truncate_coupons(cart_session_factory)
+
+
+@pytest.fixture
+def api(cart_api, session_factory, monkeypatch):  # noqa: F811
+    """`require_admin` opens its sessions from `app.state`, which `lifespan` sets in production."""
+    monkeypatch.setattr(app.state, "session_factory", session_factory, raising=False)
+    return cart_api
 
 
 def make_coupon(**overrides) -> Coupon:
@@ -81,3 +90,9 @@ async def wait_until_blocked(factory) -> None:
             if waiting:
                 return
             await asyncio.sleep(0.05)
+
+
+async def coupon_rows(factory) -> list:
+    """Every coupon row, to check that a request changed nothing."""
+    async with factory() as s:
+        return (await s.execute(text("SELECT * FROM coupons ORDER BY id"))).all()

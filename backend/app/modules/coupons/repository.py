@@ -8,6 +8,9 @@ class CouponRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    def add(self, coupon: Coupon) -> None:
+        self.session.add(coupon)
+
     async def get_by_code(self, code: str) -> Coupon | None:
         """Reads fresh values even if this session loaded the coupon before."""
         return await self.session.scalar(
