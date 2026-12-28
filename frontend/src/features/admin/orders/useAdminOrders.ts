@@ -13,14 +13,14 @@ import type {
 } from './types'
 
 const allowedPayments: Record<AdminOrderStatus, readonly OrderPaymentState[]> = {
-  pending_payment: ['unpaid', 'pending'],
+  pending_payment: ['unpaid', 'pending', 'review'],
   cancelled: ['unpaid', 'pending', 'cancelled', 'review'],
   paid: ['paid', 'review'],
   processing: ['paid', 'review'],
   shipping: ['paid', 'review'],
   delivered: ['paid', 'review'],
   refunding: ['paid', 'review'],
-  refunded: ['refunded'],
+  refunded: ['refunded', 'review'],
 }
 
 function validatePayment(order: AdminOrder | AdminOrderSummary) {

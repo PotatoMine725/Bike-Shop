@@ -152,3 +152,51 @@ test('keeps a consistent cached order when a mutation returns an invalid payment
   })
   expect(result.current.detail.data).toEqual(order)
 })
+
+test('accepts review payment status for pending_payment and refunded orders from real API', async () => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const page = await getMockAdminOrders(defaultOrderQuery)
+  const order = await getMockAdminOrder(2)
+  if (!order) throw new Error('Missing order fixture')
+  const first = page.items[0]
+  vi.clearAllMocks()
+
+  const reviewItems = [
+    { ...first, id: 101, status: 'pending_payment' as const, payment_status: 'review' as const },
+    { ...first, id: 102, status: 'refunded' as const, payment_status: 'review' as const },
+  ]
+  vi.spyOn(ordersApi, 'listAdminOrders').mockResolvedValueOnce({
+    ...page,
+    items: reviewItems,
+    total: 2,
+  })
+  vi.spyOn(ordersApi, 'getAdminOrder')
+    .mockResolvedValueOnce({
+      ...order,
+      id: 101,
+      status: 'pending_payment',
+      payment: { status: 'review', review_reason: 'amount_mismatch' },
+    })
+    .mockResolvedValueOnce({
+      ...order,
+      id: 102,
+      status: 'refunded',
+      payment: { status: 'review', review_reason: 'refund_failed_after_refunded' },
+    })
+
+  const { wrapper } = setup()
+  const { result } = renderHook(
+    () => ({
+      list: useAdminOrders(defaultOrderQuery),
+      pendingDetail: useAdminOrder(101),
+      refundedDetail: useAdminOrder(102),
+    }),
+    { wrapper },
+  )
+
+  await waitFor(() => expect(result.current.list.data?.items).toHaveLength(2))
+  await waitFor(() => expect(result.current.pendingDetail.data?.payment.status).toBe('review'))
+  await waitFor(() => expect(result.current.refundedDetail.data?.payment.status).toBe('review'))
+  expect(result.current.list.isError).toBe(false)
+})
