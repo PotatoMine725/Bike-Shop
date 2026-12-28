@@ -198,9 +198,15 @@ class OrderService:
         await self.session.commit()
         return None
 
-    async def list_overdue(self, limit: int = 50) -> list[int]:
-        """Orders the expiry job should settle now."""
-        return await self.repo.list_overdue(limit)
+    async def list_overdue(
+        self, limit: int = 50, after: tuple[datetime, int] | None = None
+    ) -> list[tuple[datetime, int]]:
+        """Orders the expiry job should settle now, as (expires_at, id)."""
+        return await self.repo.list_overdue(limit, after)
+
+    async def in_review(self, order_id: int) -> bool:
+        """True if the order's payment waits for a person."""
+        return await self.repo.get_payment_status(order_id) == "review"
 
     async def cancel_own(
         self,

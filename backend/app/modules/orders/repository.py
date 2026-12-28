@@ -1,10 +1,22 @@
 import unicodedata
 import uuid
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Date, Row, cast, delete, func, insert, or_, select, text, update
+from sqlalchemy import (
+    Date,
+    Row,
+    cast,
+    delete,
+    func,
+    insert,
+    or_,
+    select,
+    text,
+    tuple_,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import User
@@ -306,11 +318,13 @@ class OrderRepository:
             select(Payment.stripe_session_id).where(Payment.order_id == order_id)
         )
 
-    async def list_overdue(self, limit: int) -> list[int]:
-        """Unpaid orders past their deadline (plus the grace period), oldest first. Payments
-        in `review` wait for a person."""
-        rows = await self.session.scalars(
-            select(Order.id)
+    async def list_overdue(
+        self, limit: int, after: tuple[datetime, int] | None = None
+    ) -> list[tuple[datetime, int]]:
+        """(expires_at, id) of unpaid orders past their deadline (plus the grace period), oldest
+        first, starting after the `after` pair. Payments in `review` wait for a person."""
+        stmt = (
+            select(Order.expires_at, Order.id)
             .join(Payment, Payment.order_id == Order.id)
             .where(
                 Order.status == "pending_payment",
@@ -320,7 +334,12 @@ class OrderRepository:
             .order_by(Order.expires_at, Order.id)
             .limit(limit)
         )
-        return list(rows)
+        if after is not None:
+            stmt = stmt.where(tuple_(Order.expires_at, Order.id) > tuple_(*after))
+        return [(expires_at, id_) for expires_at, id_ in await self.session.execute(stmt)]
+
+    async def get_payment_status(self, order_id: int) -> str | None:
+        return await self.session.scalar(select(Payment.status).where(Payment.order_id == order_id))
 
     async def find_own_order(self, user_id: str, code: str) -> int | None:
         """Id of the user's order with this code (codes are upper case); None otherwise."""

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import text
@@ -216,3 +217,88 @@ async def test_failed_close_is_logged_without_the_provider_message(
     assert "InvalidRequestError" in message and "req_123" in message
     assert "an.nguyen@example.com" not in caplog.text
     assert record.exc_info is None
+
+
+async def _insert_stuck_orders(session_factory, how_many: int) -> set[str]:
+    """`how_many` orders 60 minutes overdue, each of its own user (one unpaid order per
+    customer) and with a session; returns the session ids. One transaction: much faster than
+    `make_order`."""
+    async with session_factory() as s:
+        await s.execute(
+            text(
+                "INSERT INTO users (id, username) "
+                "SELECT 'stuck-' || n, 'stuck-' || n FROM generate_series(1, :count) n"
+            ),
+            {"count": how_many},
+        )
+        await s.execute(
+            text(
+                "INSERT INTO orders (code, user_id, status, subtotal, discount, shipping_fee, "
+                "total, contact_email, shipping_address, payment_method, expires_at) "
+                "SELECT 'BKSTUCK' || n, 'stuck-' || n, 'pending_payment', 1000000, 0, 150000, "
+                "1150000, 'a@example.com', '{}'::jsonb, 'stripe', now() - interval '60 minutes' "
+                "FROM generate_series(1, :count) n"
+            ),
+            {"count": how_many},
+        )
+        await s.execute(
+            text(
+                "INSERT INTO payments (order_id, provider, amount, currency, status, "
+                "idempotency_key, stripe_session_id) "
+                "SELECT id, 'stripe', total, 'vnd', 'pending', gen_random_uuid(), "
+                "'cs_test_stuck_' || substr(code, 8) FROM orders WHERE code LIKE 'BKSTUCK%'"
+            )
+        )
+        await s.commit()
+    return {f"cs_test_stuck_{n}" for n in range(1, how_many + 1)}
+
+
+async def test_fifty_stuck_orders_do_not_block_a_newer_one(
+    session_factory, catalog, payments, make_order
+):
+    payments.broken = await _insert_stuck_orders(session_factory, 50)
+    newer = await make_order(overdue=10)
+
+    await expire_overdue(session_factory, payments)
+    if (await _state(session_factory, newer))[0] == "pending_payment":
+        await expire_overdue(session_factory, payments)
+
+    assert await _state(session_factory, newer) == ("cancelled", "cancelled")
+    assert await catalog.stock(newer["variant"]) == 5
+    assert await fetch_all(
+        session_factory, "SELECT count(*) FROM orders WHERE status = 'pending_payment'"
+    ) == [(50,)]
+
+
+async def test_order_moved_to_review_is_not_counted(session_factory, payments, make_order):
+    order = await make_order()
+    payments.pay(order["session"])
+    payments.sessions[order["session"]] = replace(
+        payments.sessions[order["session"]], amount_total=1
+    )
+
+    assert await expire_overdue(session_factory, payments) == 0
+
+    assert await fetch_all(
+        session_factory,
+        "SELECT status, review_reason FROM payments WHERE order_id = :o",
+        o=order["id"],
+    ) == [("review", "amount_mismatch")]
+
+
+async def test_run_stops_when_its_time_is_up(
+    session_factory, catalog, payments, make_order, monkeypatch
+):
+    clock = [0.0]
+    monkeypatch.setattr(order_tasks, "_now", lambda: clock[0], raising=False)
+
+    async def slow_call():
+        clock[0] += 100
+
+    payments.during_call = slow_call
+    orders = [await make_order(overdue=m) for m in (30, 20, 10)]
+
+    assert await expire_overdue(session_factory, payments) == 2
+
+    assert await _state(session_factory, orders[2]) == ("pending_payment", "pending")
+    assert await catalog.stock(orders[2]["variant"]) == 3
