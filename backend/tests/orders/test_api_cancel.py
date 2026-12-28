@@ -311,3 +311,13 @@ async def test_order_without_session_cancels_order_and_payment(api, session_fact
 
     assert r.status_code == 200, r.text
     assert await _state(session_factory) == [("cancelled", "cancelled")]
+
+
+async def test_cancel_nul_in_order_code_is_404(api, session_factory, payments):
+    user_id = await make_user(session_factory)
+
+    r = await _cancel(api, user_id, "BK%00")
+
+    assert r.status_code == 404, r.text
+    assert r.json()["code"] == "order_not_found"
+    assert payments.expired == []

@@ -68,8 +68,10 @@ class SqlCatalogService:
         )
 
     async def get_by_slug(self, slug: str) -> ProductDetailOut:
-        async with self._sf() as session:
-            found = await repo.get_detail(session, slug=slug)
+        found = None
+        if "\x00" not in slug:  # PostgreSQL text cannot hold it, so no product has it
+            async with self._sf() as session:
+                found = await repo.get_detail(session, slug=slug)
         if found is None:
             raise ApiError(404, "product_not_found", "Không tìm thấy sản phẩm.")
         return _detail_out(found)

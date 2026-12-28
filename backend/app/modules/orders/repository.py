@@ -343,6 +343,8 @@ class OrderRepository:
 
     async def find_own_order(self, user_id: str, code: str) -> int | None:
         """Id of the user's order with this code (codes are upper case); None otherwise."""
+        if "\x00" in code:  # PostgreSQL text cannot hold it, so no order has it
+            return None
         return await self.session.scalar(
             select(Order.id).where(Order.code == code.upper(), Order.user_id == user_id)
         )

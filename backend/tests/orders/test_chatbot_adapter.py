@@ -86,3 +86,9 @@ async def test_chat_tool_reads_the_real_order(service, session_factory):
 
     assert result["code"] == "BK2612-0042"
     assert result["status_label"]
+
+
+async def test_nul_in_code_finds_nothing(service, session_factory):
+    user_id, _ = await _order(session_factory)
+
+    assert await service.get_for_user("BK\x00", user_id) is None

@@ -132,3 +132,12 @@ async def test_invalid_price_range_422(api, params):
     r = await api.get("/api/products", params=params)
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
+
+
+@pytest.mark.parametrize("param", ["q", "category", "brand", "frame_size"])
+async def test_nul_in_filter_is_422(api, param):
+    r = await api.get("/api/products", params={param: "a\x00b"})
+
+    assert r.status_code == 422, r.text
+    assert r.json()["code"] == "validation_error"
+    assert r.json()["message"].startswith(f"{param}:")
