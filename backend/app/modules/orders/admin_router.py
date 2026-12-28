@@ -12,10 +12,11 @@ from app.modules.chatbot.deps import Principal, require_admin
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders import notify
 from app.modules.orders.admin_service import AdminOrderService
+from app.modules.orders.refund_service import RefundService
 from app.modules.orders.repository import AdminOrderFilters
 from app.modules.orders.router import OrderStatus, error_responses, error_with_paid_mail
 from app.modules.orders.schemas import AdminOrderListOut, AdminOrderOut, AdminStatusIn
-from app.modules.payments.deps import get_optional_payment_provider
+from app.modules.payments.deps import get_optional_payment_provider, get_payment_provider
 from app.modules.payments.provider import PaymentProvider
 
 # require_admin reads the header itself; bearer_scheme only tells OpenAPI a token is needed.
@@ -29,6 +30,7 @@ router = APIRouter(
 Admin = Annotated[Principal, Depends(require_admin)]  # switch to auth's require_role in #137
 Session = Annotated[AsyncSession, Depends(get_session)]
 Provider = Annotated[PaymentProvider | None, Depends(get_optional_payment_provider)]
+RequiredProvider = Annotated[PaymentProvider, Depends(get_payment_provider)]
 # PostgreSQL text cannot hold a NUL byte: the query would fail instead of matching nothing.
 NO_NUL = r"^[^\x00]*$"
 # Bigger ids do not fit the column and would fail in the driver instead of being refused.
@@ -94,3 +96,29 @@ async def change_order_status(
     if body.status in ("shipping", "delivered"):
         background_tasks.add_task(notify.enqueue_order_email, order_id, "order_status_changed")
     return order
+
+
+@router.post(
+    "/{order_id}/refund",
+    responses=error_responses(
+        e404="order_not_found",
+        e409="order_not_refundable",
+        e422="validation_error",
+        e502="payment_provider_error",
+        e503="payment_not_configured",
+    ),
+)
+async def refund_order(
+    order_id: OrderId,
+    admin: Admin,
+    session: Session,
+    provider: RequiredProvider,
+    background_tasks: BackgroundTasks,
+) -> AdminOrderOut:
+    """Refunds everything paid for a `paid` or `processing` order and returns its stock. The
+    order stays `refunding` until Stripe says the refund succeeded."""
+
+    def queue_mail(refunded_order_id: int) -> None:
+        background_tasks.add_task(notify.enqueue_order_email, refunded_order_id, "order_refunded")
+
+    return await RefundService(session).refund_order(order_id, admin.user_id, provider, queue_mail)

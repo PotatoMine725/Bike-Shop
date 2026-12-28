@@ -10,14 +10,24 @@ class PaymentProviderError(Exception):
 
     `kind` (error class) and `request_id` (to look the call up on the Stripe dashboard) are safe
     to log; the message may echo request data such as the customer's email, so it is not.
+    `code` is the provider's error code. `rejected` means the provider clearly refused and did
+    nothing; otherwise the request may or may not have been carried out.
     """
 
     def __init__(
-        self, message: str, *, kind: str | None = None, request_id: str | None = None
+        self,
+        message: str,
+        *,
+        kind: str | None = None,
+        request_id: str | None = None,
+        code: str | None = None,
+        rejected: bool = False,
     ) -> None:
         super().__init__(message)
         self.kind = kind
         self.request_id = request_id
+        self.code = code
+        self.rejected = rejected
 
 
 @dataclass(frozen=True)
@@ -59,10 +69,27 @@ class PaidSession:
     payment_intent_id: str | None
 
 
+@dataclass(frozen=True)
+class Refund:
+    id: str
+    status: str | None  # pending | requires_action | succeeded | failed | canceled
+    amount: int
+    payment_intent_id: str | None
+    metadata: dict[str, str]
+
+
 class PaymentProvider(Protocol):
     async def create_session(self, request: CheckoutRequest) -> CheckoutSession: ...
 
     async def retrieve_session(self, session_id: str) -> CheckoutSession: ...
+
+    async def create_refund(
+        self, payment_intent_id: str, metadata: dict[str, str], idempotency_key: str
+    ) -> Refund:
+        """Refunds everything that was charged."""
+        ...
+
+    async def list_refunds(self, payment_intent_id: str) -> list[Refund]: ...
 
     async def expire_session(self, session_id: str) -> CheckoutSession: ...
 

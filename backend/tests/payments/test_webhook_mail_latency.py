@@ -9,11 +9,15 @@ import time
 import httpx
 import pytest
 import uvicorn
+from sqlalchemy import text
 
 from app.db.session import get_session
 from app.main import app
 from app.modules.orders import notify
+from app.modules.orders.refund_service import RefundService
 from app.workers.celery_app import celery_app
+from tests.orders.admin_helpers import make_admin
+from tests.orders.conftest import ADDRESS, auth, insert_order, payments  # noqa: F401
 from tests.silent_broker import silent_broker
 
 from .conftest import (
@@ -118,3 +122,66 @@ async def test_silent_broker_answers_quickly_and_gives_up(
         async with asyncio.timeout(15):  # the queueing attempt ends, and says so
             while "could not queue order_paid mail" not in caplog.text:
                 await asyncio.sleep(0.05)
+
+
+async def test_slow_refund_mail_holds_neither_the_webhook_nor_the_admin(
+    server,
+    session_factory,
+    payments,  # noqa: F811
+    monkeypatch,
+):
+    monkeypatch.setattr(app.state, "session_factory", session_factory, raising=False)
+    admin = await make_admin(session_factory)
+    release = threading.Event()
+    queued: list[tuple[int, str]] = []
+    released_by_test: list[bool] = []
+
+    def stuck_mail(order_id: int, kind: str) -> None:
+        queued.append((order_id, kind))
+        released_by_test.append(release.wait(timeout=10))
+
+    monkeypatch.setattr(notify, "enqueue_order_email", stuck_mail)
+
+    async def refunding_order(intent: str) -> int:
+        order_id = await insert_order(
+            session_factory,
+            await make_user(session_factory),
+            status="paid",
+            address=ADDRESS,
+            payment_status="paid",
+        )
+        async with session_factory() as s:
+            await s.execute(
+                text("UPDATE payments SET stripe_payment_intent_id = :i WHERE order_id = :o"),
+                {"i": intent, "o": order_id},
+            )
+            await s.commit()
+        return order_id
+
+    clicked = await refunding_order("pi_clicked")
+    hooked = await refunding_order("pi_hooked")
+    async with session_factory() as s:
+        await RefundService(s).start(hooked, admin)
+    obj = {
+        "id": "re_hooked",
+        "object": "refund",
+        "status": "succeeded",
+        "amount": 1_150_000,
+        "payment_intent": "pi_hooked",
+        "metadata": {},
+    }
+    body = json.dumps(event("refund.updated", obj))
+
+    start = time.perf_counter()
+    hook = await server.post(URL, content=body, headers={"Stripe-Signature": sign(body)})
+    click = await server.post(f"/api/admin/orders/{clicked}/refund", headers=auth(admin))
+    elapsed = time.perf_counter() - start
+    release.set()
+    async with asyncio.timeout(20):
+        while len(released_by_test) < 2:
+            await asyncio.sleep(0.01)
+
+    assert (hook.status_code, click.status_code) == (200, 200), click.text
+    assert elapsed < 8
+    assert released_by_test == [True, True]
+    assert queued == [(hooked, "order_refunded"), (clicked, "order_refunded")]

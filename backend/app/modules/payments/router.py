@@ -32,12 +32,12 @@ class WebhookAck(BaseModel):
     received: bool = True
 
 
-def _queue_paid_mail(order_id: int) -> None:
+def _queue_mail(order_id: int, kind: notify.OrderEmailKind) -> None:
     try:
-        notify.enqueue_order_email(order_id, "order_paid")
+        notify.enqueue_order_email(order_id, kind)
     except Exception:
-        # The payment is saved and Stripe already has its answer; only the mail is lost.
-        logger.exception("order %s: could not queue the order_paid mail", order_id)
+        # The change is saved and Stripe already has its answer; only the mail is lost.
+        logger.exception("order %s: could not queue the %s mail", order_id, kind)
 
 
 async def _read_body(request: Request) -> bytes:
@@ -87,14 +87,14 @@ async def stripe_webhook(
         raise INVALID_SIGNATURE from None
     obj = event.to_dict()["data"]["object"]
     try:
-        paid_order_id = await StripeWebhookService(session).handle(event.id, event.type, obj)
+        mail = await StripeWebhookService(session).handle(event.id, event.type, obj)
         await session.commit()
     except SQLAlchemyError:
         await session.rollback()
         logger.exception("stripe event %s (%s) failed; Stripe will retry", event.id, event.type)
         raise WEBHOOK_FAILED from None
-    if paid_order_id is not None:
+    if mail is not None:
         # After the response and off the event loop: a slow broker delays neither Stripe's
         # answer nor other requests. Added only after commit.
-        background_tasks.add_task(_queue_paid_mail, paid_order_id)
+        background_tasks.add_task(_queue_mail, *mail)
     return WebhookAck()

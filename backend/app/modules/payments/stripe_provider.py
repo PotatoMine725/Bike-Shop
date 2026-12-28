@@ -1,12 +1,17 @@
-"""PaymentProvider on Stripe Checkout (stripe-python 17.x). The SDK is synchronous, so each call
-runs in a worker thread."""
+"""PaymentProvider on Stripe Checkout and Refunds (stripe-python 17.x). The SDK is synchronous,
+so each call runs in a worker thread."""
 
 import asyncio
 from typing import Any
 
 import stripe
 
-from app.modules.payments.provider import CheckoutRequest, CheckoutSession, PaymentProviderError
+from app.modules.payments.provider import (
+    CheckoutRequest,
+    CheckoutSession,
+    PaymentProviderError,
+    Refund,
+)
 
 DESCRIPTION_MAX = 250
 
@@ -60,27 +65,49 @@ def _session(s: Any) -> CheckoutSession:
     )
 
 
+def _refund(r: Any) -> Refund:
+    intent = r.payment_intent
+    metadata = r.metadata
+    return Refund(
+        id=r.id,
+        status=r.status,
+        amount=r.amount,
+        payment_intent_id=intent if isinstance(intent, str) or intent is None else intent.id,
+        metadata=metadata.to_dict() if metadata else {},
+    )
+
+
 class StripePaymentProvider:
     max_network_retries = 2
     timeout_s = 10
 
     def __init__(self, api_key: str, *, client: Any = None) -> None:
-        self._sessions = (
+        self._api = (
             client
             or stripe.StripeClient(
                 api_key,
                 max_network_retries=self.max_network_retries,
                 http_client=stripe.RequestsClient(timeout=self.timeout_s),
             )
-        ).v1.checkout.sessions
+        ).v1
+        self._sessions = self._api.checkout.sessions
 
-    async def _call(self, fn, *args, **kwargs) -> CheckoutSession:
+    async def _send(self, fn, *args, **kwargs) -> Any:
         try:
-            return _session(await asyncio.to_thread(fn, *args, **kwargs))
+            return await asyncio.to_thread(fn, *args, **kwargs)
         except stripe.StripeError as e:
             raise PaymentProviderError(
-                str(e), kind=type(e).__name__, request_id=getattr(e, "request_id", None)
+                str(e),
+                kind=type(e).__name__,
+                request_id=getattr(e, "request_id", None),
+                code=getattr(e, "code", None),
+                # Stripe looked at the request and refused it. Anything else (network, 409,
+                # 429, 5xx) leaves open whether it was carried out.
+                rejected=isinstance(e, stripe.InvalidRequestError | stripe.CardError),
             ) from e
+
+    async def _call(self, fn, *args, **kwargs) -> CheckoutSession:
+        return _session(await self._send(fn, *args, **kwargs))
 
     async def create_session(self, request: CheckoutRequest) -> CheckoutSession:
         return await self._call(
@@ -94,3 +121,21 @@ class StripePaymentProvider:
 
     async def expire_session(self, session_id: str) -> CheckoutSession:
         return await self._call(self._sessions.expire, session_id)
+
+    async def create_refund(
+        self, payment_intent_id: str, metadata: dict[str, str], idempotency_key: str
+    ) -> Refund:
+        return _refund(
+            await self._send(
+                self._api.refunds.create,
+                # No `amount`: a full refund.
+                params={"payment_intent": payment_intent_id, "metadata": metadata},
+                options={"idempotency_key": idempotency_key},
+            )
+        )
+
+    async def list_refunds(self, payment_intent_id: str) -> list[Refund]:
+        found = await self._send(
+            self._api.refunds.list, params={"payment_intent": payment_intent_id, "limit": 100}
+        )
+        return [_refund(r) for r in found.data]

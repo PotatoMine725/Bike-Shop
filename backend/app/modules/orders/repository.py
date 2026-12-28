@@ -1,4 +1,5 @@
 import unicodedata
+import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -141,6 +142,68 @@ class OrderRepository:
             update(Payment)
             .where(Payment.order_id == order_id)
             .values(status="review", review_reason=reason, updated_at=func.now())
+        )
+
+    async def get_refund_state(self, order_id: int) -> Row:
+        """What a refund is decided from. Plain columns, so always read from the DB."""
+        rows = await self.session.execute(
+            select(
+                Order.code,
+                Payment.amount,
+                Payment.stripe_payment_intent_id,
+                Payment.stripe_refund_id,
+                Payment.refund_idempotency_key,
+            )
+            .join(Payment, Payment.order_id == Order.id)
+            .where(Order.id == order_id)
+        )
+        return rows.one()
+
+    async def start_refund(self, order_id: int, key: uuid.UUID) -> None:
+        """A new attempt: the id of an earlier, failed refund is dropped."""
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(refund_idempotency_key=key, stripe_refund_id=None, updated_at=func.now())
+        )
+
+    async def set_refund_id(self, order_id: int, refund_id: str) -> None:
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(stripe_refund_id=refund_id, updated_at=func.now())
+        )
+
+    async def clear_refund_key(self, order_id: int, refund_id: str | None) -> None:
+        """Ends a failed attempt; the failed refund's id stays, to recognise late events."""
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(refund_idempotency_key=None, stripe_refund_id=refund_id, updated_at=func.now())
+        )
+
+    async def status_before_refunding(self, order_id: int) -> str:
+        return await self.session.scalar(
+            select(OrderStatusHistory.from_status)
+            .where(
+                OrderStatusHistory.order_id == order_id,
+                OrderStatusHistory.to_status == "refunding",
+            )
+            .order_by(OrderStatusHistory.id.desc())
+            .limit(1)
+        )
+
+    async def set_payment_refunded(self, order_id: int, refund_id: str) -> None:
+        await self.session.execute(
+            update(Payment)
+            .where(Payment.order_id == order_id)
+            .values(
+                status="refunded",
+                review_reason=None,
+                stripe_refund_id=refund_id,
+                refunded_at=func.now(),
+                updated_at=func.now(),
+            )
         )
 
     async def find_cart(self, user_id: str) -> int | None:
