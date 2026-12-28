@@ -41,7 +41,8 @@ async def test_list_search(api, admin, session_factory):
 
 
 @pytest.mark.parametrize(
-    "params", [{"page": 0}, {"page": 10_001}, {"page_size": 0}, {"page_size": 101}, {"q": "A" * 201}]
+    "params",
+    [{"page": 0}, {"page": 10_001}, {"page_size": 0}, {"page_size": 101}, {"q": "A" * 201}],
 )
 async def test_list_invalid_paging_422(api, admin, params):
     r = await api.get(URL, params=params, headers=admin)

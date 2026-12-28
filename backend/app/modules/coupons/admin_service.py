@@ -16,6 +16,7 @@ from app.modules.coupons.schemas import (
     CouponPatch,
 )
 
+IN_USE = ApiError(409, "coupon_in_use", "Mã đã có đơn sử dụng, không xoá được. Hãy tắt mã.")
 MAX_USES_BELOW_USED = ApiError(
     409,
     "coupon_max_uses_below_used",
@@ -23,6 +24,8 @@ MAX_USES_BELOW_USED = ApiError(
 )
 CONSTRAINT_ERRORS = {
     "uq_coupons_code": ApiError(409, "coupon_code_taken", "Mã giảm giá này đã tồn tại."),
+    # A cancelled order gave its use back but still points at the coupon.
+    "fk_orders_coupon_id_coupons": IN_USE,
 }
 
 
@@ -87,6 +90,11 @@ class AdminCouponService:
                 setattr(coupon, field, value)
         await self.session.refresh(coupon)
         return CouponOut.model_validate(coupon)
+
+    async def delete(self, coupon_id: int) -> None:
+        async with _saving(self.session):
+            if not await self.repo.delete_unused(coupon_id):
+                raise IN_USE if await self.repo.get(coupon_id) else NOT_FOUND
 
     async def list(self, q: str | None, page: int, page_size: int) -> CouponPage:
         part = (q or "").strip().upper() or None

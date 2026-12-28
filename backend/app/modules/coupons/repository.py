@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.coupons.models import Coupon
@@ -21,6 +21,16 @@ class CouponRepository:
         return await self.session.get(
             Coupon, coupon_id, with_for_update=True, populate_existing=True
         )
+
+    async def delete_unused(self, coupon_id: int) -> bool:
+        """Deletes the coupon if no use is held. One statement, so an order that takes a use at
+        the same time wins: PostgreSQL checks the count again after its row lock."""
+        deleted = await self.session.scalar(
+            delete(Coupon)
+            .where(Coupon.id == coupon_id, Coupon.used_count == 0)
+            .returning(Coupon.id)
+        )
+        return deleted is not None
 
     async def list_newest(
         self, code_part: str | None, offset: int, limit: int

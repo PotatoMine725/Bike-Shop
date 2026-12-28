@@ -68,3 +68,15 @@ async def update_coupon(
     """Changes only the fields sent; `is_active: false` switches the code off. Orders already
     placed keep their discount."""
     return await AdminCouponService(session).update(coupon_id, body)
+
+
+@router.delete(
+    "/{coupon_id}",
+    status_code=204,
+    responses=error_responses(
+        e404="coupon_not_found", e409="coupon_in_use", e422="validation_error"
+    ),
+)
+async def delete_coupon(coupon_id: CouponId, _: Admin, session: Session) -> None:
+    """Deletes a coupon that no order ever used; switch it off (`is_active`) otherwise."""
+    await AdminCouponService(session).delete(coupon_id)

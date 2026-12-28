@@ -32,11 +32,11 @@ async def test_patch_changes_only_sent_fields(api, admin, session_factory):
 
 
 async def test_patch_null_clears_limits(api, admin, session_factory):
-    coupon_id = await add_coupon(
-        session_factory, max_uses=10, starts_at=STARTS, expires_at=EXPIRES
-    )
+    coupon_id = await add_coupon(session_factory, max_uses=10, starts_at=STARTS, expires_at=EXPIRES)
 
-    r = await patch(api, admin, coupon_id, {"max_uses": None, "starts_at": None, "expires_at": None})
+    r = await patch(
+        api, admin, coupon_id, {"max_uses": None, "starts_at": None, "expires_at": None}
+    )
 
     assert r.status_code == 200, r.text
     body = r.json()

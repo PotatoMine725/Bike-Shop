@@ -10,6 +10,7 @@ ENDPOINTS = [
     ("GET", "/api/admin/coupons", None),
     ("GET", "/api/admin/coupons/{id}", None),
     ("PATCH", "/api/admin/coupons/{id}", {"is_active": False}),
+    ("DELETE", "/api/admin/coupons/{id}", None),
 ]
 
 
