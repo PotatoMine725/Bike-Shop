@@ -9,8 +9,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.chatbot.errors import ApiError
 from app.modules.coupons.models import Coupon
 from app.modules.coupons.repository import CouponRepository
-from app.modules.coupons.schemas import CouponCreate, CouponOut, CouponPage
+from app.modules.coupons.schemas import (
+    CouponCreate,
+    CouponOut,
+    CouponPage,
+    CouponPatch,
+)
 
+MAX_USES_BELOW_USED = ApiError(
+    409,
+    "coupon_max_uses_below_used",
+    "Số lượt tối đa không được nhỏ hơn số lượt đã dùng.",
+)
 CONSTRAINT_ERRORS = {
     "uq_coupons_code": ApiError(409, "coupon_code_taken", "Mã giảm giá này đã tồn tại."),
 }
@@ -61,6 +71,21 @@ class AdminCouponService:
         async with _saving(self.session):
             self.repo.add(coupon)
         await self.session.refresh(coupon)  # server defaults, times as stored
+        return CouponOut.model_validate(coupon)
+
+    async def update(self, coupon_id: int, data: CouponPatch) -> CouponOut:
+        coupon = await self.repo.get_for_update(coupon_id)
+        if coupon is None:
+            raise NOT_FOUND
+        changes = data.model_dump(exclude_unset=True)
+        merged = CouponOut.model_validate(coupon).model_copy(update=changes)
+        _check_terms(merged.type, merged.value, merged.starts_at, merged.expires_at)
+        if merged.max_uses is not None and merged.max_uses < merged.used_count:
+            raise MAX_USES_BELOW_USED
+        async with _saving(self.session):
+            for field, value in changes.items():
+                setattr(coupon, field, value)
+        await self.session.refresh(coupon)
         return CouponOut.model_validate(coupon)
 
     async def list(self, q: str | None, page: int, page_size: int) -> CouponPage:

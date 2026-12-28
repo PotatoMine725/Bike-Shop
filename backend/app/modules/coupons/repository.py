@@ -16,6 +16,12 @@ class CouponRepository:
     async def get(self, coupon_id: int) -> Coupon | None:
         return await self.session.get(Coupon, coupon_id)
 
+    async def get_for_update(self, coupon_id: int) -> Coupon | None:
+        """Locks the row: orders cannot take a use until the caller commits."""
+        return await self.session.get(
+            Coupon, coupon_id, with_for_update=True, populate_existing=True
+        )
+
     async def list_newest(
         self, code_part: str | None, offset: int, limit: int
     ) -> tuple[Sequence[Coupon], int]:

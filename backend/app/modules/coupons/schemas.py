@@ -64,6 +64,21 @@ class CouponCreate(BaseModel):
     expires_at: Moment | None = None
 
 
+class CouponPatch(BaseModel):
+    """Only the fields that are sent change (`exclude_unset`). Null clears `max_uses`,
+    `starts_at` and `expires_at`; for the other fields None is just the unused default."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: CouponType = Field(default=None)
+    value: Amount = Field(default=None)
+    min_order: MinOrder = Field(default=None)
+    is_active: bool = Field(default=None)
+    max_uses: MaxUses | None = None
+    starts_at: Moment | None = None
+    expires_at: Moment | None = None
+
+
 class CouponOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
