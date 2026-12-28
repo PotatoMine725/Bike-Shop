@@ -117,19 +117,19 @@ export function AdminProductList() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{messages.products}</h1>
-        {isDemo && (
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isDemo && (
             <span className="rounded-sm border border-[color:var(--admin-color-border)] px-2.5 py-1 text-xs font-medium text-[color:var(--admin-color-muted)]">
               {messages.adminProductDemo}
             </span>
-            <Link
-              to="/admin/products/new"
-              className="inline-flex min-h-10 items-center rounded-sm bg-[var(--admin-color-brand)] px-4 text-sm font-semibold text-[color:var(--admin-color-text)] hover:bg-[var(--admin-color-accent)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-color-focus)]"
-            >
-              {messages.productCreate.title}
-            </Link>
-          </div>
-        )}
+          )}
+          <Link
+            to="/admin/products/new"
+            className="inline-flex min-h-10 items-center rounded-sm bg-[var(--admin-color-brand)] px-4 text-sm font-semibold text-[color:var(--admin-color-text)] hover:bg-[var(--admin-color-accent)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-color-focus)]"
+          >
+            {messages.productCreate.title}
+          </Link>
+        </div>
       </div>
       {feedback && (
         <p
@@ -140,74 +140,66 @@ export function AdminProductList() {
         </p>
       )}
       <div className="mt-5 min-w-0 overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]">
-        {!isDemo ? (
-          <p role="status" className="px-4 py-5 text-sm text-[color:var(--admin-color-muted)]">
-            {messages.adminProductUnavailable}
+        <ProductListFilters
+          filters={filters}
+          categories={products.categories}
+          onChange={setFilters}
+          onApply={applyFilters}
+          onReset={resetFilters}
+        />
+        {products.isPending && (
+          <p role="status" className="px-4 py-8 text-sm text-[color:var(--admin-color-muted)]">
+            {messages.adminProductLoading}
           </p>
-        ) : (
+        )}
+        {products.isError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
+            <p role="alert" className="text-sm text-red-700">
+              {messages.adminProductError}
+            </p>
+            <button
+              type="button"
+              onClick={() => void products.refetch()}
+              disabled={products.isFetching}
+              className={pageButtonClass}
+            >
+              {messages.adminProductRetry}
+            </button>
+          </div>
+        )}
+        {products.data && (
           <>
-            <ProductListFilters
-              filters={filters}
-              categories={products.categories}
-              onChange={setFilters}
-              onApply={applyFilters}
-              onReset={resetFilters}
-            />
-            {products.isPending && (
-              <p role="status" className="px-4 py-8 text-sm text-[color:var(--admin-color-muted)]">
-                {messages.adminProductLoading}
+            {products.data.items.length > 0 ? (
+              <ProductListTable
+                products={products.data.items}
+                renderActions={(product) => (
+                  <ProductRowActions
+                    product={product}
+                    editHref={`/admin/products/${product.id}/edit`}
+                    onToggle={async (id, active) => {
+                      await management.mutate({ kind: 'status', productId: id, active })
+                    }}
+                    onDelete={async (id) => {
+                      await management.mutate({ kind: 'delete', productId: id })
+                      setFeedback(messages.productManagement.deleteSuccess(product.name))
+                    }}
+                    onFeedback={setFeedback}
+                  />
+                )}
+              />
+            ) : (
+              <p
+                role="status"
+                className="px-4 py-10 text-center text-sm text-[color:var(--admin-color-muted)]"
+              >
+                {messages.adminProductEmpty}
               </p>
             )}
-            {products.isError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
-                <p role="alert" className="text-sm text-red-700">
-                  {messages.adminProductError}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void products.refetch()}
-                  disabled={products.isFetching}
-                  className={pageButtonClass}
-                >
-                  {messages.adminProductRetry}
-                </button>
-              </div>
-            )}
-            {products.data && (
-              <>
-                {products.data.items.length > 0 ? (
-                  <ProductListTable
-                    products={products.data.items}
-                    renderActions={(product) => (
-                      <ProductRowActions
-                        product={product}
-                        editHref={`/admin/products/${product.id}/edit`}
-                        onToggle={async (id, active) => {
-                          await management.mutate({ kind: 'status', productId: id, active })
-                        }}
-                        onDelete={async (id) => {
-                          await management.mutate({ kind: 'delete', productId: id })
-                          setFeedback(messages.productManagement.deleteSuccess(product.name))
-                        }}
-                        onFeedback={setFeedback}
-                      />
-                    )}
-                  />
-                ) : (
-                  <p
-                    role="status"
-                    className="px-4 py-10 text-center text-sm text-[color:var(--admin-color-muted)]"
-                  >
-                    {messages.adminProductEmpty}
-                  </p>
-                )}
-                <ProductListPagination
-                  result={products.data}
-                  isUpdating={products.isPlaceholderData}
-                  onPageChange={(page) => setQuery((current) => ({ ...current, page }))}
-                />
-              </>
-            )}
+            <ProductListPagination
+              result={products.data}
+              isUpdating={products.isPlaceholderData}
+              onPageChange={(page) => setQuery((current) => ({ ...current, page }))}
+            />
           </>
         )}
       </div>

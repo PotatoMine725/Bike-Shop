@@ -45,11 +45,7 @@ export function AdminProductEditPage() {
         </div>
       </div>
       <div className="mt-5 max-w-4xl min-w-0 space-y-4">
-        {!isDemo ? (
-          <p role="status" className={notice}>
-            {messages.productManagement.unavailable}
-          </p>
-        ) : management.product.isPending || management.isLoadingOptions ? (
+        {management.product.isPending || management.isLoadingOptions ? (
           <p role="status" className={notice}>
             {messages.adminProductLoading}
           </p>
