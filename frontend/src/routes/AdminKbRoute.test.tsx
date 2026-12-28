@@ -5,8 +5,27 @@ import { MemoryRouter } from 'react-router-dom'
 
 import App from '@/App'
 import * as kbApi from '@/features/admin-kb/api'
+import * as authApi from '@/features/auth/api'
+import { clearAccessToken, setAccessToken } from '@/features/auth/session'
 
 vi.mock('@/features/admin-kb/api')
+
+beforeEach(() => {
+  setAccessToken('test-admin-token')
+  vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
+    id: 'admin-test',
+    username: 'admin',
+    first_name: 'Admin',
+    last_name: 'User',
+    dob: null,
+    roles: ['admin'],
+  })
+})
+
+afterEach(() => {
+  clearAccessToken()
+  vi.restoreAllMocks()
+})
 
 function renderPage(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
