@@ -12,6 +12,7 @@ from sqlalchemy.orm import aliased
 from app.modules.cart.models import CartItem
 from app.modules.orders.models import OrderItem
 
+from .admin_schemas import AdminImageInput
 from .models import Brand, Category, Product, ProductImage, ProductVariant
 from .repository import fold
 
@@ -117,6 +118,22 @@ class AdminCatalogRepository:
             .order_by(image.sort_order, image.id)
         )
         return list((await self.session.execute(stmt)).all())
+
+    async def replace_images(self, product_id: int, images: Sequence[AdminImageInput]) -> None:
+        """Deletes the images not listed, updates the listed ids and inserts the new urls;
+        `sort_order` is the position in the list."""
+        image = ProductImage
+        kept = [i.id for i in images if i.id is not None]
+        await self.session.execute(
+            delete(image).where(image.product_id == product_id, image.id.not_in(kept))
+        )
+        for position, item in enumerate(images):
+            values = {"variant_id": item.variant_id, "sort_order": position}
+            if item.id is None:
+                stmt = insert(image).values(product_id=product_id, url=item.url, **values)
+            else:
+                stmt = update(image).where(image.id == item.id).values(**values)
+            await self.session.execute(stmt)
 
     async def list_categories(self) -> list[Row]:
         stmt = select(*Category.__table__.c).order_by(Category.id)
