@@ -23,10 +23,14 @@ export function OrderStatusBadge({ status }: { status: AdminOrderStatus }) {
 }
 
 export function OrderPaymentLabel({ state }: { state: OrderPaymentState }) {
+  const tone =
+    state === 'paid'
+      ? 'text-green-800'
+      : state === 'review'
+        ? 'text-amber-800'
+        : 'text-[color:var(--admin-color-muted)]'
   return (
-    <span
-      className={`text-xs font-medium whitespace-nowrap ${state === 'paid' ? 'text-green-800' : 'text-[color:var(--admin-color-muted)]'}`}
-    >
+    <span className={`text-xs font-medium whitespace-nowrap ${tone}`}>
       {messages.adminOrderManagement.paymentLabels[state]}
     </span>
   )

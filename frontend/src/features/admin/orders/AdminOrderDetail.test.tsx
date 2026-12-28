@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AdminOrderDetail } from './AdminOrderDetail'
+import * as ordersApi from './api'
 import { changeMockOrderStatus, getMockAdminOrder, refundMockOrder } from './mock'
 
 vi.mock('./mock', async (importOriginal) => {
@@ -17,12 +18,16 @@ vi.mock('./mock', async (importOriginal) => {
 })
 beforeEach(async () => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const actual = await vi.importActual<typeof import('./mock')>('./mock')
   vi.mocked(getMockAdminOrder).mockReset().mockImplementation(actual.getMockAdminOrder)
   vi.mocked(changeMockOrderStatus).mockReset().mockImplementation(actual.changeMockOrderStatus)
   vi.mocked(refundMockOrder).mockReset().mockImplementation(actual.refundMockOrder)
 })
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 function renderDetail(id: string) {
   const client = new QueryClient({
@@ -149,17 +154,18 @@ test('keeps the previous status and allows retry on a mutation error', async () 
   ).toBeInTheDocument()
 })
 
-test('shows missing and production integration states without management actions', async () => {
+test('shows missing state without management actions and uses real API outside mock mode', async () => {
   const { unmount } = renderDetail('missing')
   expect(await screen.findByText('Không tìm thấy đơn hàng.')).toBeInTheDocument()
   unmount()
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
   vi.mocked(getMockAdminOrder).mockClear()
+  const getSpy = vi.spyOn(ordersApi, 'getAdminOrder').mockResolvedValueOnce(null)
   renderDetail('2')
-  expect(
-    screen.getByText('Chi tiết đơn hàng sẽ hiển thị khi API được tích hợp.'),
-  ).toBeInTheDocument()
+  expect(await screen.findByText('Không tìm thấy đơn hàng.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Xử lý đơn hàng' })).not.toBeInTheDocument()
+  expect(getSpy).toHaveBeenCalledExactlyOnceWith(2)
   expect(getMockAdminOrder).not.toHaveBeenCalled()
 })
 
@@ -259,4 +265,70 @@ test('rejects inconsistent detail before exposing shipment or refund controls', 
   expect(await screen.findByRole('alert')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Bắt đầu xử lý' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Hoàn tiền' })).not.toBeInTheDocument()
+})
+
+test('shows a retry refund button in real API mode when status is refunding and stripe_refund_id is null, plus review_reason and system actor', async () => {
+  const user = userEvent.setup()
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const refundingOrder = {
+    id: 55,
+    code: 'BK2612-0055',
+    created_at: '2026-12-25T10:00:00+07:00',
+    status: 'refunding' as const,
+    total: 9_900_000,
+    subtotal: 9_900_000,
+    discount: 0,
+    shipping_fee: 0,
+    contact_email: null,
+    note: null,
+    user: { id: '550e8400-e29b-41d4-a716-446655440000', username: 'khach55', email: null },
+    shipping_address: {
+      recipient: 'Nguyễn Văn B',
+      phone: '0901234567',
+      line: '123 Đường Mẫu',
+      ward: 'Phường 1',
+      district: null,
+      province: 'TP.HCM',
+    },
+    items: [
+      {
+        id: 'item-1',
+        product_name: 'Xe đạp Road',
+        variant_label: 'M / Đen',
+        unit_price: 9_900_000,
+        quantity: 1,
+      },
+    ],
+    payment: {
+      status: 'paid' as const,
+      review_reason: 'Stripe timeout before refund id',
+      stripe_refund_id: null,
+    },
+    history: [
+      {
+        from_status: null,
+        to_status: 'pending_payment' as const,
+        changed_by: null,
+        created_at: '2026-12-25T10:00:00+07:00',
+      },
+    ],
+  }
+  vi.spyOn(ordersApi, 'getAdminOrder').mockResolvedValue(refundingOrder)
+  const refundSpy = vi.spyOn(ordersApi, 'refundAdminOrder').mockResolvedValueOnce({
+    ...refundingOrder,
+    payment: { ...refundingOrder.payment, stripe_refund_id: 're_123' },
+  })
+
+  renderDetail('55')
+
+  expect(await screen.findByText('Stripe timeout before refund id')).toBeInTheDocument()
+  expect(screen.getByText('Hệ thống')).toBeInTheDocument()
+  const retryButton = screen.getByRole('button', { name: 'Thử lại' })
+  await user.click(retryButton)
+  await user.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xác nhận hoàn tiền' }),
+  )
+  expect(refundSpy).toHaveBeenCalledExactlyOnceWith(55)
+  expect(getMockAdminOrder).not.toHaveBeenCalled()
 })

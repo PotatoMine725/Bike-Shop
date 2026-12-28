@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react'
 import { messages } from '@/lib/messages'
 import { formatOrderMoney } from './format'
 import { OrderConfirmationDialog } from './OrderConfirmationDialog'
-import { allowedNextStatuses, canRefundOrder } from './orderWorkflow'
+import { allowedNextStatuses, canRefundOrder, canRetryRefund } from './orderWorkflow'
 import type { AdminOrder, AdminOrderStatus } from './types'
 
 interface OrderActionsProps {
@@ -24,6 +24,8 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
     [confirmation, setConfirmation] = useState<'cancel' | 'refund' | null>(null)
   const statuses = allowedNextStatuses(order.status)
   const refund = canRefundOrder(order)
+  const retryRefund = canRetryRefund(order)
+  const showRefund = refund || retryRefund
   const labels: Partial<Record<AdminOrderStatus, string>> = {
     processing: m.startProcessing,
     shipping: m.startShipping,
@@ -80,7 +82,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
           {feedback}
         </p>
       )}
-      {statuses.length === 0 && !refund ? (
+      {statuses.length === 0 && !showRefund ? (
         <p className="mt-3 text-sm text-[color:var(--admin-color-muted)]">{m.noActions}</p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -111,7 +113,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
               {m.cancelOrder}
             </button>
           )}
-          {refund && (
+          {showRefund && (
             <button
               type="button"
               disabled={pending || confirmation !== null}
@@ -122,7 +124,7 @@ export function OrderActions({ order, onChangeStatus, onRefund }: OrderActionsPr
               }}
               className={`${button} text-[color:var(--admin-color-accent)] hover:bg-[var(--admin-color-background)]`}
             >
-              {m.refund}
+              {retryRefund ? m.retryRefund : m.refund}
             </button>
           )}
         </div>

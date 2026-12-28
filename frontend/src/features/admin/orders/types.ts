@@ -9,7 +9,16 @@ export const ADMIN_ORDER_STATUSES = [
   'refunded',
 ] as const
 export type AdminOrderStatus = (typeof ADMIN_ORDER_STATUSES)[number]
-export type OrderPaymentState = 'unpaid' | 'paid' | 'refunded'
+export type OrderPaymentState = 'unpaid' | 'pending' | 'paid' | 'cancelled' | 'refunded' | 'review'
+
+export interface AdminOrderPayment {
+  status: OrderPaymentState
+  review_reason?: string | null
+  stripe_payment_intent_id?: string | null
+  stripe_refund_id?: string | null
+  paid_at?: string | null
+  refunded_at?: string | null
+}
 
 export interface AdminOrderItem {
   id: string
@@ -22,7 +31,7 @@ export interface AdminOrderItem {
 export interface AdminOrderHistory {
   from_status: AdminOrderStatus | null
   to_status: AdminOrderStatus
-  changed_by: string
+  changed_by: string | null
   created_at: string
 }
 
@@ -33,13 +42,13 @@ export interface AdminOrderSummary {
   status: AdminOrderStatus
   payment_status: OrderPaymentState
   total: number
-  contact_email: string
+  contact_email: string | null
   recipient: string
 }
 
 export interface AdminOrder extends Omit<AdminOrderSummary, 'payment_status' | 'recipient'> {
-  payment: { status: OrderPaymentState }
-  user: { id: number; username: string; email: string } | null
+  payment: AdminOrderPayment
+  user: { id: string | number; username: string; email: string | null } | null
   shipping_address: {
     recipient: string
     phone: string
@@ -52,7 +61,7 @@ export interface AdminOrder extends Omit<AdminOrderSummary, 'payment_status' | '
   subtotal: number
   discount: number
   shipping_fee: number
-  note: string
+  note: string | null
   history: AdminOrderHistory[]
 }
 

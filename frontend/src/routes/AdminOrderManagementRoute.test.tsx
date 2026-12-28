@@ -17,7 +17,10 @@ function renderPage(path: string) {
     </QueryClientProvider>,
   )
 }
-beforeEach(() => vi.stubEnv('DEV', true))
+beforeEach(() => {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
+})
 afterEach(() => vi.unstubAllEnvs())
 
 beforeEach(() => resetDemoOrders())

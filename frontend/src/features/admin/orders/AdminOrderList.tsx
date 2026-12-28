@@ -100,59 +100,51 @@ export function AdminOrderList() {
         )}
       </div>
       <div className="mt-5 min-w-0 overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]">
-        {!isDemo ? (
-          <p role="status" className="px-4 py-5 text-sm text-[color:var(--admin-color-muted)]">
-            {m.unavailable}
+        <OrderListFilters
+          filters={filters}
+          error={error}
+          onChange={setFilters}
+          onApply={apply}
+          onReset={reset}
+        />
+        {orders.isPending && (
+          <p role="status" className="px-4 py-8 text-sm text-[color:var(--admin-color-muted)]">
+            {m.loading}
           </p>
-        ) : (
-          <>
-            <OrderListFilters
-              filters={filters}
-              error={error}
-              onChange={setFilters}
-              onApply={apply}
-              onReset={reset}
-            />
-            {orders.isPending && (
-              <p role="status" className="px-4 py-8 text-sm text-[color:var(--admin-color-muted)]">
-                {m.loading}
+        )}
+        {orders.isError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
+            <p role="alert" className="text-sm text-red-700">
+              {m.error}
+            </p>
+            <button
+              type="button"
+              disabled={orders.isFetching}
+              onClick={() => void orders.refetch()}
+              className={buttonClass}
+            >
+              {m.retry}
+            </button>
+          </div>
+        )}
+        {orders.data && (
+          <div aria-busy={orders.isPlaceholderData}>
+            {orders.data.items.length > 0 ? (
+              <OrderListTable orders={orders.data.items} />
+            ) : (
+              <p
+                role="status"
+                className="px-4 py-10 text-center text-sm text-[color:var(--admin-color-muted)]"
+              >
+                {m.empty}
               </p>
             )}
-            {orders.isError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
-                <p role="alert" className="text-sm text-red-700">
-                  {m.error}
-                </p>
-                <button
-                  type="button"
-                  disabled={orders.isFetching}
-                  onClick={() => void orders.refetch()}
-                  className={buttonClass}
-                >
-                  {m.retry}
-                </button>
-              </div>
-            )}
-            {orders.data && (
-              <div aria-busy={orders.isPlaceholderData}>
-                {orders.data.items.length > 0 ? (
-                  <OrderListTable orders={orders.data.items} />
-                ) : (
-                  <p
-                    role="status"
-                    className="px-4 py-10 text-center text-sm text-[color:var(--admin-color-muted)]"
-                  >
-                    {m.empty}
-                  </p>
-                )}
-                <OrderPagination
-                  result={orders.data}
-                  updating={orders.isPlaceholderData}
-                  onPage={(page) => setQuery((current) => ({ ...current, page }))}
-                />
-              </div>
-            )}
-          </>
+            <OrderPagination
+              result={orders.data}
+              updating={orders.isPlaceholderData}
+              onPage={(page) => setQuery((current) => ({ ...current, page }))}
+            />
+          </div>
         )}
       </div>
     </>
