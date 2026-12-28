@@ -1,3 +1,4 @@
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -8,11 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.chatbot.errors import ApiError
 from app.modules.coupons.models import Coupon
 from app.modules.coupons.repository import CouponRepository
-from app.modules.coupons.schemas import CouponCreate, CouponOut
+from app.modules.coupons.schemas import CouponCreate, CouponOut, CouponPage
 
 CONSTRAINT_ERRORS = {
     "uq_coupons_code": ApiError(409, "coupon_code_taken", "Mã giảm giá này đã tồn tại."),
 }
+
+
+NOT_FOUND = ApiError(404, "coupon_not_found", "Không tìm thấy mã giảm giá.")
+_CODE_PART = re.compile(r"[A-Z0-9_-]+")
 
 
 @asynccontextmanager
@@ -56,4 +61,23 @@ class AdminCouponService:
         async with _saving(self.session):
             self.repo.add(coupon)
         await self.session.refresh(coupon)  # server defaults, times as stored
+        return CouponOut.model_validate(coupon)
+
+    async def list(self, q: str | None, page: int, page_size: int) -> CouponPage:
+        part = (q or "").strip().upper() or None
+        coupons, total = [], 0
+        # A character that no code can have matches nothing (and NUL would fail in the DB).
+        if part is None or _CODE_PART.fullmatch(part):
+            coupons, total = await self.repo.list_newest(part, (page - 1) * page_size, page_size)
+        return CouponPage(
+            items=[CouponOut.model_validate(c) for c in coupons],
+            page=page,
+            page_size=page_size,
+            total=total,
+        )
+
+    async def get(self, coupon_id: int) -> CouponOut:
+        coupon = await self.repo.get(coupon_id)
+        if coupon is None:
+            raise NOT_FOUND
         return CouponOut.model_validate(coupon)

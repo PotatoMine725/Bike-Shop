@@ -78,3 +78,10 @@ class CouponOut(BaseModel):
     starts_at: datetime | None
     expires_at: datetime | None
     created_at: datetime
+
+
+class CouponPage(BaseModel):
+    items: list[CouponOut]
+    page: int
+    page_size: int
+    total: int

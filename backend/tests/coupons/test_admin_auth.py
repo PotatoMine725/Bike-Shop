@@ -7,6 +7,8 @@ from .conftest import add_coupon, auth, coupon_rows, make_user
 NEW_COUPON = {"code": "NEW10", "type": "percent", "value": 10}
 ENDPOINTS = [
     ("POST", "/api/admin/coupons", NEW_COUPON),
+    ("GET", "/api/admin/coupons", None),
+    ("GET", "/api/admin/coupons/{id}", None),
 ]
 
 
