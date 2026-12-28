@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.modules.coupons.models import Coupon
 
 # Order state machine: see docs of #62 (spec "Máy trạng thái đơn").
 ORDER_STATUSES = (
@@ -38,7 +39,7 @@ def _in(column: str, values: tuple[str, ...]) -> str:
 
 class Order(Base):
     """Money is BIGINT VND. Amounts are computed from DB prices at checkout, never from the
-    client. `coupon_id` has no FK until the coupon module (#56) adds it."""
+    client."""
 
     __tablename__ = "orders"
     __table_args__ = (
@@ -67,7 +68,9 @@ class Order(Base):
     discount: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     shipping_fee: Mapped[int] = mapped_column(BigInteger)
     total: Mapped[int] = mapped_column(BigInteger)
-    coupon_id: Mapped[int | None] = mapped_column(BigInteger)
+    coupon_id: Mapped[int | None] = mapped_column(
+        ForeignKey(Coupon.id, ondelete="RESTRICT", name="fk_orders_coupon_id_coupons")
+    )
     contact_email: Mapped[str] = mapped_column(String(254))
     # {recipient, phone, line, ward, district, province}
     shipping_address: Mapped[dict[str, Any]] = mapped_column(JSONB)
