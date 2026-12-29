@@ -1,0 +1,15 @@
+:80 {
+	root * /srv
+
+	handle /assets/* {
+		file_server
+	}
+
+	handle {
+		route {
+			try_files {path} /index.html
+			header /index.html Cache-Control "no-cache"
+			file_server
+		}
+	}
+}

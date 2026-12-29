@@ -1,10 +1,30 @@
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router-dom'
+
 import { messages } from '@/lib/messages'
+import { AdminChunkLoadError, AdminRouteErrorBoundary } from '@/routes/AdminRouteErrorBoundary'
+import { StoreRoutes } from '@/routes/StoreRoutes'
+
+const AdminRoutes = lazy(() =>
+  import('@/routes/AdminRoutes').catch((error: unknown) => {
+    throw new AdminChunkLoadError(error)
+  }),
+)
 
 export default function App() {
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-bold">{messages.appName}</h1>
-      <p className="mt-2 text-gray-600">{messages.tagline}</p>
-    </main>
+    <Routes>
+      <Route
+        path="/admin/*"
+        element={
+          <AdminRouteErrorBoundary>
+            <Suspense fallback={<p role="status">{messages.adminLoading}</p>}>
+              <AdminRoutes />
+            </Suspense>
+          </AdminRouteErrorBoundary>
+        }
+      />
+      <Route path="/*" element={<StoreRoutes />} />
+    </Routes>
   )
 }

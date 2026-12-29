@@ -38,6 +38,8 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: frontend
+          build-args: |
+            VITE_FACEBOOK_APP_ID=${{ vars.FACEBOOK_APP_ID }}
           push: true
           tags: |
             ${{ env.IMAGE_PREFIX }}-frontend:${{ github.sha }}
@@ -56,11 +58,15 @@ jobs:
           ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" "
             set -e
             cd ~/bike-shop
+            # Compose and Caddy config live in this checkout: bring them up to date first.
+            git pull --ff-only origin main
             export IMAGE_TAG=$IMAGE_TAG
             docker compose -f infra/docker-compose.prod.yml pull
             docker compose -f infra/docker-compose.prod.yml up -d db redis
             docker compose -f infra/docker-compose.prod.yml run --rm api alembic upgrade head
             docker compose -f infra/docker-compose.prod.yml up -d
+            # Caddy does not watch its Caddyfile.
+            docker compose -f infra/docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile
           "
       - name: Health check
         run: curl --fail --connect-timeout 5 --max-time 15 --retry 5 --retry-delay 5 --retry-all-errors "https://${{ secrets.VPS_HOST }}/api/health"

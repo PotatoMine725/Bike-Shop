@@ -1,0 +1,205 @@
+import asyncio
+import re
+import uuid
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.core.security import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from app.modules.auth.facebook import verify_facebook_access_token
+from app.modules.auth.google import GoogleIdentity, verify_google_id_token
+from app.modules.auth.models import ADMIN_ROLE, CUSTOMER_ROLE, User
+from app.modules.auth.repository import UserRepository
+from app.modules.auth.schemas import (
+    ChangePasswordRequest,
+    FirstAdmin,
+    LoginRequest,
+    RegisterRequest,
+)
+
+
+class AuthConflictError(Exception):
+    pass
+
+
+class InvalidCredentialsError(Exception):
+    pass
+
+
+class PasswordChangeError(Exception):
+    pass
+
+
+class GoogleAccountConflict(Exception):
+    pass
+
+
+class FacebookAccountConflict(Exception):
+    pass
+
+
+class FirstAdminError(Exception):
+    """The first admin was not created; the message is safe to print."""
+
+
+class AuthService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+        self.repository = UserRepository(session)
+
+    async def register(self, request: RegisterRequest) -> User:
+        if await self.repository.get_by_username(request.username):
+            raise AuthConflictError
+
+        user = User(
+            id=str(uuid.uuid4()),
+            username=request.username,
+            password=hash_password(request.password),
+            first_name=request.first_name,
+            last_name=request.last_name,
+            dob=request.dob,
+        )
+        try:
+            await self.repository.insert(user)
+        except IntegrityError as exc:
+            raise AuthConflictError from exc
+        # Outside the `try`: a missing role must not be reported as a taken username.
+        await self.repository.grant_role(user.id, CUSTOMER_ROLE)
+        await self.session.commit()
+        return user
+
+    async def create_first_admin(self, data: FirstAdmin) -> bool:
+        """True if the account was created, False if this username already is an admin."""
+        # Concurrent runs queue on this row lock, so the checks below see each other's result.
+        if not await self.repository.lock_role(ADMIN_ROLE):
+            raise FirstAdminError(
+                f"Role '{ADMIN_ROLE}' does not exist. Run `alembic upgrade head` first."
+            )
+        existing = await self.repository.get_by_username(data.username)
+        if existing is not None and await self.repository.has_role(existing.id, ADMIN_ROLE):
+            return False
+        if await self.repository.role_is_held(ADMIN_ROLE):
+            raise FirstAdminError("An admin account already exists. Nothing was changed.")
+
+        taken = FirstAdminError(
+            f"Username '{data.username}' is already taken by a non-admin account. "
+            "Nothing was changed."
+        )
+        if existing is not None:
+            raise taken
+        user = User(
+            id=str(uuid.uuid4()),
+            username=data.username,
+            password=hash_password(data.password),
+        )
+        try:
+            await self.repository.insert(user)
+        except IntegrityError as exc:  # registered between the lookup and the insert
+            raise taken from exc
+        await self.repository.grant_role(user.id, ADMIN_ROLE)
+        await self.session.commit()
+        return True
+
+    async def login(self, request: LoginRequest) -> tuple[User, str]:
+        user = await self.repository.get_by_username(request.username)
+        if user is None or not verify_password(request.password, user.password):
+            raise InvalidCredentialsError
+        return user, create_access_token(user.id, user.username)
+
+    async def login_with_google(self, token: str) -> tuple[User, str]:
+        identity = await asyncio.to_thread(
+            verify_google_id_token, token, get_settings().google_client_id
+        )
+        google_email = identity.email.strip().lower()
+        user = await self.repository.get_by_google_sub(identity.subject)
+        if user is not None:
+            return user, create_access_token(user.id, user.username)
+
+        if await self.repository.get_by_email(google_email):
+            raise GoogleAccountConflict
+
+        user = User(
+            id=str(uuid.uuid4()),
+            username=self._google_username(identity),
+            password=None,
+            email=google_email,
+            google_sub=identity.subject,
+            first_name=identity.first_name,
+            last_name=identity.last_name,
+        )
+        try:
+            await self.repository.insert(user)
+            await self.repository.grant_role(user.id, CUSTOMER_ROLE)
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            user = await self.repository.get_by_google_sub(identity.subject)
+            if user is not None:
+                return user, create_access_token(user.id, user.username)
+            if await self.repository.get_by_email(google_email):
+                raise GoogleAccountConflict from None
+            raise
+
+        return user, create_access_token(user.id, user.username)
+
+    async def login_with_facebook(self, token: str) -> tuple[User, str]:
+        settings = get_settings()
+        identity = await verify_facebook_access_token(
+            token, settings.facebook_app_id, settings.facebook_app_secret
+        )
+        facebook_email = identity.email.strip().lower() if identity.email else None
+        user = await self.repository.get_by_facebook_id(identity.subject)
+        if user is not None:
+            return user, create_access_token(user.id, user.username)
+
+        if facebook_email and await self.repository.get_by_email(facebook_email):
+            raise FacebookAccountConflict
+
+        user = User(
+            id=str(uuid.uuid4()),
+            username=self._facebook_username(),
+            email=facebook_email,
+            facebook_id=identity.subject,
+            first_name=identity.first_name,
+            last_name=identity.last_name,
+        )
+        try:
+            await self.repository.insert(user)
+            await self.repository.grant_role(user.id, CUSTOMER_ROLE)
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            user = await self.repository.get_by_facebook_id(identity.subject)
+            if user is not None:
+                return user, create_access_token(user.id, user.username)
+            if facebook_email and await self.repository.get_by_email(facebook_email):
+                raise FacebookAccountConflict from None
+            raise
+
+        return user, create_access_token(user.id, user.username)
+
+    @staticmethod
+    def _google_username(identity: GoogleIdentity) -> str:
+        local_part = identity.email.partition("@")[0].lower()
+        base = re.sub(r"[^a-z0-9._-]+", "-", local_part).strip(".-_") or "google-user"
+        return f"{base[:180]}-{uuid.uuid4().hex[:12]}"
+
+    @staticmethod
+    def _facebook_username() -> str:
+        return f"facebook-user-{uuid.uuid4().hex[:24]}"
+
+    async def change_password(self, user: User, request: ChangePasswordRequest) -> None:
+        if not verify_password(request.current_password, user.password):
+            raise PasswordChangeError("Current password is incorrect")
+        if request.new_password != request.confirm_password:
+            raise PasswordChangeError("New password and confirmation do not match")
+        if verify_password(request.new_password, user.password):
+            raise PasswordChangeError("New password must differ from current password")
+
+        user.password = hash_password(request.new_password)
+        await self.session.commit()

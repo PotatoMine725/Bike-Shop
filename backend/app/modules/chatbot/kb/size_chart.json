@@ -1,0 +1,168 @@
+{
+  "road": [
+    {
+      "min_cm": 150,
+      "max_cm": 160,
+      "size": "XS",
+      "note": "Khung 47–49 cm. Phù hợp người nhỏ nhắn."
+    },
+    {
+      "min_cm": 160,
+      "max_cm": 168,
+      "size": "S",
+      "note": "Khung 50–52 cm."
+    },
+    {
+      "min_cm": 168,
+      "max_cm": 176,
+      "size": "M",
+      "note": "Khung 53–54 cm, size phổ biến nhất."
+    },
+    {
+      "min_cm": 176,
+      "max_cm": 184,
+      "size": "L",
+      "note": "Khung 55–56 cm."
+    },
+    {
+      "min_cm": 184,
+      "max_cm": 192,
+      "size": "XL",
+      "note": "Khung 57–58 cm."
+    },
+    {
+      "min_cm": 192,
+      "max_cm": 210,
+      "size": "XXL",
+      "note": "Khung 59–61 cm. Người rất cao."
+    }
+  ],
+  "mtb": [
+    {
+      "min_cm": 150,
+      "max_cm": 160,
+      "size": "XS",
+      "note": "Khung 14 inch."
+    },
+    {
+      "min_cm": 160,
+      "max_cm": 168,
+      "size": "S",
+      "note": "Khung 15–16 inch."
+    },
+    {
+      "min_cm": 168,
+      "max_cm": 178,
+      "size": "M",
+      "note": "Khung 17–18 inch, size phổ biến nhất."
+    },
+    {
+      "min_cm": 178,
+      "max_cm": 188,
+      "size": "L",
+      "note": "Khung 19–20 inch."
+    },
+    {
+      "min_cm": 188,
+      "max_cm": 210,
+      "size": "XL",
+      "note": "Khung 21 inch trở lên."
+    }
+  ],
+  "touring": [
+    {
+      "min_cm": 150,
+      "max_cm": 162,
+      "size": "XS",
+      "note": "Khung 46–48 cm."
+    },
+    {
+      "min_cm": 162,
+      "max_cm": 170,
+      "size": "S",
+      "note": "Khung 50–52 cm."
+    },
+    {
+      "min_cm": 170,
+      "max_cm": 178,
+      "size": "M",
+      "note": "Khung 53–54 cm."
+    },
+    {
+      "min_cm": 178,
+      "max_cm": 186,
+      "size": "L",
+      "note": "Khung 55–57 cm."
+    },
+    {
+      "min_cm": 186,
+      "max_cm": 210,
+      "size": "XL",
+      "note": "Khung 58–60 cm."
+    }
+  ],
+  "hybrid": [
+    {
+      "min_cm": 150,
+      "max_cm": 160,
+      "size": "XS",
+      "note": "Khung 15 inch."
+    },
+    {
+      "min_cm": 160,
+      "max_cm": 170,
+      "size": "S",
+      "note": "Khung 16–17 inch."
+    },
+    {
+      "min_cm": 170,
+      "max_cm": 180,
+      "size": "M",
+      "note": "Khung 18–19 inch, size phổ biến nhất."
+    },
+    {
+      "min_cm": 180,
+      "max_cm": 190,
+      "size": "L",
+      "note": "Khung 20–21 inch."
+    },
+    {
+      "min_cm": 190,
+      "max_cm": 210,
+      "size": "XL",
+      "note": "Khung 22 inch trở lên."
+    }
+  ],
+  "kids": [
+    {
+      "min_cm": 80,
+      "max_cm": 95,
+      "size": "12 inch",
+      "note": "Bánh 12 inch, khoảng 2–3 tuổi."
+    },
+    {
+      "min_cm": 95,
+      "max_cm": 110,
+      "size": "14 inch",
+      "note": "Bánh 14 inch, khoảng 3–4 tuổi."
+    },
+    {
+      "min_cm": 110,
+      "max_cm": 125,
+      "size": "16 inch",
+      "note": "Bánh 16 inch, khoảng 4–6 tuổi."
+    },
+    {
+      "min_cm": 125,
+      "max_cm": 140,
+      "size": "20 inch",
+      "note": "Bánh 20 inch, khoảng 6–9 tuổi."
+    },
+    {
+      "min_cm": 140,
+      "max_cm": 150,
+      "size": "24 inch",
+      "note": "Bánh 24 inch, khoảng 9–12 tuổi."
+    }
+  ]
+}

@@ -6,8 +6,14 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import get_settings
 from app.db.base import Base
 
-# Import model modules here so autogenerate sees them, e.g.:
-# from app.modules.users import models as _users  # noqa: F401
+# Import model modules here so autogenerate sees them.
+from app.modules.auth import models as _auth  # noqa: F401
+from app.modules.cart import models as _cart  # noqa: F401
+from app.modules.catalog import models as _catalog  # noqa: F401
+from app.modules.chatbot import models as _chatbot  # noqa: F401
+from app.modules.coupons import models as _coupons  # noqa: F401
+from app.modules.orders import models as _orders  # noqa: F401
+from app.modules.payments import models as _payments  # noqa: F401
 
 target_metadata = Base.metadata
 
