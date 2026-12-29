@@ -80,7 +80,11 @@ const managementRoutes = [
   ['/admin/users', 'Người dùng'],
 ] as const
 
+afterEach(() => vi.unstubAllEnvs())
+
 test('opens the functional product list from the admin sidebar', async () => {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const user = userEvent.setup()
   renderPage('/admin')
   const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })
