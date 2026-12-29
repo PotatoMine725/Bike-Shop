@@ -40,6 +40,7 @@ jobs:
           context: frontend
           build-args: |
             VITE_FACEBOOK_APP_ID=${{ vars.FACEBOOK_APP_ID }}
+            VITE_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
           push: true
           tags: |
             ${{ env.IMAGE_PREFIX }}-frontend:${{ github.sha }}
