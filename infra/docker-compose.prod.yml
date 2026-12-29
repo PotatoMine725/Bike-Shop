@@ -1,10 +1,13 @@
 # Production stack. Run from the repo root on the VPS:
 #   IMAGE_TAG=<commit sha> docker compose -f infra/docker-compose.prod.yml up -d
-# Needs a .env at the repo root. If the GHCR packages are private, run once on the VPS:
+# Needs a .env at the repo root, with infra/.env linked to it (bootstrap-vps.sh does this) so
+# docker compose can read SITE_ADDRESS. If the GHCR packages are private, run once on the VPS:
 #   echo <PAT with read:packages> | docker login ghcr.io -u <user> --password-stdin
 services:
   caddy:
     image: caddy:2
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env (see infra/bootstrap-vps.sh)}
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     volumes:
