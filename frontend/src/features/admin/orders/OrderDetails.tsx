@@ -121,7 +121,7 @@ export function OrderCustomer({ order }: { order: AdminOrder }) {
         <div>
           <p className="text-xs text-[color:var(--admin-color-muted)]">{m.customer}</p>
           <p className="font-medium">{order.user?.username ?? order.shipping_address.recipient}</p>
-          <p>{order.contact_email}</p>
+          {order.contact_email && <p>{order.contact_email}</p>}
         </div>
         <div>
           <p className="text-xs text-[color:var(--admin-color-muted)]">{m.recipient}</p>
@@ -167,6 +167,12 @@ export function OrderPayment({ order }: { order: AdminOrder }) {
             <OrderPaymentLabel state={order.payment.status} />
           </dd>
         </div>
+        {order.payment.review_reason && (
+          <div className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <dt className="font-semibold">{m.reviewReason}</dt>
+            <dd className="mt-1">{order.payment.review_reason}</dd>
+          </div>
+        )}
       </dl>
     </section>
   )
@@ -204,7 +210,9 @@ export function OrderHistory({ order }: { order: AdminOrder }) {
             >
               {formatOrderDateTime(entry.created_at)}
             </time>
-            <p className="text-xs text-[color:var(--admin-color-muted)]">{entry.changed_by}</p>
+            <p className="text-xs text-[color:var(--admin-color-muted)]">
+              {entry.changed_by ?? m.systemActor}
+            </p>
           </li>
         ))}
       </ol>

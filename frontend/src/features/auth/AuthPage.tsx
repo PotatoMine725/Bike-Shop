@@ -82,7 +82,19 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const registered = (location.state as { registered?: boolean } | null)?.registered === true
+  const authState = location.state as {
+    registered?: boolean
+    sessionExpired?: boolean
+    from?: unknown
+  } | null
+  const registered = authState?.registered === true
+  const sessionExpired = authState?.sessionExpired === true
+  const redirectTarget =
+    typeof authState?.from === 'string' &&
+    authState.from.startsWith('/') &&
+    !authState.from.startsWith('//')
+      ? authState.from
+      : '/'
 
   async function handleGoogleCredential(idToken: string) {
     setBusy(true)
@@ -90,7 +102,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       const response = await exchangeGoogleIdToken(idToken)
       useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-      navigate('/', { replace: true })
+      navigate(redirectTarget, { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.googleLoginFailure)
     } finally {
@@ -104,7 +116,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       const response = await exchangeFacebookAccessToken(accessToken)
       useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-      navigate('/', { replace: true })
+      navigate(redirectTarget, { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.facebookLoginFailure)
     } finally {
@@ -125,7 +137,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       if (mode === 'login') {
         const response = await loginWithPassword(username.trim(), password)
         useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-        navigate('/', { replace: true })
+        navigate(redirectTarget, { replace: true })
         return
       }
 
@@ -255,6 +267,15 @@ export function AuthPage({ mode }: AuthPageProps) {
               className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
             >
               {messages.registerSuccess}
+            </p>
+          )}
+
+          {sessionExpired && !isRegister && (
+            <p
+              role="alert"
+              className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+            >
+              {messages.sessionExpired}
             </p>
           )}
 

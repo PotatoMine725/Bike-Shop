@@ -1,7 +1,33 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 
+import { isMockApiEnabled } from '@/api/dataMode'
+
+import {
+  createAdminVariant,
+  deleteAdminProduct,
+  deleteAdminVariant,
+  getAdminProduct,
+  listAdminBrands,
+  listAdminCategories,
+  replaceAdminProductImages,
+  setAdminProductStatus,
+  updateAdminProduct,
+  updateAdminVariant,
+  uploadAdminImage,
+} from '../api'
 import type { ProductCreateData } from '../create/productCreate'
-import type { ImageDirection } from '../images/productImage'
+import {
+  moveProductImage,
+  orderedProductImages,
+  type ImageDirection,
+} from '../images/productImage'
+import type { AdminProductDetail } from '../types'
 import type { VariantData } from '../variants/variant'
 
 export type ProductOperation = { productId: string } & (
@@ -49,34 +75,129 @@ async function applyMockOperation(operation: ProductOperation): Promise<void> {
   }
 }
 
+async function resolveCurrentProduct(
+  client: QueryClient,
+  productId: string,
+): Promise<AdminProductDetail | null> {
+  const cached = client.getQueryData<AdminProductDetail | null>([
+    'admin',
+    'products',
+    'detail',
+    productId,
+  ])
+  if (cached) return cached
+  return getAdminProduct(productId)
+}
+
+async function applyApiOperation(
+  operation: ProductOperation,
+  client: QueryClient,
+): Promise<void> {
+  switch (operation.kind) {
+    case 'update':
+      await updateAdminProduct(operation.productId, operation.data)
+      break
+    case 'status':
+      await setAdminProductStatus(operation.productId, operation.active)
+      break
+    case 'delete':
+      await deleteAdminProduct(operation.productId)
+      break
+    case 'saveVariant': {
+      if (operation.variantId) {
+        const detail = await resolveCurrentProduct(client, operation.productId)
+        const previousStock = detail?.variants.find((v) => v.id === operation.variantId)?.stock
+        await updateAdminVariant(operation.variantId, operation.data, previousStock)
+      } else {
+        await createAdminVariant(operation.productId, operation.data)
+      }
+      break
+    }
+    case 'deleteVariant':
+      await deleteAdminVariant(operation.variantId)
+      break
+    case 'uploadImage': {
+      const detail = await resolveCurrentProduct(client, operation.productId)
+      const currentImages = orderedProductImages(detail?.images ?? [])
+      const uploadedUrl = await uploadAdminImage(operation.file)
+      await replaceAdminProductImages(operation.productId, [
+        ...currentImages.map((image) => ({ id: image.id, variant_id: image.variant_id })),
+        { url: uploadedUrl, variant_id: operation.variantId },
+      ])
+      break
+    }
+    case 'moveImage': {
+      const detail = await resolveCurrentProduct(client, operation.productId)
+      const reordered = moveProductImage(detail?.images ?? [], operation.imageId, operation.direction)
+      await replaceAdminProductImages(
+        operation.productId,
+        reordered.map((image) => ({ id: image.id, variant_id: image.variant_id })),
+      )
+      break
+    }
+    case 'assignImage': {
+      const detail = await resolveCurrentProduct(client, operation.productId)
+      const updated = orderedProductImages(detail?.images ?? []).map((image) => ({
+        id: image.id,
+        variant_id: image.id === operation.imageId ? operation.variantId : image.variant_id,
+      }))
+      await replaceAdminProductImages(operation.productId, updated)
+      break
+    }
+    case 'deleteImage': {
+      const detail = await resolveCurrentProduct(client, operation.productId)
+      const remaining = orderedProductImages(detail?.images ?? [])
+        .filter((image) => image.id !== operation.imageId)
+        .map((image) => ({ id: image.id, variant_id: image.variant_id }))
+      await replaceAdminProductImages(operation.productId, remaining)
+      break
+    }
+  }
+}
+
 export function useProductManagement(productId?: string) {
   const client = useQueryClient()
-  const isDemo = import.meta.env.DEV
+  const isDemo = import.meta.env.DEV && isMockApiEnabled()
   const product = useQuery({
     queryKey: ['admin', 'products', 'detail', productId],
-    queryFn:
-      import.meta.env.DEV && productId
-        ? async () => (await import('../mock')).getMockAdminProduct(productId)
-        : skipToken,
+    queryFn: productId
+      ? async () => {
+          if (import.meta.env.DEV && isDemo) {
+            return (await import('../mock')).getMockAdminProduct(productId)
+          }
+          return getAdminProduct(productId)
+        }
+      : skipToken,
   })
   const categories = useQuery({
     queryKey: ['admin', 'products', 'categories'],
-    queryFn: import.meta.env.DEV
-      ? async () => (await import('../mock')).mockProductCategories
-      : skipToken,
+    queryFn: async () => {
+      if (import.meta.env.DEV && isDemo) {
+        return (await import('../mock')).mockProductCategories
+      }
+      return listAdminCategories()
+    },
     enabled: Boolean(productId),
     staleTime: Infinity,
   })
   const brands = useQuery({
     queryKey: ['admin', 'products', 'brands'],
-    queryFn: import.meta.env.DEV
-      ? async () => (await import('../mock')).mockProductBrands
-      : skipToken,
+    queryFn: async () => {
+      if (import.meta.env.DEV && isDemo) {
+        return (await import('../mock')).mockProductBrands
+      }
+      return listAdminBrands()
+    },
     enabled: Boolean(productId),
     staleTime: Infinity,
   })
   const mutation = useMutation({
-    mutationFn: import.meta.env.DEV ? applyMockOperation : undefined,
+    mutationFn: async (operation: ProductOperation) => {
+      if (import.meta.env.DEV && isDemo) {
+        return applyMockOperation(operation)
+      }
+      return applyApiOperation(operation, client)
+    },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['admin', 'products'] })
     },
@@ -85,12 +206,12 @@ export function useProductManagement(productId?: string) {
   return {
     product,
     mutate: mutation.mutateAsync,
-    source: isDemo ? ('demo' as const) : ('unavailable' as const),
-    categories: isDemo ? (categories.data ?? []) : [],
-    brands: isDemo ? (brands.data ?? []) : [],
-    isLoadingOptions: isDemo && Boolean(productId) && (categories.isPending || brands.isPending),
-    isOptionsError: isDemo && Boolean(productId) && (categories.isError || brands.isError),
-    isFetchingOptions: isDemo && Boolean(productId) && (categories.isFetching || brands.isFetching),
+    source: isDemo ? ('demo' as const) : ('api' as const),
+    categories: categories.data ?? [],
+    brands: brands.data ?? [],
+    isLoadingOptions: Boolean(productId) && (categories.isPending || brands.isPending),
+    isOptionsError: Boolean(productId) && (categories.isError || brands.isError),
+    isFetchingOptions: Boolean(productId) && (categories.isFetching || brands.isFetching),
     refetchOptions: async () => {
       await Promise.all([categories.refetch(), brands.refetch()])
     },

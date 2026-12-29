@@ -123,9 +123,8 @@ async def test_constraints_and_foreign_keys(engine):
         "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE",
         "FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL",
         "FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL",
+        "FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE RESTRICT",
     }
-    # coupon_id has no FK until #56.
-    assert not any("coupon_id" in d for t, d in c.values() if t == "f")
 
 
 async def test_indexes(engine):

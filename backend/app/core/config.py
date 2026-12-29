@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 
+    # cloudinary://<api_key>:<api_secret>@<cloud_name>; image upload is off without it.
+    cloudinary_url: str = Field(default="", repr=False)
+
     def auth_secret(self) -> str:
         return self.jwt_secret_key or self.jwt_secret
 

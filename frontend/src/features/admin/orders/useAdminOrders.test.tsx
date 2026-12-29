@@ -1,8 +1,8 @@
-import { resetDemoOrders } from './mock'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { getMockAdminOrder, getMockAdminOrders, changeMockOrderStatus } from './mock'
+import * as ordersApi from './api'
+import { changeMockOrderStatus, getMockAdminOrder, getMockAdminOrders, resetDemoOrders } from './mock'
 import { defaultOrderQuery } from './types'
 import { useAdminOrder, useAdminOrderActions, useAdminOrders } from './useAdminOrders'
 
@@ -28,9 +28,13 @@ function setup() {
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
-beforeEach(() => resetDemoOrders())
+beforeEach(() => {
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
+  resetDemoOrders()
+})
 
 test('loads list and detail, then refreshes both queries after a status mutation', async () => {
   vi.stubEnv('DEV', true)
@@ -58,8 +62,19 @@ test('loads list and detail, then refreshes both queries after a status mutation
   expect(getMockAdminOrder).toHaveBeenCalledTimes(2)
 })
 
-test('does not query or mutate fixture data outside development', async () => {
+test('uses real API endpoints and never loads fixture data outside mock mode', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const page = await getMockAdminOrders(defaultOrderQuery)
+  const order = await getMockAdminOrder(2)
+  if (!order) throw new Error('Missing order fixture')
+  vi.clearAllMocks()
+  const listSpy = vi.spyOn(ordersApi, 'listAdminOrders').mockResolvedValue(page)
+  const detailSpy = vi.spyOn(ordersApi, 'getAdminOrder').mockResolvedValue(order)
+  const statusSpy = vi
+    .spyOn(ordersApi, 'changeAdminOrderStatus')
+    .mockResolvedValueOnce({ ...order, status: 'processing' })
+
   const { wrapper } = setup()
   const { result } = renderHook(
     () => ({
@@ -69,14 +84,16 @@ test('does not query or mutate fixture data outside development', async () => {
     }),
     { wrapper },
   )
-  expect(result.current.list.source).toBe('unavailable')
-  expect(result.current.detail.source).toBe('unavailable')
-  expect(result.current.list.fetchStatus).toBe('idle')
+  expect(result.current.list.source).toBe('api')
+  expect(result.current.detail.source).toBe('api')
+  await waitFor(() => expect(result.current.list.data?.total).toBe(15))
+  await waitFor(() => expect(result.current.detail.data?.id).toBe(2))
   await act(async () => {
-    await expect(
-      result.current.actions.mutateAsync({ kind: 'status', id: 2, status: 'shipping' }),
-    ).rejects.toThrow()
+    await result.current.actions.mutateAsync({ kind: 'status', id: 2, status: 'processing' })
   })
+  expect(listSpy).toHaveBeenCalledTimes(2)
+  expect(detailSpy).toHaveBeenCalledWith(2)
+  expect(statusSpy).toHaveBeenCalledWith(2, 'processing')
   expect(getMockAdminOrder).not.toHaveBeenCalled()
   expect(getMockAdminOrders).not.toHaveBeenCalled()
   expect(changeMockOrderStatus).not.toHaveBeenCalled()
@@ -134,4 +151,52 @@ test('keeps a consistent cached order when a mutation returns an invalid payment
     ).rejects.toThrow('Inconsistent order and payment status')
   })
   expect(result.current.detail.data).toEqual(order)
+})
+
+test('accepts review payment status for pending_payment and refunded orders from real API', async () => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const page = await getMockAdminOrders(defaultOrderQuery)
+  const order = await getMockAdminOrder(2)
+  if (!order) throw new Error('Missing order fixture')
+  const first = page.items[0]
+  vi.clearAllMocks()
+
+  const reviewItems = [
+    { ...first, id: 101, status: 'pending_payment' as const, payment_status: 'review' as const },
+    { ...first, id: 102, status: 'refunded' as const, payment_status: 'review' as const },
+  ]
+  vi.spyOn(ordersApi, 'listAdminOrders').mockResolvedValueOnce({
+    ...page,
+    items: reviewItems,
+    total: 2,
+  })
+  vi.spyOn(ordersApi, 'getAdminOrder')
+    .mockResolvedValueOnce({
+      ...order,
+      id: 101,
+      status: 'pending_payment',
+      payment: { status: 'review', review_reason: 'amount_mismatch' },
+    })
+    .mockResolvedValueOnce({
+      ...order,
+      id: 102,
+      status: 'refunded',
+      payment: { status: 'review', review_reason: 'refund_failed_after_refunded' },
+    })
+
+  const { wrapper } = setup()
+  const { result } = renderHook(
+    () => ({
+      list: useAdminOrders(defaultOrderQuery),
+      pendingDetail: useAdminOrder(101),
+      refundedDetail: useAdminOrder(102),
+    }),
+    { wrapper },
+  )
+
+  await waitFor(() => expect(result.current.list.data?.items).toHaveLength(2))
+  await waitFor(() => expect(result.current.pendingDetail.data?.payment.status).toBe('review'))
+  await waitFor(() => expect(result.current.refundedDetail.data?.payment.status).toBe('review'))
+  expect(result.current.list.isError).toBe(false)
 })

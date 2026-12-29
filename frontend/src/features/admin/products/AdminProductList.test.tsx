@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
+import { apiClient } from '@/api/client'
+
 import { AdminProductList } from './AdminProductList'
 import { getMockAdminProducts } from './mock'
 import type { AdminProductResult } from './types'
@@ -14,11 +16,15 @@ vi.mock('./mock', async (importOriginal) => {
 
 beforeEach(async () => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const actual = await vi.importActual<typeof import('./mock')>('./mock')
   vi.mocked(getMockAdminProducts).mockReset().mockImplementation(actual.getMockAdminProducts)
 })
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 function renderList() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -120,13 +126,40 @@ test('announces loading and supports retry after a failed request', async () => 
   expect(await screen.findByText('Hiển thị 1–10 / 15 sản phẩm')).toBeInTheDocument()
 })
 
-test('shows a waiting notice in production without exposing fixture data', () => {
+test('loads real API products in production without exposing demo data', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url === '/admin/categories') {
+      return { data: [{ id: 1, name: 'Đường trường', slug: 'road', parent_id: null, type: 'bike' }] }
+    }
+    return {
+      data: {
+        items: [
+          {
+            id: 5,
+            name: 'Xe đạp API thật',
+            slug: 'xe-dap-api-that',
+            type: 'bike',
+            category_id: 1,
+            category_name: 'Đường trường',
+            brand_id: 10,
+            brand_name: 'Aero',
+            min_price: 15_000_000,
+            stock: 6,
+            is_active: true,
+          },
+        ],
+        page: 1,
+        page_size: 10,
+        total: 1,
+      },
+    }
+  })
+
   renderList()
-  expect(
-    screen.getByText('Danh sách sản phẩm sẽ hiển thị khi API được tích hợp.'),
-  ).toBeInTheDocument()
+  const table = await screen.findByRole('table')
+  expect(within(table).getByRole('row', { name: /Xe đạp API thật/ })).toBeInTheDocument()
   expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
   expect(getMockAdminProducts).not.toHaveBeenCalled()
 })

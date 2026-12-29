@@ -1,7 +1,43 @@
-# Replace example.com with the real domain. Caddy obtains Let's Encrypt certificates automatically.
-example.com {
+# The site address comes from SITE_ADDRESS in .env (the domain, e.g. shop.example.com). Caddy obtains
+# Let's Encrypt certificates for it automatically.
+{
+	# CHAT-127: a guest's chat session id is its credential, so it must not reach any log. This is
+	# the default logger, which also carries errors (a failed upstream logs the whole request).
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp (/api/chat/sessions/)[^/?]+ $1:id
+			}
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
 	encode zstd gzip
 
+	# Access log, with the same filter (CHAT-127).
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp (/api/chat/sessions/)[^/?]+ $1:id
+			}
+		}
+	}
+
+	# Chat answers stream over SSE: no buffering, so each event reaches the browser as it is
+	# produced, and room for a turn that takes tens of seconds.
+	handle /api/chat/* {
+		reverse_proxy api:8000 {
+			flush_interval -1
+			transport http {
+				read_timeout 120s
+				write_timeout 120s
+			}
+		}
+	}
 	handle /api/* {
 		reverse_proxy api:8000
 	}

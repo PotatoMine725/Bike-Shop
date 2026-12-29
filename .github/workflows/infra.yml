@@ -1,0 +1,42 @@
+name: infra
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/infra.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'infra/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/infra.yml'
+
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Caddyfile is valid
+        run: docker run --rm -e SITE_ADDRESS=shop.example.com -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile
+      - name: Compose files are valid
+        run: |
+          touch .env
+          docker compose -f docker-compose.yml config --quiet
+          SITE_ADDRESS=shop.example.com docker compose -f infra/docker-compose.prod.yml config --quiet
+      - name: Shell scripts pass shellcheck
+        run: shellcheck -x infra/*.sh infra/tests/*.sh
+      - name: Bootstrap script generates a valid .env
+        run: bash infra/tests/bootstrap_env_test.sh
+      - name: Production runs exactly one Celery beat
+        run: |
+          SITE_ADDRESS=shop.example.com docker compose -f infra/docker-compose.prod.yml config --format json | python3 -c '
+          import json, sys
+          services = json.load(sys.stdin)["services"]
+          beats = [n for n, s in services.items() if " beat " in " ".join(s.get("command") or []) + " "]
+          assert beats == ["beat"], f"expected exactly one beat service named beat, got {beats}"
+          assert all(s.get("deploy", {}).get("replicas", 1) == 1 for n, s in services.items() if n in beats)
+          '

@@ -3,8 +3,28 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
+import { apiClient } from '@/api/client'
 import App from '@/App'
 import { resetMockAdminProducts } from '@/features/admin/products/mock'
+import * as authApi from '@/features/auth/api'
+import { clearAccessToken, setAccessToken } from '@/features/auth/session'
+
+beforeEach(() => {
+  setAccessToken('test-admin-token')
+  vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
+    id: 'admin-test',
+    username: 'admin',
+    first_name: 'Admin',
+    last_name: 'User',
+    dob: null,
+    roles: ['admin'],
+  })
+})
+
+afterEach(() => {
+  clearAccessToken()
+  vi.restoreAllMocks()
+})
 
 function renderPage(path: string) {
   const client = new QueryClient({
@@ -21,11 +41,13 @@ function renderPage(path: string) {
 
 beforeEach(() => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   resetMockAdminProducts()
 })
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
   resetMockAdminProducts()
 })
 
@@ -95,16 +117,18 @@ test('rejects an existing slug and cancellation creates no product', async () =>
   expect(await screen.findByText('Không tìm thấy sản phẩm phù hợp.')).toBeInTheDocument()
 }, 15000)
 
-test('shows a waiting notice instead of the creation form outside development', async () => {
+test('renders the creation form using real backend API outside demo mode', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url === '/admin/categories') {
+      return { data: [{ id: 1, name: 'Đường trường', slug: 'road', parent_id: null, type: 'bike' }] }
+    }
+    return { data: [{ id: 10, name: 'Aero', slug: 'aero', logo_url: null }] }
+  })
+
   renderPage('/admin/products/new')
-  expect(
-    await screen.findByText('Chức năng thêm sản phẩm sẽ khả dụng khi API được tích hợp.'),
-  ).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Lưu sản phẩm' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Về danh sách sản phẩm' })).toHaveAttribute(
-    'href',
-    '/admin/products',
-  )
+  expect(await screen.findByRole('button', { name: 'Lưu sản phẩm' })).toBeInTheDocument()
+  expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
 })
 

@@ -11,11 +11,13 @@ import { AdminUserList } from '@/features/admin/users/AdminUserList'
 import { KbPage } from '@/features/admin-kb/KbPage'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { messages } from '@/lib/messages'
+import { AdminRoute } from '@/routes/AdminRoute'
 
 export default function AdminRoutes() {
   return (
     <Routes>
-      <Route element={<AdminLayout />}>
+      <Route element={<AdminRoute />}>
+        <Route element={<AdminLayout />}>
         <Route index element={<AdminOverviewPage />} />
         <Route path="orders" element={<AdminOrderList />} />
         <Route path="orders/:id" element={<AdminOrderDetail />} />
@@ -41,6 +43,7 @@ export default function AdminRoutes() {
             </>
           }
         />
+        </Route>
       </Route>
     </Routes>
   )

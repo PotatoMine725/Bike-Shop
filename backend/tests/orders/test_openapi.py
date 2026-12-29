@@ -9,6 +9,7 @@ ENDPOINTS = {
     ("/api/admin/orders", "get"): {"403", "422"},
     ("/api/admin/orders/{order_id}/status", "patch"): {"403", "404", "409", "422", "502", "503"},
     ("/api/admin/orders/{order_id}", "get"): {"403", "404", "422"},
+    ("/api/admin/orders/{order_id}/refund", "post"): {"403", "404", "409", "422", "502", "503"},
 }
 ERROR_REF = "#/components/schemas/ErrorBody"
 

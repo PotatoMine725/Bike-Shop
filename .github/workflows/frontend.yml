@@ -56,7 +56,7 @@ jobs:
             -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine
           npm run test:spa -- http://127.0.0.1:8080
-          sed 's/^example\.com {/:80 {/' ../infra/Caddyfile > "$proxy_config"
+          sed 's/^{\$SITE_ADDRESS} {/:80 {/' ../infra/Caddyfile > "$proxy_config"
           docker run -d --rm --name "$proxy" --network "$network" -p 127.0.0.1:8081:80 \
             -v "$proxy_config:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine

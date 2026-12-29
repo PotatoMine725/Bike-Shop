@@ -62,6 +62,24 @@ npm run lint && npm run typecheck && npm run test -- --run
 Sau khi clone, chạy một lần: `pip install pre-commit && pre-commit install`.
 Thư mục làm việc cá nhân (đã gitignore): `mkdir -p docs/{specs,plan,report,review}`.
 
+## Dựng VPS mới
+
+Cần VM Ubuntu 24.04 (2 vCPU, 4 GB RAM), IP tĩnh, cổng 22/80/443 mở ở firewall của nhà cung cấp, và bản ghi DNS `A` của domain trỏ về IP đó.
+
+```bash
+# trên VM, đăng nhập bằng user SSH sẽ dùng để deploy
+curl -fsSLO https://raw.githubusercontent.com/potatomine725/bike-shop/main/infra/bootstrap-vps.sh
+SITE_ADDRESS=shop.example.com bash bootstrap-vps.sh
+```
+
+Script cài Docker, clone repo vào `~/bike-shop`, sinh `.env` (mật khẩu DB và JWT ngẫu nhiên, không ghi đè nếu đã có), bật firewall `ufw` và cron backup 03:00. Chạy lại được. Nếu image GHCR để private, thêm `GHCR_USER` và `GHCR_TOKEN` (PAT `read:packages`) khi chạy.
+
+Sau đó:
+1. Điền khoá OAuth, Stripe, Mailtrap, LLM, Cloudinary vào `~/bike-shop/.env`.
+2. Thêm GitHub Secrets `VPS_HOST` (domain), `VPS_USER`, `VPS_SSH_KEY` và biến `FACEBOOK_APP_ID`.
+3. Merge vào `main`: `deploy.yml` build image, chạy migration, bật stack và kiểm tra `/api/health`.
+4. Tạo admin đầu tiên (mục dưới).
+
 ## Tạo admin đầu tiên
 
 Chạy một lần, sau khi migration đã chạy. Lệnh sẽ hỏi mật khẩu hai lần và không hiện chữ.
@@ -89,7 +107,7 @@ docker compose -f infra/docker-compose.prod.yml exec api python -m app.modules.a
 ```
 backend/    FastAPI, module hoá theo nghiệp vụ (app/modules/*)
 frontend/   React + Vite + TS (src/features/*)
-infra/      Caddyfile, docker-compose.prod.yml, backup.sh
+infra/      Caddyfile, docker-compose.prod.yml, bootstrap-vps.sh, backup.sh
 handbook/   Tài liệu chung: design.md, github-workflow.md, decisions/, templates/
 .github/    CI (backend, frontend, deploy), issue/PR templates, CODEOWNERS
 ```

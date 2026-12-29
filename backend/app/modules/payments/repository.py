@@ -24,6 +24,11 @@ class PaymentRepository:
         )
         return await self.session.scalar(stmt) is not None
 
+    async def find_order_by_intent(self, payment_intent_id: str) -> int | None:
+        return await self.session.scalar(
+            select(Payment.order_id).where(Payment.stripe_payment_intent_id == payment_intent_id)
+        )
+
     async def find_order_by_session(self, session_id: str) -> int | None:
         return await self.session.scalar(
             select(Payment.order_id).where(Payment.stripe_session_id == session_id)

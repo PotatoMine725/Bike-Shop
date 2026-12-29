@@ -1,11 +1,15 @@
 """Admin catalog test fixtures. DB, sessions, catalog rows, users and orders come from the cart and
 order tests; this file adds an admin account and records the reindex jobs."""
 
+import httpx
 import pytest
 from sqlalchemy.dialects.postgresql import insert
 
+from app.core.config import get_settings
 from app.main import app
 from app.modules.auth.models import Role, UserRole
+from app.modules.catalog.cloudinary import CloudinaryStorage, parse_cloudinary_url
+from app.modules.catalog.image_upload import get_image_storage
 from app.modules.catalog.models import Brand, Category
 from app.modules.chatbot import indexing
 from tests.cart.conftest import api as cart_api  # noqa: F401  (fixtures are found by name)
@@ -36,6 +40,47 @@ def reindexed(monkeypatch) -> list[tuple[str, str]]:
         indexing, "enqueue_reindex", lambda kind, id_: sent.append((kind, str(id_)))
     )
     return sent
+
+
+TEST_CLOUDINARY_URL = "cloudinary://test-key:test-secret@test-cloud"
+SHOP_URL = "https://res.cloudinary.com/test-cloud/image/upload/v1/{}.webp"
+
+
+@pytest.fixture(autouse=True)
+def set_cloudinary_url(monkeypatch):
+    """No test sees the `CLOUDINARY_URL` of this machine: it is empty unless the test sets it."""
+
+    def set_url(url: str) -> None:
+        settings = get_settings().model_copy(update={"cloudinary_url": url})
+        monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+
+    set_url("")
+    return set_url
+
+
+class FakeCloudinary:
+    """Records the uploads; `answer` decides what Cloudinary replies."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.answer = lambda request: httpx.Response(
+            200, json={"secure_url": SHOP_URL.format("abc"), "width": 1200, "height": 900}
+        )
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return self.answer(request)
+
+
+@pytest.fixture
+def cloudinary(set_cloudinary_url, monkeypatch) -> FakeCloudinary:
+    set_cloudinary_url(TEST_CLOUDINARY_URL)
+    fake = FakeCloudinary()
+    storage = CloudinaryStorage(
+        parse_cloudinary_url(TEST_CLOUDINARY_URL), transport=httpx.MockTransport(fake.handle)
+    )
+    monkeypatch.setitem(app.dependency_overrides, get_image_storage, lambda: storage)
+    return fake
 
 
 async def make_admin(factory) -> str:

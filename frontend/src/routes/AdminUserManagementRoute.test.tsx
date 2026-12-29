@@ -3,6 +3,25 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '@/App'
+import * as authApi from '@/features/auth/api'
+import { clearAccessToken, setAccessToken } from '@/features/auth/session'
+
+beforeEach(() => {
+  setAccessToken('test-admin-token')
+  vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
+    id: 'admin-test',
+    username: 'admin',
+    first_name: 'Admin',
+    last_name: 'User',
+    dob: null,
+    roles: ['admin'],
+  })
+})
+
+afterEach(() => {
+  clearAccessToken()
+  vi.restoreAllMocks()
+})
 
 function renderPage(path: string) {
   const client = new QueryClient({

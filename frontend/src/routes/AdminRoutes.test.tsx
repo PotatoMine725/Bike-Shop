@@ -5,7 +5,26 @@ import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 import App from '@/App'
+import * as authApi from '@/features/auth/api'
+import { clearAccessToken, setAccessToken } from '@/features/auth/session'
 import { AdminLayout } from '@/layouts/AdminLayout'
+
+beforeEach(() => {
+  setAccessToken('test-admin-token')
+  vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
+    id: 'admin-test',
+    username: 'admin',
+    first_name: 'Admin',
+    last_name: 'User',
+    dob: null,
+    roles: ['admin'],
+  })
+})
+
+afterEach(() => {
+  clearAccessToken()
+  vi.restoreAllMocks()
+})
 
 function renderPage(path: string | string[], extra?: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -61,7 +80,11 @@ const managementRoutes = [
   ['/admin/users', 'Người dùng'],
 ] as const
 
+afterEach(() => vi.unstubAllEnvs())
+
 test('opens the functional product list from the admin sidebar', async () => {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const user = userEvent.setup()
   renderPage('/admin')
   const navigation = await screen.findByRole('navigation', { name: 'Điều hướng quản trị' })

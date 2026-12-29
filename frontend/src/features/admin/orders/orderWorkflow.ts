@@ -22,6 +22,14 @@ export function canRefundOrder(order: AdminOrder): boolean {
   )
 }
 
+export function canRetryRefund(order: AdminOrder): boolean {
+  return (
+    order.status === 'refunding' &&
+    order.payment.status === 'paid' &&
+    order.payment.stripe_refund_id === null
+  )
+}
+
 function appendStatus(order: AdminOrder, status: AdminOrderStatus, now: Date): AdminOrder {
   return {
     ...order,

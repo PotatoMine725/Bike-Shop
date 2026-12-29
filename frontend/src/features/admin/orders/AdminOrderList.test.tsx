@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 import { AdminOrderList } from './AdminOrderList'
+import * as ordersApi from './api'
 import { getMockAdminOrders } from './mock'
 import type { AdminOrderResult } from './types'
 
@@ -13,10 +14,14 @@ vi.mock('./mock', async (importOriginal) => {
 })
 beforeEach(async () => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const actual = await vi.importActual<typeof import('./mock')>('./mock')
   vi.mocked(getMockAdminOrders).mockReset().mockImplementation(actual.getMockAdminOrders)
 })
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 function renderList() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -119,12 +124,28 @@ test('announces loading and retries a failed request', async () => {
   expect(await screen.findByRole('table')).toBeInTheDocument()
 })
 
-test('production shows the integration notice without loading mock data', () => {
+test('production loads orders from the real API without loading mock data', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  vi.spyOn(ordersApi, 'listAdminOrders').mockResolvedValueOnce({
+    items: [
+      {
+        id: 101,
+        code: 'BK2612-0101',
+        created_at: '2026-12-25T10:00:00+07:00',
+        status: 'pending_payment',
+        payment_status: 'pending',
+        total: 5_000_000,
+        contact_email: 'real@example.com',
+        recipient: 'Nguyễn Văn A',
+      },
+    ],
+    total: 1,
+    page: 1,
+    page_size: 10,
+  })
   renderList()
-  expect(
-    screen.getByText('Danh sách đơn hàng sẽ hiển thị khi API được tích hợp.'),
-  ).toBeInTheDocument()
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  expect(await screen.findByRole('row', { name: /BK2612-0101/ })).toBeInTheDocument()
+  expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
   expect(getMockAdminOrders).not.toHaveBeenCalled()
 })

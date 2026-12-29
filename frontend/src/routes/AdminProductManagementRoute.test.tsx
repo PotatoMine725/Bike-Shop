@@ -3,8 +3,28 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
+import { apiClient } from '@/api/client'
 import App from '@/App'
 import { resetMockAdminProducts } from '@/features/admin/products/mock'
+import * as authApi from '@/features/auth/api'
+import { clearAccessToken, setAccessToken } from '@/features/auth/session'
+
+beforeEach(() => {
+  setAccessToken('test-admin-token')
+  vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
+    id: 'admin-test',
+    username: 'admin',
+    first_name: 'Admin',
+    last_name: 'User',
+    dob: null,
+    roles: ['admin'],
+  })
+})
+
+afterEach(() => {
+  clearAccessToken()
+  vi.restoreAllMocks()
+})
 
 function renderPage(path: string) {
   const client = new QueryClient({
@@ -21,12 +41,14 @@ function renderPage(path: string) {
 
 beforeEach(() => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   resetMockAdminProducts()
 })
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   resetMockAdminProducts()
 })
 
@@ -114,20 +136,47 @@ test('adds variants and images on the edit page and derives the inventory total'
   )
 }, 15000)
 
-test('reports unavailable and missing products without showing management controls', async () => {
+test('reports missing products and loads real API product detail outside demo mode', async () => {
   const { unmount } = renderPage('/admin/products/missing/edit')
   expect(
     await screen.findByText('Không tìm thấy sản phẩm cần quản lý.', undefined, { timeout: 5000 }),
   ).toBeInTheDocument()
   unmount()
+
   vi.stubEnv('DEV', false)
-  renderPage('/admin/products/road-r2/edit')
-  expect(
-    await screen.findByText('Chức năng quản lý sản phẩm sẽ khả dụng khi API được tích hợp.'),
-  ).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Lưu sản phẩm' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Thêm biến thể' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Thêm ảnh' })).not.toBeInTheDocument()
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url === '/admin/categories') {
+      return { data: [{ id: 1, name: 'Đường trường', slug: 'road', parent_id: null, type: 'bike' }] }
+    }
+    if (url === '/brands') {
+      return { data: [{ id: 10, name: 'Aero', slug: 'aero', logo_url: null }] }
+    }
+    return {
+      data: {
+        id: 5,
+        name: 'Xe đạp API edit',
+        slug: 'xe-dap-api-edit',
+        type: 'bike',
+        category_id: 1,
+        category_name: 'Đường trường',
+        brand_id: 10,
+        brand_name: 'Aero',
+        description: 'Mô tả API',
+        min_price: 12_000_000,
+        stock: 4,
+        is_active: true,
+        variants: [],
+        images: [],
+      },
+    }
+  })
+
+  renderPage('/admin/products/5/edit')
+  expect(await screen.findByLabelText('Tên sản phẩm')).toHaveValue('Xe đạp API edit')
+  expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Lưu sản phẩm' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Thêm biến thể' })).toBeInTheDocument()
 }, 15000)
 
 test('returns to a valid page when toggling removes the last filtered results', async () => {
