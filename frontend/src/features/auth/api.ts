@@ -1,4 +1,5 @@
 import { isMockApiEnabled } from '@/api/dataMode'
+import { apiClient } from '@/api/client'
 import { messages } from '@/lib/messages'
 
 export interface GoogleLoginResponse {
@@ -37,6 +38,11 @@ export interface AuthUser {
   first_name: string | null
   last_name: string | null
   dob?: string | null
+  roles?: string[]
+}
+
+export interface CurrentUser extends AuthUser {
+  roles: string[]
 }
 
 export interface AuthSessionResponse {
@@ -104,6 +110,14 @@ async function postJson<T>(path: string, body: unknown, accessToken?: string): P
     throw new AuthApiError(message, response.status)
   }
   return (await response.json()) as T
+}
+
+export async function fetchCurrentUser(): Promise<CurrentUser> {
+  const response = await apiClient.get<CurrentUser>('/auth/me')
+  if (!response.data || !Array.isArray(response.data.roles)) {
+    throw new Error(messages.adminAuthError)
+  }
+  return response.data
 }
 
 export async function logout(accessToken: string): Promise<void> {
