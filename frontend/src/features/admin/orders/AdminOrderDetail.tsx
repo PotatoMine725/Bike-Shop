@@ -15,7 +15,7 @@ export function AdminOrderDetail() {
   const query = useAdminOrder(Number(id))
   const actions = useAdminOrderActions()
   const isDemo = query.source === 'demo'
-  const order = isDemo ? query.data : undefined
+  const order = query.data
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -50,11 +50,7 @@ export function AdminOrderDetail() {
         </div>
       </div>
       <div className="mt-5 min-w-0 space-y-4">
-        {!isDemo ? (
-          <p role="status" className={notice}>
-            {m.detailUnavailable}
-          </p>
-        ) : query.isPending ? (
+        {query.isPending ? (
           <p role="status" className={notice}>
             {m.loading}
           </p>
@@ -63,7 +59,7 @@ export function AdminOrderDetail() {
             {m.notFound}
           </p>
         ) : null}
-        {isDemo && query.isError && (
+        {query.isError && (
           <div className={notice}>
             <p role="alert" className="text-red-700">
               {order ? m.detailRefreshError : m.detailError}

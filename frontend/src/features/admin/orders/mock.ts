@@ -180,7 +180,7 @@ export function filterAdminOrders(
     .filter((order) => {
       const date = businessOrderDate(order.created_at)
       return (
-        [order.code, order.shipping_address.recipient, order.contact_email].some((value) =>
+        [order.code, order.shipping_address.recipient, order.contact_email ?? ''].some((value) =>
           normalizeSearch(value).includes(search),
         ) &&
         (query.status === 'all' || order.status === query.status) &&
