@@ -135,8 +135,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/1-1.jpg",
-      "/placeholder/products/1-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/1-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/1-2.jpg"
     ]
   },
   {
@@ -253,8 +253,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/2-1.jpg",
-      "/placeholder/products/2-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/2-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/2-2.jpg"
     ]
   },
   {
@@ -316,8 +316,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/3-1.jpg",
-      "/placeholder/products/3-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/terrano/3-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/terrano/3-2.jpg"
     ]
   },
   {
@@ -391,8 +391,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/4-1.jpg",
-      "/placeholder/products/4-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/4-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/4-2.jpg"
     ]
   },
   {
@@ -487,8 +487,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/5-1.jpg",
-      "/placeholder/products/5-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/5-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/5-2.jpg"
     ]
   },
   {
@@ -583,8 +583,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/6-1.jpg",
-      "/placeholder/products/6-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/6-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/6-2.jpg"
     ]
   },
   {
@@ -702,8 +702,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/7-1.jpg",
-      "/placeholder/products/7-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516455/bikeshop/terrano/7-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516455/bikeshop/terrano/7-2.jpg"
     ]
   },
   {
@@ -821,8 +821,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/8-1.jpg",
-      "/placeholder/products/8-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/8-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/8-2.jpg"
     ]
   },
   {
@@ -896,8 +896,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/9-1.jpg",
-      "/placeholder/products/9-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/9-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/9-2.jpg"
     ]
   },
   {
@@ -993,8 +993,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/10-1.jpg",
-      "/placeholder/products/10-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/10-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516465/bikeshop/cyclova/10-2.jpg"
     ]
   },
   {
@@ -1046,8 +1046,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/11-1.jpg",
-      "/placeholder/products/11-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/11-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/11-2.jpg"
     ]
   },
   {
@@ -1143,8 +1143,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/12-1.jpg",
-      "/placeholder/products/12-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/12-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/12-2.jpg"
     ]
   },
   {
@@ -1262,8 +1262,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/13-1.jpg",
-      "/placeholder/products/13-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/13-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/13-2.jpg"
     ]
   },
   {
@@ -1326,8 +1326,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/14-1.jpg",
-      "/placeholder/products/14-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/14-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/14-2.jpg"
     ]
   },
   {
@@ -1379,8 +1379,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/15-1.jpg",
-      "/placeholder/products/15-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/15-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/15-2.jpg"
     ]
   },
   {
@@ -1476,8 +1476,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/16-1.jpg",
-      "/placeholder/products/16-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/16-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516458/bikeshop/terrano/16-2.jpg"
     ]
   },
   {
@@ -1606,8 +1606,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/17-1.jpg",
-      "/placeholder/products/17-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/17-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/17-2.jpg"
     ]
   },
   {
@@ -1747,8 +1747,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/18-1.jpg",
-      "/placeholder/products/18-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/aerion/18-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/aerion/18-2.jpg"
     ]
   },
   {
@@ -1811,8 +1811,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/19-1.jpg",
-      "/placeholder/products/19-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/terrano/19-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/terrano/19-2.jpg"
     ]
   },
   {
@@ -1930,8 +1930,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/20-1.jpg",
-      "/placeholder/products/20-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516463/bikeshop/nordway/20-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/nordway/20-2.jpg"
     ]
   },
   {
@@ -1982,8 +1982,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/21-1.jpg",
-      "/placeholder/products/21-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/bambino/21-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516467/bikeshop/bambino/21-2.jpg"
     ]
   },
   {
@@ -2034,8 +2034,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/22-1.jpg",
-      "/placeholder/products/22-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/22-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/22-2.jpg"
     ]
   },
   {
@@ -2097,8 +2097,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/23-1.jpg",
-      "/placeholder/products/23-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/23-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/23-2.jpg"
     ]
   },
   {
@@ -2171,8 +2171,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/24-1.jpg",
-      "/placeholder/products/24-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/24-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/24-2.jpg"
     ]
   },
   {
@@ -2242,8 +2242,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/25-1.jpg",
-      "/placeholder/products/25-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/25-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/25-2.jpg"
     ]
   },
   {
@@ -2313,8 +2313,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/26-1.jpg",
-      "/placeholder/products/26-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/26-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/safeguard/26-2.jpg"
     ]
   },
   {
@@ -2351,8 +2351,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/27-1.jpg",
-      "/placeholder/products/27-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/lumio/27-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/lumio/27-2.jpg"
     ]
   },
   {
@@ -2389,8 +2389,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/28-1.jpg",
-      "/placeholder/products/28-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516473/bikeshop/safeguard/28-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516472/bikeshop/safeguard/28-2.jpg"
     ]
   },
   {
@@ -2427,8 +2427,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/29-1.jpg",
-      "/placeholder/products/29-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516472/bikeshop/cyclova/29-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516473/bikeshop/cyclova/29-2.jpg"
     ]
   },
   {
