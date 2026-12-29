@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
-import { fetchServerCart } from '@/features/cart/cartData'
+import { syncGuestCartAndFetchServerCart } from '@/features/cart/cartData'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
@@ -33,11 +33,11 @@ const mobileLinkClass =
 
 function BrandMark() {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-1.5 sm:gap-2.5">
       <svg
         aria-hidden="true"
         viewBox="0 0 40 26"
-        className="h-6 w-9 shrink-0 text-orange-500"
+        className="h-5 w-7 shrink-0 text-orange-500 sm:h-6 sm:w-9"
         fill="none"
         stroke="currentColor"
         strokeWidth="2.2"
@@ -48,7 +48,7 @@ function BrandMark() {
         <circle cx="32" cy="18" r="6.5" />
         <path d="M8 18 16 8h12L20 18H8Zm12 0L14 4m-3 0h6m15 14L26 2h5" />
       </svg>
-      <span className="text-lg leading-none font-black tracking-wider text-white uppercase italic sm:text-xl">
+      <span className="text-base leading-none font-black tracking-wider text-white uppercase italic sm:text-xl">
         {messages.appName}
       </span>
     </span>
@@ -91,7 +91,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   const serverCartQuery = useQuery(
     {
       queryKey: ['cart', accessToken ?? 'guest'],
-      queryFn: ({ signal }) => fetchServerCart(signal),
+      queryFn: ({ signal }) => syncGuestCartAndFetchServerCart(signal),
       enabled: useServerCart,
       staleTime: 30_000,
     },
@@ -220,7 +220,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
         data-store-header=""
         className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/95 text-white backdrop-blur-md"
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:h-[72px] sm:gap-4 sm:px-8">
           {/* Left: Logo (Home link) + Main Nav */}
           <div className="flex items-center gap-7">
             <NavLink
@@ -325,7 +325,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
           </form>
 
           {/* Right Utility Cluster: Theme Toggle + Cart + Account/Login + Mobile Menu */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3.5">
             {/* Light / Default theme toggle */}
             <button
               type="button"
@@ -337,7 +337,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               title={
                 theme === 'light' ? messages.themeSwitchToDefault : messages.themeSwitchToLight
               }
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-all hover:border-orange-500 hover:text-orange-400 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-all hover:border-orange-500 hover:text-orange-400 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-11 sm:w-11"
             >
               {theme === 'light' ? (
                 <svg
@@ -375,7 +375,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
             <NavLink
               to="/cart"
               aria-label={messages.cart}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:bg-orange-500/15 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:bg-orange-500/15 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-11 sm:w-11"
             >
               <svg
                 aria-hidden="true"
@@ -413,9 +413,9 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
                   aria-haspopup="menu"
                   aria-label={messages.headerAccountNav}
                   onClick={() => setAccountMenuOpen((open) => !open)}
-                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 py-1 pr-2.5 pl-1 transition-colors hover:border-orange-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                  className="inline-flex h-10 items-center gap-1 rounded-full border border-white/15 bg-white/5 py-1 pr-2 pl-1 transition-colors hover:border-orange-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-11 sm:gap-1.5 sm:pr-2.5"
                 >
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-xs font-black text-white">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-black text-white sm:h-8 sm:w-8">
                     {avatarInitials}
                   </span>
                   <svg
@@ -490,7 +490,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               <NavLink
                 to="/login"
                 aria-label={messages.login}
-                className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-orange-500/80 bg-orange-500/10 px-2.5 text-xs font-bold tracking-wider text-orange-400 uppercase transition-colors hover:bg-orange-500 hover:text-white aria-[current=page]:bg-orange-500 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:px-4"
+                className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-orange-500/80 bg-orange-500/10 px-2 text-xs font-bold tracking-wider text-orange-400 uppercase transition-colors hover:bg-orange-500 hover:text-white aria-[current=page]:bg-orange-500 aria-[current=page]:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-11 sm:min-w-11 sm:px-2.5 md:px-4"
               >
                 <svg
                   aria-hidden="true"
@@ -517,7 +517,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               aria-controls="mobile-store-menu"
               aria-label={menuOpen ? messages.closeMenu : messages.openMenu}
               onClick={handleToggleMenu}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-neutral-100 transition-colors hover:border-orange-500 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-11 sm:w-11 md:hidden"
             >
               {menuOpen ? (
                 <svg

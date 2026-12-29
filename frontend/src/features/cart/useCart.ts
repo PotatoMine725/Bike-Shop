@@ -50,6 +50,8 @@ export function useCart(): CartState {
     {
       queryKey: cartQueryKey,
       enabled: useServerCart,
+      staleTime: 0,
+      refetchOnMount: 'always',
       queryFn: async ({ signal }) => {
         try {
           const pendingPayload = useCartStore.getState().toMergePayload()

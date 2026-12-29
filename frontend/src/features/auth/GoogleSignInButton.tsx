@@ -94,13 +94,15 @@ export function GoogleSignInButton({ onCredential, busy }: GoogleSignInButtonPro
           },
         })
         gsiHostRef.current.innerHTML = ''
+        const measured = Math.floor(gsiHostRef.current.getBoundingClientRect().width)
+        const buttonWidth = measured > 0 ? Math.min(400, Math.max(240, measured)) : 320
         google.accounts.id.renderButton(gsiHostRef.current, {
           theme: 'outline',
           size: 'large',
           text: 'continue_with',
           shape: 'pill',
           locale: 'vi',
-          width: 400,
+          width: buttonWidth,
         })
       })
       .catch((error: unknown) => {

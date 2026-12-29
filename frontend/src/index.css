@@ -21,6 +21,7 @@
   html {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    overflow-y: scroll;
   }
 
   :focus-visible {

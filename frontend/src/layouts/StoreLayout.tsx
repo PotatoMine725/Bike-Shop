@@ -124,7 +124,7 @@ export function StoreLayout() {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-8 sm:py-16">
+      <main className="mx-auto min-h-[calc(100dvh-7rem)] w-full max-w-6xl flex-1 px-4 py-10 sm:px-8 sm:py-16">
         <Outlet />
       </main>
 
