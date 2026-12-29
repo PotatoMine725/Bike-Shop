@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query'
-import { useContext, useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
+import { flushSync } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
+import { BrandLogo } from '@/components/BrandLogo'
 import { syncGuestCartAndFetchServerCart } from '@/features/cart/cartData'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
@@ -18,7 +27,7 @@ interface StoreHeaderProps {
 }
 
 const desktopLinkClass =
-  'inline-flex h-[72px] items-center gap-1 border-b-2 border-transparent px-1 text-xs font-bold tracking-wider text-neutral-200 uppercase transition-colors hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+  'nav-underline-slide inline-flex h-[72px] items-center gap-1 border-b-2 border-transparent px-1 text-xs font-bold tracking-wider text-neutral-200 uppercase transition-colors hover:text-orange-400 aria-[current=page]:border-orange-500 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
 
 const BIKE_CATEGORY_LINKS = [
   { to: '/products?category=xe-dap', label: messages.headerBikesAll },
@@ -32,27 +41,7 @@ const mobileLinkClass =
   'flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold tracking-wide text-neutral-100 uppercase transition-colors hover:bg-white/10 hover:text-orange-400 aria-[current=page]:bg-white/10 aria-[current=page]:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
 
 function BrandMark() {
-  return (
-    <span className="inline-flex items-center gap-1.5 sm:gap-2.5">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 40 26"
-        className="h-5 w-7 shrink-0 text-orange-500 sm:h-6 sm:w-9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="8" cy="18" r="6.5" />
-        <circle cx="32" cy="18" r="6.5" />
-        <path d="M8 18 16 8h12L20 18H8Zm12 0L14 4m-3 0h6m15 14L26 2h5" />
-      </svg>
-      <span className="text-base leading-none font-black tracking-wider text-white uppercase italic sm:text-xl">
-        {messages.appName}
-      </span>
-    </span>
-  )
+  return <BrandLogo />
 }
 
 function getUserInitials(name?: string | null): string {
@@ -71,8 +60,27 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [prevPathname, setPrevPathname] = useState(pathname)
   const [quickQuery, setQuickQuery] = useState('')
+  const [scrollProgress, setScrollProgress] = useState(0)
   const toggleButtonRef = useRef<HTMLButtonElement>(null)
   const accountMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight
+      if (scrollable <= 0) {
+        setScrollProgress(0)
+        return
+      }
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / scrollable)))
+    }
+    updateProgress()
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    window.addEventListener('resize', updateProgress, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', updateProgress)
+      window.removeEventListener('resize', updateProgress)
+    }
+  }, [pathname])
 
   const activeCategory = pathname === '/products' ? new URLSearchParams(search).get('category') : null
   const isBikeCategoryActive = Boolean(
@@ -84,6 +92,47 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
   const user = useAuthStore((state) => state.user)
   const theme = useThemeStore((state) => state.theme)
   const toggleTheme = useThemeStore((state) => state.toggleTheme)
+
+  const handleThemeToggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+    }
+
+    if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
+      toggleTheme()
+      return
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const y = rect.top + rect.height / 2
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    )
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        toggleTheme()
+      })
+    })
+
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxRadius}px at ${x}px ${y}px)`],
+        },
+        {
+          duration: 540,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      )
+    })
+  }
   const guestCartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   )
@@ -241,7 +290,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
               <NavLink
                 to="/products"
                 className={({ isActive }) =>
-                  `inline-flex h-[72px] items-center gap-1 border-b-2 px-1 text-xs font-bold tracking-wider uppercase transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                  `nav-underline-slide inline-flex h-[72px] items-center gap-1 border-b-2 px-1 text-xs font-bold tracking-wider uppercase transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                     isActive && !isBikeCategoryActive && !isAccessoriesActive
                       ? 'border-orange-500 text-orange-400'
                       : 'border-transparent text-neutral-200'
@@ -329,7 +378,7 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
             {/* Light / Default theme toggle */}
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={handleThemeToggle}
               aria-pressed={theme === 'light'}
               aria-label={
                 theme === 'light' ? messages.themeSwitchToDefault : messages.themeSwitchToLight
@@ -672,6 +721,16 @@ export function StoreHeader({ accessToken, loggingOut, onLogout }: StoreHeaderPr
           </nav>
           </>
         )}
+        {/* Scroll-driven reading progress bar along bottom edge of sticky header */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] overflow-hidden bg-transparent"
+        >
+          <div
+            className="h-full w-full origin-left bg-orange-500 transition-transform duration-75 ease-out"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
       </header>
     </>
   )

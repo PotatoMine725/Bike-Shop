@@ -33,6 +33,20 @@ html[data-store-theme='light'] [data-storefront] {
   color: #1c1914;
 }
 
+/* Brand logo Light Mode colors (Fredoka [B]ike Shop) */
+html[data-store-theme='light'] [data-storefront] .brand-mark-img {
+  filter: none;
+  opacity: 1;
+}
+
+html[data-store-theme='light'] [data-storefront] .brand-logo-ike {
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] .brand-logo-shop {
+  color: #b45309;
+}
+
 /* Warm parchment-ivory surface for all elevated cards (including responsive lg:bg-white) */
 html[data-store-theme='light'] [data-storefront] .bg-white,
 html[data-store-theme='light'] [data-storefront] .sm\:bg-white,
@@ -489,4 +503,94 @@ html[data-store-theme='light'] [data-storefront] [data-store-footer] .hover\:bg-
   background-color: #b45309;
   border-color: #b45309;
   color: #fffdf8;
+}
+
+/* Lucian #450 Chat FAB & Scroll-to-Top ring in Light Mode (Ochre) */
+html[data-store-theme='light'] [data-storefront] .chat-fab-shell:not(.is-open) {
+  --chat-dot: #b45309;
+  background-color: #b45309;
+  box-shadow: 0 14px 28px -12px rgb(180 83 9 / 0.45);
+}
+
+html[data-store-theme='light'] [data-storefront] .chat-fab-shell:not(.is-open):hover {
+  --chat-dot: #92400e;
+  background-color: #92400e;
+}
+
+html[data-store-theme='light'] [data-storefront] .scroll-top-fab {
+  background-color: #fffdf8;
+  color: #1c1914;
+  box-shadow:
+    0 0 0 1px rgb(217 206 183 / 0.9),
+    0 10px 22px -12px rgb(28 25 20 / 0.25);
+}
+
+html[data-store-theme='light'] [data-storefront] .scroll-top-fab:hover {
+  background-color: #f4eee1;
+}
+
+html[data-store-theme='light'] [data-storefront] .scroll-top-fab .scroll-ring-progress {
+  stroke: #b45309;
+}
+
+/* Harmonized warm ivory Chat Panel in Light Mode */
+html[data-store-theme='light'] [data-storefront] .chat-fab-shell.is-open {
+  background-color: #fffdf8;
+  box-shadow:
+    0 24px 52px -18px rgb(28 25 20 / 0.24),
+    0 0 0 1px rgb(217 206 183 / 0.9);
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-panel],
+html[data-store-theme='light'] [data-storefront] [data-chat-header],
+html[data-store-theme='light'] [data-storefront] [data-chat-form] {
+  background-color: #fffdf8;
+  border-color: #e6dfd0;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-avatar] {
+  background-color: rgb(180 83 9 / 0.12);
+  color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-privacy] {
+  background-color: #f7f2e7;
+  border-color: #ebe3d3;
+  color: #6b6254;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-composer] {
+  background-color: #f5efe2;
+  border-color: #dfd6c3;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-composer]:focus-within {
+  background-color: #fffdf8;
+  border-color: #b45309;
+  box-shadow: 0 0 0 3px rgb(180 83 9 / 0.14);
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-send]:not(:disabled) {
+  background-color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-send]:not(:disabled):hover {
+  background-color: #92400e;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-send]:disabled {
+  background-color: #d7cebc;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-suggestion] {
+  background-color: #fffdf8;
+  border-color: #dfd6c3;
+  color: #3f382e;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-chat-suggestion]:hover {
+  background-color: #f7efe0;
+  border-color: #b45309;
+  color: #92400e;
 }

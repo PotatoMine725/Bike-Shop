@@ -393,7 +393,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
               type="button"
               disabled={!canAddToCart}
               onClick={() => void handleAddToCart()}
-              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
+              className="cta-light-sweep flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
             >
               {adding ? messages.addingToCart : messages.addToCart}
             </button>
@@ -465,7 +465,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </h3>
 
           <div className="mt-5 space-y-4">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <label
                 htmlFor="height-cm-input"
                 className="block text-xs font-semibold text-neutral-300"
@@ -479,7 +479,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                 max={200}
                 value={heightDraft}
                 onChange={(event) => setHeightDraft(event.target.value)}
-                className="w-24 rounded-lg border border-white/20 bg-neutral-900 px-3 py-1.5 text-right text-sm font-bold tabular-nums text-white focus:border-orange-500 focus:outline-none"
+                className="w-20 rounded-lg border border-white/20 bg-neutral-900 px-3 py-1.5 text-center text-sm font-bold tabular-nums text-white [appearance:textfield] focus:border-orange-500 focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
 

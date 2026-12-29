@@ -22,6 +22,8 @@ export function StoreLayout() {
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [showScrollTop, setShowScrollTop] = useState(false)
+  const [scrollProgress, setScrollProgress] = useState(0)
+  const [scrollArrowFly, setScrollArrowFly] = useState(false)
 
   useEffect(() => {
     if (!queryClient || !accessToken || user || isMockApiEnabled()) return
@@ -48,7 +50,10 @@ export function StoreLayout() {
 
   useEffect(() => {
     const onScroll = () => {
-      setShowScrollTop(window.scrollY > 360)
+      const y = window.scrollY
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      setShowScrollTop(y > 360)
+      setScrollProgress(Math.min(1, Math.max(0, y / maxScroll)))
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -130,28 +135,59 @@ export function StoreLayout() {
 
       <StoreFooter />
 
-      {showScrollTop && (
-        <button
-          type="button"
-          aria-label={messages.scrollToTop}
-          title={messages.scrollToTop}
-          onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
-          className="fab-enter fixed right-5 bottom-[calc(4.75rem+var(--mobile-fab-offset,0px))] z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-neutral-950/90 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-orange-500 hover:bg-orange-500 active:scale-95 sm:bottom-[calc(5.25rem+var(--mobile-fab-offset,0px))] sm:h-12 sm:w-12 lg:bottom-22"
+      <button
+        type="button"
+        aria-label={messages.scrollToTop}
+        title={messages.scrollToTop}
+        aria-hidden={!showScrollTop}
+        tabIndex={showScrollTop ? 0 : -1}
+        style={{ '--scroll-p': scrollProgress.toFixed(3) } as React.CSSProperties}
+        onClick={() => {
+          setScrollArrowFly(false)
+          requestAnimationFrame(() => setScrollArrowFly(true))
+          window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+          window.setTimeout(() => setScrollArrowFly(false), 680)
+        }}
+        className={`scroll-top-fab fixed right-5 bottom-[calc(4.75rem+var(--mobile-fab-offset,0px))] z-40 grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-neutral-950/90 text-white shadow-lg backdrop-blur-md hover:bg-neutral-900 sm:bottom-[calc(5.25rem+var(--mobile-fab-offset,0px))] sm:h-12 sm:w-12 lg:bottom-22${showScrollTop ? '' : ' is-hidden'}${scrollArrowFly ? ' is-fly' : ''}`}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 44 44"
+          className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-5 w-5"
+          <circle
+            cx="22"
+            cy="22"
+            r="19.5"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.4"
+            strokeOpacity="0.16"
+            strokeWidth="2.5"
+          />
+          <circle
+            cx="22"
+            cy="22"
+            r="19.5"
+            fill="none"
+            stroke="#f97316"
+            strokeWidth="2.5"
             strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
-        </button>
-      )}
+            className="scroll-ring-progress"
+          />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 18 18"
+          className="scroll-top-arrow h-[18px] w-[18px]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 14.5V4M4.5 8 9 3.5 13.5 8" />
+        </svg>
+      </button>
 
       {/* key: remount on login/logout so a previous transcript never leaks across accounts */}
       <ChatWidget key={accessToken ?? 'guest'} />

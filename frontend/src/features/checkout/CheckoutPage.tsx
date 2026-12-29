@@ -627,7 +627,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
               <button
                 type="submit"
                 disabled={checkout.isSubmitting}
-                className="w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+                className="cta-light-sweep w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
               >
                 {checkout.isSubmitting ? messages.checkoutSubmitting : messages.checkoutSubmit}
               </button>
