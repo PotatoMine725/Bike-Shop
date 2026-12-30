@@ -1,6 +1,6 @@
-"""Seams to other teams' services. The chatbot talks to these Protocols only. Catalog and
-product indexing are wired to the real catalog; orders stay fixture-backed until TV2's
-OrderService exists (#66)."""
+"""Seams to other teams' services. The chatbot talks to these Protocols only. Catalog,
+product indexing and orders are wired to the real services (the fixture-backed fakes in
+`fake_services.py` serve tests and the offline eval)."""
 
 from datetime import datetime
 from typing import Any, Protocol
