@@ -16,6 +16,7 @@ def test_enqueues_task_by_name(monkeypatch):
     assert kwargs == {
         "kwargs": {"user_id": "u-1", "email": "bao@example.com", "token": "secret-token"},
         "retry": False,
+        "expires": 24 * 3600,
         "ignore_result": True,
     }
 
