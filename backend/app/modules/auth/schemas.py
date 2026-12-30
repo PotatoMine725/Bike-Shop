@@ -4,6 +4,9 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, field_validator
 
+# Excludes whitespace and NUL: neither belongs in a mail header or a text column.
+EMAIL_PATTERN = r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$"
+
 
 def check_strong_password(password: str) -> str:
     if len(password.encode("utf-8")) > 72:
@@ -22,6 +25,20 @@ class RegisterRequest(BaseModel):
     first_name: str = Field(min_length=1, max_length=255)
     last_name: str = Field(min_length=1, max_length=255)
     dob: date
+    # Optional so that clients without the field keep working.
+    email: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN
+            ),
+        ]
+        | None
+    ) = None
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=255)
 
 
 class LoginRequest(BaseModel):
