@@ -15,13 +15,13 @@ ENDPOINTS = [
 
 
 @pytest.mark.parametrize(("method", "path", "body"), ENDPOINTS)
-async def test_admin_endpoints_require_admin(api, session_factory, method, path, body):
+async def test_admin_endpoints_require_admin(admin_api, session_factory, method, path, body):
     coupon_id = await add_coupon(session_factory)
     customer = auth(await make_user(session_factory))
     before = await coupon_rows(session_factory)
 
     for headers, expected in (({}, (401, "unauthorized")), (customer, (403, "forbidden"))):
-        r = await api.request(method, path.format(id=coupon_id), json=body, headers=headers)
+        r = await admin_api.request(method, path.format(id=coupon_id), json=body, headers=headers)
         assert (r.status_code, r.json()["code"]) == expected
 
     assert await coupon_rows(session_factory) == before

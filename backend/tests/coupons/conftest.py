@@ -8,12 +8,11 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.main import app
 from app.modules.coupons.models import Coupon
-from tests.admin_catalog.conftest import admin  # noqa: F401
-from tests.cart.conftest import api as cart_api  # noqa: F401
 from tests.cart.conftest import session_factory as cart_session_factory  # noqa: F401
+from tests.orders.admin_helpers import admin_api, make_admin  # noqa: F401
 from tests.orders.conftest import (  # noqa: F401  (fixtures are found by name)
+    api,
     auth,
     catalog,
     engine,
@@ -39,10 +38,10 @@ async def session_factory(cart_session_factory) -> AsyncIterator[async_sessionma
 
 
 @pytest.fixture
-def api(cart_api, session_factory, monkeypatch):  # noqa: F811
-    """`require_admin` opens its sessions from `app.state`, which `lifespan` sets in production."""
-    monkeypatch.setattr(app.state, "session_factory", session_factory, raising=False)
-    return cart_api
+async def admin(admin_api, session_factory) -> dict[str, str]:  # noqa: F811
+    """Authorization header of an admin. `admin_api` prepares `api` for the admin check; patching
+    `app.state` again in the same test would fail at teardown."""
+    return auth(await make_admin(session_factory))
 
 
 def make_coupon(**overrides) -> Coupon:
