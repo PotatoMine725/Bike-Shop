@@ -46,12 +46,16 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
 
-_EMAIL_TAKEN = ApiError(409, "email_taken", "Email này đã được dùng cho một tài khoản khác.")
 _TOKEN_MESSAGES = {
     "invalid_token": "Liên kết xác thực không hợp lệ.",
     "token_used": "Liên kết xác thực đã được sử dụng.",
     "token_expired": "Liên kết xác thực đã hết hạn.",
 }
+
+
+def _email_taken() -> ApiError:
+    # A new one each time: a shared instance would keep every earlier request's frames alive.
+    return ApiError(409, "email_taken", "Email này đã được dùng cho một tài khoản khác.")
 
 
 def _user_response(user: User) -> UserResponse:
@@ -110,7 +114,7 @@ async def register(
     try:
         user, token = await AuthService(session).register(request)
     except EmailTakenError:
-        raise _EMAIL_TAKEN from None
+        raise _email_taken() from None
     except AuthConflictError:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
@@ -129,7 +133,7 @@ async def verify_email(request: VerifyEmailRequest, session: Session) -> dict[st
     except VerificationTokenError as exc:
         raise ApiError(400, exc.code, _TOKEN_MESSAGES[exc.code]) from None
     except EmailTakenError:
-        raise _EMAIL_TAKEN from None
+        raise _email_taken() from None
     return {"message": "Email verified successfully"}
 
 
