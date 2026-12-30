@@ -450,6 +450,7 @@ export const messages = {
     shipping: 'Đang giao',
     delivered: 'Đã giao',
     cancelled: 'Đã huỷ',
+    refunding: 'Đang hoàn tiền',
     refunded: 'Đã hoàn tiền',
   },
   productVariants: {

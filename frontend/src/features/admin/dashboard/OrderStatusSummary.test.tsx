@@ -12,6 +12,7 @@ test('shows each order status with its corresponding count', () => {
         shipping: 4,
         delivered: 1_234,
         cancelled: 0,
+        refunding: 5,
         refunded: 1,
       }}
     />,
@@ -29,6 +30,7 @@ test('shows each order status with its corresponding count', () => {
     ['Đang giao', '4'],
     ['Đã giao', '1.234'],
     ['Đã huỷ', '0'],
+    ['Đang hoàn tiền', '5'],
     ['Đã hoàn tiền', '1'],
   ] as const
 
@@ -37,10 +39,10 @@ test('shows each order status with its corresponding count', () => {
     expect(within(row).getByRole('rowheader', { name: label })).toBeInTheDocument()
     expect(within(row).getByRole('cell', { name: count })).toBeInTheDocument()
   }
-  expect(within(table).getAllByRole('row')).toHaveLength(8)
+  expect(within(table).getAllByRole('row')).toHaveLength(9)
 })
 
-test('keeps all seven statuses visible when there are no orders', () => {
+test('keeps all eight statuses visible when there are no orders', () => {
   render(
     <OrderStatusSummary
       counts={{
@@ -50,12 +52,13 @@ test('keeps all seven statuses visible when there are no orders', () => {
         shipping: 0,
         delivered: 0,
         cancelled: 0,
+        refunding: 0,
         refunded: 0,
       }}
     />,
   )
 
   const table = screen.getByRole('table')
-  expect(within(table).getAllByRole('rowheader')).toHaveLength(7)
-  expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(7)
+  expect(within(table).getAllByRole('rowheader')).toHaveLength(8)
+  expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(8)
 })

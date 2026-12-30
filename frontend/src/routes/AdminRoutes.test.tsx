@@ -54,13 +54,15 @@ test('renders the overview inside the admin layout at /admin', async () => {
 })
 
 test('renders the dashboard statistics and date filter at /admin', async () => {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   renderPage('/admin')
 
   const summary = await screen.findByRole('region', { name: 'Kết quả kinh doanh' })
   expect(within(summary).getByText('Dữ liệu demo')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Áp dụng' })).toBeInTheDocument()
   const statuses = screen.getByRole('region', { name: 'Đơn hàng theo trạng thái' })
-  expect(within(statuses).getAllByRole('rowheader')).toHaveLength(7)
+  expect(within(statuses).getAllByRole('rowheader')).toHaveLength(8)
   expect(screen.getByRole('region', { name: 'Sản phẩm bán chạy' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Cảnh báo tồn kho' })).toBeInTheDocument()
 })
