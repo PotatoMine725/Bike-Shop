@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
+from app.modules.admin.router import router as admin_stats_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.admin_image_router import router as admin_image_router
@@ -88,6 +89,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/orders",
             "/api/admin/orders",
             "/api/auth/verify-email",
+            "/api/admin/stats",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}
@@ -116,6 +118,7 @@ api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 api.include_router(admin_orders_router)
+api.include_router(admin_stats_router)
 api.include_router(admin_catalog_router)
 api.include_router(admin_variant_router)
 api.include_router(admin_image_router)
