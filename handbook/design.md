@@ -174,6 +174,77 @@ Dùng **Stripe Checkout (trang thanh toán do Stripe host)**: web không bao gi�
 
 Hoàn tiền: chỉ hoàn **toàn bộ**, chỉ từ đơn `paid` hoặc `processing`, và trả hàng về kho. Admin bấm “Refund” → BE gọi `stripe.Refund.create(payment_intent=…)` → order `refunding` → `refunded` khi Stripe xác nhận thành công (refund có thể `pending` trước khi `succeeded`/`failed`). Đơn đang giao hoặc đã giao thì đổi trả theo chính sách, xử lý ngoài hệ thống. Khi dev local, dùng `stripe listen --forward-to localhost:8000/api/payments/stripe/webhook` để nhận webhook; thẻ test `4242 4242 4242 4242`.
 
+### Đơn cần người kiểm (`review`)
+
+Gặp dữ liệu thanh toán không tự xử lý an toàn được, hệ thống đặt `payments.status = review`, ghi lý do vào `payments.review_reason` và chờ người:
+
+| `review_reason` | Khi nào | Đơn đang ở | Xử lý |
+|---|---|---|---|
+| `amount_mismatch`, `currency_mismatch`, `order_mismatch` | session báo đã trả nhưng số tiền, tiền tệ hoặc mã đơn không khớp | `pending_payment` hoặc `cancelled` | Tìm giao dịch trên Dashboard theo mã đơn. Hoàn tiền trên Dashboard. Đơn còn `pending_payment` thì chạy lệnh A |
+| `payment_status_mismatch` | session hoàn tất nhưng chưa trả tiền | `pending_payment` hoặc `cancelled` | Chờ hoặc kiểm trên Dashboard; chắc chắn không có tiền thì chạy lệnh A nếu đơn còn `pending_payment` |
+| `paid_after_cancel` | tiền tới sau khi đơn đã huỷ, kho đã trả | `cancelled` | Hoàn tiền trên Dashboard, báo khách. Không khôi phục đơn |
+| `refund_mismatch`, hoàn **toàn bộ** ngoài hệ thống | đơn chưa hoàn trong hệ thống | `paid`, `processing` | Bấm hoàn tiền trong trang admin: hệ thống nhận refund đã có, không hoàn lần hai |
+| `refund_mismatch`, hoàn **một phần** | số tiền hoàn khác số đã trả | thường `paid`, `processing` | Vẫn giao hàng: để nguyên. Muốn huỷ hẳn: hoàn nốt trên Dashboard rồi chạy lệnh B, tự báo khách |
+| `refund_failed_after_refunded` | Stripe báo thất bại sau khi đã báo thành công | `refunded`, kho đã trả | Khách **chưa nhận được tiền**: hoàn lại trên Dashboard hoặc chuyển khoản, báo khách |
+
+Lưu ý:
+
+- **Không sửa `orders.status` bằng SQL**: kho, lịch sử và lượt coupon sẽ lệch.
+- Đơn `pending_payment` có `review` không tự hết: job bỏ qua, khách và admin huỷ đều nhận 409, và **khách không đặt được đơn mới** tới khi chạy lệnh A.
+- Với đơn trả sai số liệu, `payments` không lưu `payment_intent`, nên webhook hoàn tiền chỉ ghi log “matches no payment”. Bình thường.
+
+Lệnh A (huỷ đơn `pending_payment`, trả kho), chạy ở thư mục gốc repo trên VPS, thay `ORDER_ID` bằng `id` trong trang admin:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml exec -T api python - <<'PY'
+import asyncio
+
+from app.db.session import SessionLocal
+from app.modules.orders.service import OrderService
+
+ORDER_ID = 0
+
+
+async def main():
+    async with SessionLocal() as s:
+        print(await OrderService(s).cancel_order(ORDER_ID, changed_by=None))
+        await s.commit()
+
+
+asyncio.run(main())
+PY
+```
+
+Lệnh B (ghi nhận đơn `paid`/`processing` đã hoàn tiền, trả kho); `re_...` là mã refund trên Dashboard:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml exec -T api python - <<'PY'
+import asyncio
+
+from app.db.session import SessionLocal
+from app.modules.orders.refund_service import RefundService
+from app.modules.orders.service import OrderService
+
+ORDER_ID = 0
+REFUND_ID = "re_..."
+
+
+async def main():
+    async with SessionLocal() as s:
+        orders = OrderService(s)
+        print(await orders.change_status(ORDER_ID, ["paid", "processing"], "refunding", None))
+        print(await RefundService(s).finish(ORDER_ID, REFUND_ID, None))
+        await s.commit()
+
+
+asyncio.run(main())
+PY
+```
+
+In ra `True` là đã đổi; `False` là đơn không ở trạng thái phù hợp và không có gì đổi.
+
+Khi deploy, `FRONTEND_URL` phải là địa chỉ thật của trang web: Stripe đưa khách về đó sau khi thanh toán. Nếu có khoá Stripe mà biến này còn trỏ `localhost`, API ghi một dòng cảnh báo lúc khởi động.
+
 ## Email (Mailtrap)
 
 Email luôn gửi **bất đồng bộ qua worker** (Celery, retry 3 lần, backoff) để request API không bị chậm hay lỗi theo SMTP. Một class `EmailService` với 2 backend chọn bằng biến môi trường: **Mailtrap Sandbox** (SMTP, email bị “bắt” vào inbox ảo — dùng khi dev/test) và **Mailtrap Email Sending** (gửi thật, cần xác minh domain — dùng khi deploy). Template HTML viết bằng Jinja2.

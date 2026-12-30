@@ -31,6 +31,7 @@ class StripeWebhookService:
         Returns (order id, mail kind) for an order this event has just marked paid or
         refunded, so the caller can queue its mail after commit; None otherwise.
         """
+        await self.repo.limit_lock_wait()
         if not await self.repo.record_event(event_id, event_type):
             logger.info("stripe event %s already processed", event_id)
             return None

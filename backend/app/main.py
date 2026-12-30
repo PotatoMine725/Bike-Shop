@@ -27,11 +27,13 @@ from app.modules.coupons.router import router as coupons_router
 from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
+from app.modules.payments.startup import warn_if_frontend_is_local
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    warn_if_frontend_is_local(settings)
     await assert_embedding_dimensions(engine, settings.embed_dimensions)
     redis = aioredis.from_url(settings.redis_url)
     app.state.redis = redis

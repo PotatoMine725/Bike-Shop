@@ -180,7 +180,7 @@ class CatalogService(Protocol):
     async def get_detail(self, product_id: int) -> ProductDetail | None: ...   # chỉ sản phẩm is_active
 
 class OrderService(Protocol):
-    async def get_for_user(self, code: str, user_id: int) -> OrderView | None: ...  # None nếu không có hoặc không phải của user
+    async def get_for_user(self, code: str, user_id: str) -> OrderView | None: ...  # user_id = users.id (chuỗi UUID); None nếu không có hoặc không phải của user
 ```
 
 `ProductSummary`: `id, slug, name, brand, category, min_price, in_stock, image_url`. `ProductDetail`: summary + `description, specs, avg_rating, variants[{id, sku, attributes, price, compare_at_price, stock}]`. `OrderView`: `code, status, created_at, total, items[{product_name, variant_label, quantity}], history[{to_status, created_at}]` (`history` luôn sắp tăng dần theo `(created_at, id)`).
@@ -437,6 +437,7 @@ Nhật ký thay đổi sau freeze:
 
 | Ngày | Mục | Thay đổi | PR |
 |---|---|---|---|
+| 28/12/2026 | 8.1 | v1.4.2: `OrderService.get_for_user` nhận `user_id: str` (`users.id` là chuỗi UUID, không phải int); khớp code đã nối đơn hàng thật, không đổi hành vi | #179 |
 | 26/12/2026 | 8.1 | v1.4.1: `status_label` thêm `refunding` = "Đang hoàn tiền" (đơn hàng thật có trạng thái này, bản giả thì không); không đổi hành vi nào khác | #164 |
 | 25/12/2026 | 9, 11, 15, 16, 18 | v1.4: `ToolCall` có `thought_signature` mờ (CHAT-090/091); adapter Gemini gửi lại chữ ký và đặt giá trị giả cho bước tool không có chữ ký dùng được, để Gemini 3.x không trả 400 khi lịch sử trộn provider (CHAT-096, CHAT-092/072); eval chạy tay thêm các ca Gemini (CHAT-135); thêm CHAT-153 | #141 |
 | 16/12/2026 | 8.2 | v1.3.1: kết quả `search_products` và `get_product_detail` thêm `image_url` (CHAT-077 cần ảnh trong ảnh chụp thẻ nhưng bảng 8.2 thiếu); không đổi hành vi nào khác | PR D |

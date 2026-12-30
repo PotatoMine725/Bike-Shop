@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
 from app.modules.auth.router import bearer_scheme
+from app.modules.catalog.schemas import NO_NUL
 from app.modules.chatbot.deps import Principal, require_admin
 from app.modules.chatbot.errors import ApiError
 from app.modules.orders import notify
@@ -31,8 +32,6 @@ Admin = Annotated[Principal, Depends(require_admin)]  # switch to auth's require
 Session = Annotated[AsyncSession, Depends(get_session)]
 Provider = Annotated[PaymentProvider | None, Depends(get_optional_payment_provider)]
 RequiredProvider = Annotated[PaymentProvider, Depends(get_payment_provider)]
-# PostgreSQL text cannot hold a NUL byte: the query would fail instead of matching nothing.
-NO_NUL = r"^[^\x00]*$"
 # Bigger ids do not fit the column and would fail in the driver instead of being refused.
 OrderId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
