@@ -134,7 +134,7 @@ Trạng thái đơn: `pending_payment → paid → processing → shipping → d
 
 Dùng **JWT access token ngắn hạn + refresh token xoay vòng**. Access token (15 phút) gửi qua header `Authorization: Bearer`, FE giữ trong bộ nhớ; refresh token (7 ngày) nằm trong cookie `httpOnly; Secure; SameSite=Lax`, lưu dạng hash trong `refresh_tokens` để thu hồi được.
 
-**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** auth chưa có cột này; khi đăng nhập bằng username, `users.email` có thể trống).
+**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** chưa chặn đặt hàng; khi đăng nhập bằng username, `users.email` có thể trống). Email khai lúc đăng ký chỉ được ghi vào `users.email` sau khi bấm liên kết (`POST /auth/verify-email`, hết hạn 24h, dùng một lần), nên không ai giữ được email của người khác bằng cách đăng ký trước.
 
 **Google / Facebook login:**
 - `POST /api/auth/google` nhận Google ID token; BE xác minh token, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
