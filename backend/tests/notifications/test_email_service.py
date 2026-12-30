@@ -115,7 +115,14 @@ def test_error_table(smtp, error, retryable):
 
 
 @pytest.mark.parametrize(
-    "to", ["a,b@example.com", "ấn@example.com", "<a@b.com>", "a@b.com\r\nBcc: x@y.z"]
+    "to",
+    [
+        "a,b@example.com",
+        "ấn@example.com",
+        "<a@b.com>",
+        "a@b.com\r\nBcc: x@y.z",
+        "a@[.vn",  # passes checkout, and crashes the parser of the standard library
+    ],
 )
 def test_bad_address_is_permanent(smtp, to):
     with pytest.raises(EmailError) as raised:

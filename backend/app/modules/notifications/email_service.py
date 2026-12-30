@@ -4,7 +4,6 @@
 import smtplib
 import ssl
 from dataclasses import dataclass, field
-from email.errors import MessageError
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -80,6 +79,10 @@ class EmailService:
         """Blocking. Raises `EmailError` only."""
         try:
             message = self._message(email)
+        except Exception as e:
+            # Any error: the standard library raises AttributeError for some bad addresses.
+            raise EmailError(type(e).__name__) from None
+        try:
             smtp = smtplib.SMTP(self.host, PORT, timeout=TIMEOUT_S)
             try:
                 smtp.starttls(context=ssl.create_default_context())
@@ -88,7 +91,7 @@ class EmailService:
                 smtp.send_message(message, to_addrs=[email.to])
             finally:
                 _goodbye(smtp)
-        except (OSError, ValueError, MessageError) as e:
+        except (OSError, ValueError) as e:
             # `from None`: the original error can name the customer's address.
             raise _to_email_error(e) from None
 
