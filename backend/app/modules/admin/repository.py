@@ -1,9 +1,11 @@
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import Date, Row, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.orders.models import Order
+from app.modules.catalog.models import Product, ProductVariant
+from app.modules.orders.models import Order, OrderItem
 
 
 def _placed_between(date_from: date, date_to: date):
@@ -26,5 +28,28 @@ class StatsRepository:
             )
             .where(_placed_between(date_from, date_to))
             .group_by(Order.status)
+        )
+        return list(rows.all())
+
+    async def top_products(
+        self, date_from: date, date_to: date, statuses: Collection[str], limit: int
+    ) -> list[Row]:
+        """(product_id, product_name, quantity_sold), most sold first. Hidden products count; a
+        line whose variant is gone has no product left and drops out."""
+        sold = func.sum(OrderItem.quantity)
+        rows = await self.session.execute(
+            select(
+                Product.id.label("product_id"),
+                Product.name.label("product_name"),
+                sold.label("quantity_sold"),
+            )
+            .select_from(OrderItem)
+            .join(Order, Order.id == OrderItem.order_id)
+            .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(Order.status.in_(statuses), _placed_between(date_from, date_to))
+            .group_by(Product.id)
+            .order_by(sold.desc(), Product.id)
+            .limit(limit)
         )
         return list(rows.all())
