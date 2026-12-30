@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+from app.modules.auth.schemas import EMAIL_PATTERN
+
 PHONE_PATTERN = r"^(0|\+84)\d{9,10}$"
 _PHONE_SEPARATORS = re.compile(r"[\s.\-]")
 

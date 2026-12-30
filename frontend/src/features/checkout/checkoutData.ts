@@ -76,7 +76,12 @@ export function computeMockQuote(items: CheckoutCartItem[]): OrderQuote {
   }
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Same rule as `EMAIL_PATTERN` on the server, so a typo is reported before the order is sent.
+const EMAIL_ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+const EMAIL_LABEL = '[A-Za-z0-9-]+'
+const EMAIL_PATTERN = new RegExp(
+  `^${EMAIL_ATOM}(\\.${EMAIL_ATOM})*@${EMAIL_LABEL}(\\.${EMAIL_LABEL})+$`,
+)
 const VN_PHONE_CLEAN_PATTERN = /^(0|\+84)\d{9,10}$/
 const PHONE_ALLOWED_CHARS = /^[0-9+\s.-]+$/
 
