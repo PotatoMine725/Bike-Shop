@@ -44,7 +44,7 @@ Chọn **PostgreSQL** thay vì MySQL vì có extension **pgvector**: lưu embedd
 | Background job | Celery (hoặc ARQ) | Gửi email, index RAG, hết hạn đơn |
 | OAuth | Authlib | Google OIDC + Facebook Login |
 | Thanh toán | Stripe Checkout + Webhook | Test mode |
-| Email | Mailtrap (Sandbox khi dev, Sending API khi deploy) | Template Jinja2 |
+| Email | Mailtrap (Sandbox khi dev, Sending SMTP khi deploy) | Template Jinja2 |
 | AI | LLM API (OpenAI / Gemini / Claude) + embedding đa ngôn ngữ | Bọc sau 1 interface để đổi provider |
 | Lưu ảnh | Cloudinary (hoặc S3) | Resize, CDN miễn phí |
 | Hạ tầng | Docker Compose, Nginx/Caddy, GitHub Actions | CI/CD |
@@ -134,7 +134,7 @@ Trạng thái đơn: `pending_payment → paid → processing → shipping → d
 
 Dùng **JWT access token ngắn hạn + refresh token xoay vòng**. Access token (15 phút) gửi qua header `Authorization: Bearer`, FE giữ trong bộ nhớ; refresh token (7 ngày) nằm trong cookie `httpOnly; Secure; SameSite=Lax`, lưu dạng hash trong `refresh_tokens` để thu hồi được.
 
-**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** auth chưa có cột này; khi đăng nhập bằng username, `users.email` có thể trống).
+**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** chưa chặn đặt hàng; khi đăng nhập bằng username, `users.email` có thể trống). Email khai lúc đăng ký chỉ được ghi vào `users.email` sau khi bấm liên kết (`POST /auth/verify-email`, hết hạn 24h, dùng một lần), nên không ai giữ được email của người khác bằng cách đăng ký trước.
 
 **Google / Facebook login:**
 - `POST /api/auth/google` nhận Google ID token; BE xác minh token, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
@@ -247,14 +247,23 @@ Khi deploy, `FRONTEND_URL` phải là địa chỉ thật của trang web: Strip
 
 ## Email (Mailtrap)
 
-Email luôn gửi **bất đồng bộ qua worker** (Celery, retry 3 lần, backoff) để request API không bị chậm hay lỗi theo SMTP. Một class `EmailService` với 2 backend chọn bằng biến môi trường: **Mailtrap Sandbox** (SMTP, email bị “bắt” vào inbox ảo — dùng khi dev/test) và **Mailtrap Email Sending** (gửi thật, cần xác minh domain — dùng khi deploy). Template HTML viết bằng Jinja2.
+Email luôn gửi **bất đồng bộ qua worker** (Celery, thử lại tối đa 3 lần, cách nhau 30 giây, 2 phút, 8 phút) để request API không bị chậm hay lỗi theo SMTP. Template HTML viết bằng Jinja2 (tự escape), mỗi mail có thêm bản chữ thường.
+
+`EmailService` (`app/modules/notifications/`) gửi qua SMTP của Mailtrap, cổng 2525, STARTTLS. Nó không biết gì về đơn hàng nên mail đặt lại mật khẩu dùng lại được. Chế độ chọn bằng `MAILTRAP_MODE`:
+
+| `MAILTRAP_MODE` | Biến cần có | Mail tới đâu |
+|---|---|---|
+| `sandbox` (mặc định, dev/test) | `MAILTRAP_USERNAME`, `MAILTRAP_PASSWORD` | Inbox ảo của Mailtrap, khách không nhận |
+| `sending` (cần tên miền đã xác minh) | `MAILTRAP_API_TOKEN`, `MAILTRAP_SENDER` | Hộp thư thật |
+
+Thiếu cấu hình thì worker chỉ ghi cảnh báo rồi bỏ qua mail. Khoá trong Redis chống gửi trùng khi một job chạy hai lần. Lỗi mail không bao giờ làm đổi đơn hàng. Đơn huỷ khi chưa trả tiền không có mail.
 
 | Email | Kích hoạt | Nội dung chính |
 |---|---|---|
 | Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h |
 | Đặt lại mật khẩu | `POST /auth/forgot-password` | Link chứa token, hết hạn 30 phút |
 | Xác nhận đơn hàng | Webhook thanh toán thành công | Mã đơn, danh sách sản phẩm, tổng tiền, địa chỉ |
-| Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` / `cancelled` | Trạng thái mới + link theo dõi |
+| Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` | Trạng thái mới + link theo dõi |
 | Hoàn tiền | Admin refund | Số tiền, thời gian dự kiến |
 | Nhắc giỏ hàng (tuỳ chọn) | Celery beat, giỏ bỏ quên > 24h | Sản phẩm còn trong giỏ |
 | Cảnh báo hết hàng (cho admin) | stock < ngưỡng sau khi bán | SKU, tồn hiện tại |
@@ -373,9 +382,9 @@ Chia theo **module dọc** để mỗi người sở hữu trọn một mảng, 
 | Thành viên | Vai trò | Phụ trách chính |
 |---|---|---|
 | TV1 | Tech lead + BE nền tảng | Kiến trúc, auth/OAuth/RBAC, CI/CD, deploy, review PR |
-| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho |
+| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho, mail đơn hàng |
 | TV3 | FE storefront | Trang chủ, danh sách/lọc, chi tiết, giỏ, checkout, tài khoản |
-| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker |
+| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker (trừ mail đơn hàng) |
 | TV5 — @Hoang Nguyen | AI + QA | Pipeline RAG, tool calling, API + widget chat, test E2E |
 
 Mỗi sprint kết thúc bằng 1 bản chạy được trên nhánh `develop`; từ 31/12 mọi tính năng phải chạy trên môi trường deploy, không chỉ local.

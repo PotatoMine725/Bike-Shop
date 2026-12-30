@@ -87,6 +87,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/coupons",
             "/api/orders",
             "/api/admin/orders",
+            "/api/auth/verify-email",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}

@@ -67,6 +67,7 @@ class User(Base):
     password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     email: Mapped[str | None] = mapped_column(String(255))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     google_sub: Mapped[str | None] = mapped_column(String(255))
     facebook_id: Mapped[str | None] = mapped_column(String(255))
 
@@ -93,6 +94,24 @@ class UserRole(Base):
     role_name: Mapped[str] = mapped_column(
         String(255), ForeignKey("roles.name", ondelete="CASCADE"), primary_key=True
     )
+
+
+class EmailVerificationToken(Base):
+    """A link mailed to `email`. The address moves to `users.email` only once the link is used,
+    so registering with someone else's address does not take it from them."""
+
+    __tablename__ = "email_verification_tokens"
+
+    id: Mapped[str] = mapped_column(
+        String(255), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(255), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    email: Mapped[str] = mapped_column(String(255))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expiry_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class InvalidatedToken(Base):

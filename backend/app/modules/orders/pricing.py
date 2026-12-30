@@ -37,8 +37,12 @@ def shipping_fee(lines: list[PricedLine], subtotal: int) -> int:
     return SMALL_ITEM_SHIPPING_FEE
 
 
+def subtotal_of(lines: list[PricedLine]) -> int:
+    return sum(line.unit_price * line.quantity for line in lines)
+
+
 def price_order(lines: list[PricedLine], *, discount: int = 0) -> OrderAmounts:
-    subtotal = sum(line.unit_price * line.quantity for line in lines)
+    subtotal = subtotal_of(lines)
     fee = shipping_fee(lines, subtotal)
     total = subtotal - discount + fee
     if total < MIN_ORDER_TOTAL:
