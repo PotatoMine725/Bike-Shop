@@ -508,15 +508,18 @@ export function MyOrdersPage() {
                     {activeStepIndex >= 0 && (
                       <ol
                         aria-hidden="true"
-                        className="grid grid-cols-5 gap-1 rounded-xl border border-neutral-100 bg-neutral-50/70 p-3 text-center"
+                        className="grid grid-cols-1 gap-2 rounded-xl border border-neutral-100 bg-neutral-50/70 p-3 sm:grid-cols-5 sm:gap-1 sm:text-center"
                       >
                         {PROGRESS_STEPS.map((step, idx) => {
                           const completed = idx <= activeStepIndex
                           const current = idx === activeStepIndex
                           return (
-                            <li key={step.status} className="flex flex-col items-center gap-1.5">
+                            <li
+                              key={step.status}
+                              className="flex items-center gap-2.5 sm:flex-col sm:gap-1.5"
+                            >
                               <span
-                                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
                                   current
                                     ? 'bg-orange-500 text-white ring-4 ring-orange-500/20'
                                     : completed
@@ -527,7 +530,7 @@ export function MyOrdersPage() {
                                 {completed && !current ? '✓' : idx + 1}
                               </span>
                               <span
-                                className={`text-[10px] leading-tight font-semibold ${
+                                className={`text-xs leading-tight font-semibold sm:text-[10px] ${
                                   current
                                     ? 'text-orange-600'
                                     : completed

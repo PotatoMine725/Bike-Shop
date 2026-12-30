@@ -404,6 +404,7 @@ export function CartPage() {
 
           <aside
             ref={summaryRef}
+            data-store-light-card=""
             className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-4 lg:self-start"
           >
             <h2 className="text-lg font-black tracking-wide uppercase">
@@ -463,7 +464,7 @@ export function CartPage() {
               type="button"
               disabled={!canCheckout}
               onClick={() => navigate('/checkout')}
-              className="w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+              className="cta-light-sweep w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
             >
               {messages.proceedToCheckout}
             </button>
@@ -493,7 +494,10 @@ export function CartPage() {
         </div>
       )}
       {state.status === 'success' && cart.items.length > 0 && showStickyCheckout && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-800 bg-neutral-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md lg:hidden">
+        <div
+          data-store-light-card=""
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-800 bg-neutral-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md lg:hidden"
+        >
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-medium text-neutral-400">

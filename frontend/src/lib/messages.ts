@@ -160,6 +160,7 @@ export const messages = {
     'Email này đã có tài khoản. Hãy đăng nhập tài khoản đó trước khi liên kết Facebook.',
   facebookLoginCancelled: 'Bạn đã hủy đăng nhập Facebook.',
   facebookLoginLoading: 'Đang kết nối Facebook…',
+  oauthSignedIn: 'Đã đăng nhập',
   register: 'Đăng ký',
   adminUserManagement: {
     title: 'Người dùng',
@@ -512,6 +513,7 @@ export const messages = {
     'Đường dẫn bạn truy cập không tồn tại hoặc sản phẩm đã được chuyển sang địa chỉ mới.',
   backHome: 'Về trang chủ',
   chatLoading: 'Đang tải trợ lý…',
+  chatAssistantSubtitle: 'Tư vấn xe, cỡ khung & đơn hàng',
   chatSessionTimeout: 'Kết nối tới trợ lý quá chậm. Bạn bấm thử lại nhé.',
   adminNavigation: 'Điều hướng quản trị',
   adminMenuOpen: 'Mở menu quản trị',

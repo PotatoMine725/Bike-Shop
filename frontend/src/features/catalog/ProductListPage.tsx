@@ -733,7 +733,8 @@ export function ProductListPage() {
                   <Link
                     key={product.id}
                     to={`/products/${product.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-2xl"
+                    style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                    className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-2xl"
                   >
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
                       {product.image_url ? (

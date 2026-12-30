@@ -110,6 +110,8 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
       setSubmitError(null)
       try {
         const result = await mutateAsync(payload)
+        void activeClient.invalidateQueries({ queryKey: ['cart'] })
+        void activeClient.invalidateQueries({ queryKey: ['orders'] })
         if (result.payment.checkout_url) {
           setRedirecting(true)
           if (onRedirect) {
@@ -128,7 +130,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
         setSubmitError(mapCheckoutError(reason))
       }
     },
-    [submitMutation.isPending, redirecting, mutateAsync, onRedirect],
+    [submitMutation.isPending, redirecting, mutateAsync, onRedirect, activeClient],
   )
 
   const mockQuote = useMemo(() => computeMockQuote(guestItems), [guestItems])

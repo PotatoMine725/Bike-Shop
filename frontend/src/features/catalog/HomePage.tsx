@@ -479,7 +479,7 @@ export function HomePage() {
               <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:gap-3 sm:pt-2">
                 <Link
                   to="/products"
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-black tracking-wider text-white uppercase shadow-lg shadow-orange-500/25 transition-all duration-200 hover:bg-orange-600 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 sm:px-7 sm:py-3.5"
+                  className="cta-light-sweep inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-black tracking-wider text-white uppercase shadow-lg shadow-orange-500/25 transition-all duration-200 hover:bg-orange-600 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 sm:px-7 sm:py-3.5"
                 >
                   {messages.homePrimaryCta}
                 </Link>
@@ -846,12 +846,16 @@ export function HomePage() {
                 </>
               )}
 
-              <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-                {filteredProducts.map((product) => (
+              <div
+                key={activeProductTab}
+                className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3"
+              >
+                {filteredProducts.map((product, index) => (
                 <Link
                   key={product.id}
                   to={`/products/${product.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-orange-500 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:rounded-2xl"
+                  style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                  className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-orange-500 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:rounded-2xl"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100 sm:h-60 sm:aspect-auto">
                     {product.image_url ? (

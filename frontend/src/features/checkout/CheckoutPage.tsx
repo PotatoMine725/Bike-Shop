@@ -107,17 +107,17 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
           </div>
 
           {/* 3-step checkout progress indicator */}
-          <ol className="flex items-center gap-2 text-xs font-bold sm:gap-3" aria-hidden="true">
-            <li className="flex items-center gap-2 text-emerald-400">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-[11px] font-black text-emerald-400">
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs font-bold sm:gap-3" aria-hidden="true">
+            <li className="flex items-center gap-1.5 text-emerald-400 sm:gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[11px] font-black text-emerald-400">
                 ✓
               </span>
-              <span>{messages.checkoutStepCart}</span>
+              <span className="whitespace-nowrap">{messages.checkoutStepCart}</span>
             </li>
-            <li className="h-px w-6 bg-orange-500/50" />
-            <li className={`flex items-center gap-2 ${isCompleted ? 'text-emerald-400' : 'text-white'}`}>
+            <li className="h-px w-4 bg-orange-500/50 sm:w-6" />
+            <li className={`flex items-center gap-1.5 sm:gap-2 ${isCompleted ? 'text-emerald-400' : 'text-white'}`}>
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
                   isCompleted
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : 'bg-orange-500 text-white'
@@ -125,12 +125,12 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
               >
                 {isCompleted ? '✓' : '2'}
               </span>
-              <span>{messages.checkoutStepPayment}</span>
+              <span className="whitespace-nowrap">{messages.checkoutStepPayment}</span>
             </li>
-            <li className={`h-px w-6 ${isCompleted ? 'bg-emerald-400/50' : 'bg-white/20'}`} />
-            <li className={`flex items-center gap-2 ${isCompleted ? 'text-white' : 'text-neutral-400'}`}>
+            <li className={`h-px w-4 sm:w-6 ${isCompleted ? 'bg-emerald-400/50' : 'bg-white/20'}`} />
+            <li className={`flex items-center gap-1.5 sm:gap-2 ${isCompleted ? 'text-white' : 'text-neutral-400'}`}>
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
                   isCompleted
                     ? 'bg-emerald-500 text-neutral-950'
                     : 'border border-white/20 text-neutral-400'
@@ -138,7 +138,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
               >
                 3
               </span>
-              <span>{messages.checkoutStepDone}</span>
+              <span className="whitespace-nowrap">{messages.checkoutStepDone}</span>
             </li>
           </ol>
         </div>
@@ -547,7 +547,10 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
             </section>
 
             {/* Sticky Dark Charcoal Payment Summary */}
-            <aside className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+            <aside
+              data-store-light-card=""
+              className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-950 p-6 text-white shadow-lg lg:sticky lg:top-24 lg:col-span-5 lg:self-start"
+            >
               <h2 className="text-lg font-black tracking-wide uppercase">
                 {messages.checkoutSummaryHeading}
               </h2>
@@ -624,7 +627,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
               <button
                 type="submit"
                 disabled={checkout.isSubmitting}
-                className="w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
+                className="cta-light-sweep w-full rounded-lg bg-orange-500 px-5 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-colors hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
               >
                 {checkout.isSubmitting ? messages.checkoutSubmitting : messages.checkoutSubmit}
               </button>

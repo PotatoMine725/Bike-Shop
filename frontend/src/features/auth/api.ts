@@ -125,17 +125,46 @@ export async function logout(accessToken: string): Promise<void> {
   await postJson<{ message: string }>('/api/auth/logout', {}, accessToken)
 }
 
-export function loginWithPassword(
+export async function loginWithPassword(
   username: string,
   password: string,
 ): Promise<AuthSessionResponse> {
+  if (isMockApiEnabled()) {
+    const trimmed = username.trim() || 'an.nguyen'
+    return {
+      message: 'Login successfully',
+      data: {
+        access_token: 'mock-access-token',
+        token_type: 'bearer',
+        user: {
+          id: 'mock-user-001',
+          username: trimmed,
+          first_name: 'An',
+          last_name: 'Nguyễn Văn',
+          dob: '1998-05-14',
+        },
+      },
+    }
+  }
   return postJson('/api/auth/login', { username, password })
 }
 
-export function registerWithPassword(request: RegisterRequest): Promise<{
+export async function registerWithPassword(request: RegisterRequest): Promise<{
   message: string
   data: AuthUser
 }> {
+  if (isMockApiEnabled()) {
+    return {
+      message: 'Register successfully',
+      data: {
+        id: 'mock-user-new',
+        username: request.username.trim(),
+        first_name: request.first_name.trim(),
+        last_name: request.last_name.trim(),
+        dob: request.dob || null,
+      },
+    }
+  }
   return postJson('/api/auth/register', request)
 }
 
