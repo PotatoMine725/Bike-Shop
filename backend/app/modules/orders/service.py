@@ -8,7 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
-from app.modules.coupons.service import AppliedCoupon, quote_coupon, redeem_coupon
+from app.modules.coupons.service import (
+    AppliedCoupon,
+    quote_coupon,
+    redeem_coupon,
+    release_coupon,
+)
 from app.modules.orders.pricing import (
     OrderAmounts,
     PricedLine,
@@ -127,11 +132,15 @@ class OrderService:
         return True
 
     async def cancel_order(self, order_id: int, changed_by: str | None) -> bool:
-        """Cancels an order waiting for payment: returns its stock (once) and cancels the
-        payment. False if the order was not `pending_payment`. The caller commits."""
+        """Cancels an order waiting for payment: returns its stock and its coupon use (once) and
+        cancels the payment. False if the order was not `pending_payment`. The caller commits."""
         if not await self.change_status(order_id, ["pending_payment"], "cancelled", changed_by):
             return False
         await self.repo.add_stock(await self.repo.item_quantities(order_id))
+        # After the variants: the coupon row is always locked last.
+        coupon_id = await self.repo.get_coupon_id(order_id)
+        if coupon_id is not None:
+            await release_coupon(self.session, coupon_id)
         await self.repo.set_payment_status(order_id, "cancelled")
         return True
 
