@@ -53,3 +53,19 @@ class StatsRepository:
             .limit(limit)
         )
         return list(rows.all())
+
+    async def low_stock(self, max_stock: int) -> list[Row]:
+        """(sku, product_name, attributes, stock) of every variant of a product on sale with at
+        most `max_stock` left, the emptiest first."""
+        rows = await self.session.execute(
+            select(
+                ProductVariant.sku,
+                Product.name.label("product_name"),
+                ProductVariant.attributes,
+                ProductVariant.stock,
+            )
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(Product.is_active, ProductVariant.stock <= max_stock)
+            .order_by(ProductVariant.stock, ProductVariant.sku)
+        )
+        return list(rows.all())
