@@ -1,13 +1,21 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.payments.models import Payment, StripeEvent
 
+# How long a webhook waits for each lock before giving up (Stripe then delivers the event again).
+LOCK_TIMEOUT = "5s"
+
 
 class PaymentRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def limit_lock_wait(self) -> None:
+        """Makes every lock wait of this transaction fail after `LOCK_TIMEOUT` instead of
+        waiting forever. Ends with the transaction, like `SET LOCAL`."""
+        await self.session.execute(select(func.set_config("lock_timeout", LOCK_TIMEOUT, True)))
 
     async def record_event(self, event_id: str, event_type: str) -> bool:
         """Records a webhook event; False if it was already recorded (processed).

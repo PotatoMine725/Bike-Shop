@@ -6,6 +6,7 @@ from app.modules.chatbot.errors import ApiError
 
 from .repository import ProductFilters
 from .schemas import (
+    NO_NUL,
     BrandOut,
     CategoryNode,
     ErrorBody,
@@ -29,12 +30,12 @@ Catalog = Annotated[SqlCatalogService, Depends(get_catalog)]
 @router.get("/products", response_model=ProductPage, responses={422: {"model": ErrorBody}})
 async def list_products(
     catalog: Catalog,
-    q: Annotated[str | None, Query(max_length=200)] = None,
-    category: str | None = None,
-    brand: str | None = None,
+    q: Annotated[str | None, Query(max_length=200, pattern=NO_NUL)] = None,
+    category: Annotated[str | None, Query(pattern=NO_NUL)] = None,
+    brand: Annotated[str | None, Query(pattern=NO_NUL)] = None,
     min_price: Annotated[int | None, Query(ge=0)] = None,
     max_price: Annotated[int | None, Query(ge=0)] = None,
-    frame_size: Annotated[str | None, Query(max_length=50)] = None,
+    frame_size: Annotated[str | None, Query(max_length=50, pattern=NO_NUL)] = None,
     sort: ProductSort = ProductSort.newest,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,

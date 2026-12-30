@@ -14,6 +14,10 @@ class ProductSort(StrEnum):
     price_desc = "price_desc"
 
 
+# PostgreSQL text cannot hold a NUL byte: the query would fail instead of matching nothing.
+NO_NUL = r"^[^\x00]*$"
+
+
 class ErrorBody(BaseModel):
     """The API's common error shape (see `ApiError`); used to document error responses."""
 

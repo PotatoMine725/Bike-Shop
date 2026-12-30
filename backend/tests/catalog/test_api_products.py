@@ -108,3 +108,10 @@ async def test_page_past_last_returns_empty_with_total(api, shop):
         await add_product(f, f"p{i:02d}", road, brand)
     body = (await api.get("/api/products", params={"page": 5})).json()
     assert (body["items"], body["total"], body["page"]) == ([], 25, 5)
+
+
+async def test_nul_in_slug_is_404(api):
+    r = await api.get("/api/products/a%00")
+
+    assert r.status_code == 404, r.text
+    assert r.json()["code"] == "product_not_found"
