@@ -258,9 +258,11 @@ Email luôn gửi **bất đồng bộ qua worker** (Celery, thử lại tối �
 
 Thiếu cấu hình thì worker chỉ ghi cảnh báo rồi bỏ qua mail. Khoá trong Redis chống gửi trùng khi một job chạy hai lần. Lỗi mail không bao giờ làm đổi đơn hàng. Đơn huỷ khi chưa trả tiền không có mail.
 
+Mọi mail kế thừa `templates/base.html` và `templates/base.txt`; mỗi mail bắt buộc tự điền chữ trên nút và câu "hãy bỏ qua thư". Mail xác thực được gửi một lần cho mỗi token. Job của nó chứa email và token, nên **không chạy worker ở mức log `debug` trên máy chủ thật**.
+
 | Email | Kích hoạt | Nội dung chính |
 |---|---|---|
-| Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h |
+| Xác thực tài khoản | Đăng ký bằng email | Tên đăng nhập, link chứa token, hết hạn 24h, câu bỏ qua nếu không đăng ký |
 | Đặt lại mật khẩu | `POST /auth/forgot-password` | Link chứa token, hết hạn 30 phút |
 | Xác nhận đơn hàng | Webhook thanh toán thành công | Mã đơn, danh sách sản phẩm, tổng tiền, địa chỉ |
 | Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` | Trạng thái mới + link theo dõi |
@@ -382,9 +384,9 @@ Chia theo **module dọc** để mỗi người sở hữu trọn một mảng, 
 | Thành viên | Vai trò | Phụ trách chính |
 |---|---|---|
 | TV1 | Tech lead + BE nền tảng | Kiến trúc, auth/OAuth/RBAC, CI/CD, deploy, review PR |
-| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho, mail đơn hàng |
+| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho, mail đơn hàng, mail xác thực |
 | TV3 | FE storefront | Trang chủ, danh sách/lọc, chi tiết, giỏ, checkout, tài khoản |
-| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker (trừ mail đơn hàng) |
+| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker (trừ mail đơn hàng và mail xác thực) |
 | TV5 — @Hoang Nguyen | AI + QA | Pipeline RAG, tool calling, API + widget chat, test E2E |
 
 Mỗi sprint kết thúc bằng 1 bản chạy được trên nhánh `develop`; từ 31/12 mọi tính năng phải chạy trên môi trường deploy, không chỉ local.

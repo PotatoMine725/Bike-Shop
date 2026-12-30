@@ -1,0 +1,8 @@
+Xin chào {{ recipient }},
+
+{{ intro }}
+
+{% block action required %}{% endblock %}: {{ link }}
+
+{% block details %}{% endblock %}
+Đây là thư tự động, vui lòng không trả lời. {% block ignore required %}{% endblock %}

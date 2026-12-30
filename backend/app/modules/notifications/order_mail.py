@@ -1,11 +1,10 @@
 """Which mail an order job stands for, and what it says. The job only names the order and the
 kind: everything else is read from the order as it is now."""
 
-from dataclasses import dataclass
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.notifications.email_service import Email
+from app.modules.notifications.mail import Mail
 from app.modules.notifications.templating import render, vnd
 from app.modules.orders.models import Order
 from app.modules.orders.repository import OrderRepository
@@ -39,12 +38,6 @@ _TEXTS = {
 }
 
 
-@dataclass(frozen=True)
-class OrderMail:
-    key: str  # one per mail a customer may get: the same key is not sent twice
-    email: Email
-
-
 async def _event(repo: OrderRepository, order: Order, kind: str) -> str | None:
     if kind == "order_paid":
         return "paid" if order.status in _PAID_STATUSES else None
@@ -59,7 +52,7 @@ async def _event(repo: OrderRepository, order: Order, kind: str) -> str | None:
 
 async def build_order_mail(
     session: AsyncSession, order_id: int, kind: str, frontend_url: str
-) -> OrderMail | None:
+) -> Mail | None:
     """None when there is nothing to send."""
     repo = OrderRepository(session)
     order = await repo.get_order(order_id)
@@ -85,7 +78,7 @@ async def build_order_mail(
         "order": order,
         "items": await repo.list_items(order_id) if event == "paid" else [],
     }
-    return OrderMail(
+    return Mail(
         key=f"mail:order:{order.id}:{int(order.created_at.timestamp())}:{event}",
         email=Email(
             to=order.contact_email,

@@ -1,7 +1,3 @@
-Xin chào {{ recipient }},
-
-{{ intro }}
-
-Xem đơn hàng: {{ link }}
-
-Đây là thư tự động, vui lòng không trả lời. Nếu bạn không đặt đơn này, hãy bỏ qua thư.
+{% extends "base.txt" %}
+{% block action %}Xem đơn hàng{% endblock %}
+{% block ignore %}Nếu bạn không đặt đơn này, hãy bỏ qua thư.{% endblock %}
