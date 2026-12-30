@@ -39,6 +39,11 @@ def test_tool_specs_are_exactly_four_with_expected_names():
     assert frame["properties"]["bike_type"]["enum"] == ["road", "mtb", "touring", "hybrid", "kids"]
 
 
+AERION_R7_IMAGE = (
+    "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/1-1.jpg"
+)
+
+
 async def test_search_returns_expected_shape():
     res = await execute_tool("search_products", {"query": "carbon", "category": "road"}, ctx())
     assert res == {
@@ -50,7 +55,7 @@ async def test_search_returns_expected_shape():
                 "category": "Xe đạp road",
                 "min_price": 38_500_000,
                 "in_stock": True,
-                "image_url": "/placeholder/products/1-1.jpg",
+                "image_url": AERION_R7_IMAGE,
                 "url": "/products/aerion-r7-carbon",
             }
         ]
