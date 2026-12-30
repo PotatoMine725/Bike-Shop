@@ -17,7 +17,7 @@ def _normalize_phone(value: object) -> object:
 Phone = Annotated[str, BeforeValidator(_normalize_phone), Field(pattern=PHONE_PATTERN)]
 
 # Request bodies refuse unknown fields: a client sending `price`, `total`, `items` or
-# `coupon_code` gets a 422 instead of silently believing they were used. Strings are trimmed.
+# `discount` gets a 422 instead of silently believing they were used. Strings are trimmed.
 _STRICT = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
@@ -48,9 +48,11 @@ class CheckoutIn(BaseModel):
 
 
 class QuoteIn(BaseModel):
-    """Empty: the quote is for the current cart. Unknown fields (e.g. `coupon_code`) → 422."""
+    """The quote is for the current cart, so the only choice is a coupon. Unknown fields → 422."""
 
     model_config = _STRICT
+
+    coupon_code: _text(64) | None = None
 
 
 class QuoteOut(BaseModel):

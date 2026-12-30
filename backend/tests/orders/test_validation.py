@@ -32,7 +32,7 @@ async def _assert_422(api, session_factory, user_id, body, field):
         ("total", 1),
         ("subtotal", 1),
         ("items", [{"variant_id": 1, "quantity": 1}]),
-        ("coupon_code", "SALE10"),
+        ("discount", 1),
     ],
 )
 async def test_client_amounts_rejected(api, session_factory, buyer, field, value):

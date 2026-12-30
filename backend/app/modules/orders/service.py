@@ -1,6 +1,6 @@
 import logging
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import Row
@@ -8,7 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
-from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
+from app.modules.coupons.service import AppliedCoupon, quote_coupon, redeem_coupon
+from app.modules.orders.pricing import (
+    OrderAmounts,
+    PricedLine,
+    price_order,
+    subtotal_of,
+    variant_label,
+)
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.schemas import (
     CheckoutIn,
@@ -67,16 +74,16 @@ def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None
             raise ApiError(409, "insufficient_stock", f'Sản phẩm "{v.product_name}" {left}')
 
 
-def _priced(lines: list[tuple[int, int]], variants: dict[int, Row]) -> OrderAmounts:
+def _priced_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> list[PricedLine]:
     _check_lines(lines, variants)
-    return price_order(
-        [
-            PricedLine(
-                unit_price=variants[v].price, quantity=q, product_type=variants[v].product_type
-            )
-            for v, q in lines
-        ]
-    )
+    return [
+        PricedLine(unit_price=variants[v].price, quantity=q, product_type=variants[v].product_type)
+        for v, q in lines
+    ]
+
+
+# quote_coupon (reads only) or redeem_coupon (holds a use).
+UseCoupon = Callable[..., Awaitable[AppliedCoupon]]
 
 
 def _mismatch(order_id: int, total: int, paid: PaidSession) -> str | None:
@@ -241,7 +248,24 @@ class OrderService:
             raise ORDER_NOT_CANCELLABLE
         return order
 
-    async def quote(self, user_id: str) -> QuoteOut:
+    async def _price(
+        self,
+        lines: list[tuple[int, int]],
+        variants: dict[int, Row],
+        coupon_code: str | None,
+        use_coupon: UseCoupon,
+    ) -> tuple[OrderAmounts, int | None]:
+        """The amounts of these cart lines and the id of the coupon applied, for both quote and
+        checkout. The coupon is judged after the lines, and before the minimum total."""
+        priced = _priced_lines(lines, variants)
+        if coupon_code is None:
+            return price_order(priced), None
+        applied = await use_coupon(
+            self.session, code=coupon_code, subtotal=subtotal_of(priced), now=datetime.now(UTC)
+        )
+        return price_order(priced, discount=applied.discount), applied.coupon_id
+
+    async def quote(self, user_id: str, coupon_code: str | None = None) -> QuoteOut:
         """Amounts of the current cart, computed exactly like checkout. Locks and writes
         nothing, so the figures may differ from a checkout made later."""
         cart_id = await self.repo.find_cart(user_id)
@@ -249,7 +273,7 @@ class OrderService:
         if not lines:
             raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines))
-        amounts = _priced(lines, variants)
+        amounts, _ = await self._price(lines, variants, coupon_code, quote_coupon)
         return QuoteOut(
             subtotal=amounts.subtotal,
             discount=amounts.discount,
@@ -356,7 +380,7 @@ class OrderService:
         if not lines:
             raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines), lock=True)
-        amounts = _priced(lines, variants)
+        amounts, _ = await self._price(lines, variants, None, redeem_coupon)
 
         await self.repo.add_stock({v: -q for v, q in lines})
         order_id, month = await self.repo.next_order_id()

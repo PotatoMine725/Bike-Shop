@@ -30,6 +30,11 @@ def error_responses(**codes: str) -> dict:
 
 _CART_ERRORS = "cart_empty, product_unavailable, insufficient_stock, order_total_too_low"
 
+_COUPON_ERRORS = {
+    "e400": "coupon_not_started, coupon_expired, coupon_min_order_not_met",
+    "e404": "coupon_not_found",
+}
+
 CurrentUser = Annotated[User, Depends(get_current_user)]
 Session = Annotated[AsyncSession, Depends(get_session)]
 Provider = Annotated[PaymentProvider, Depends(get_payment_provider)]
@@ -52,7 +57,8 @@ async def error_with_paid_mail(
     "/checkout",
     status_code=201,
     responses=error_responses(
-        e409=f"{_CART_ERRORS}, pending_order_exists, order_cancelled",
+        **_COUPON_ERRORS,
+        e409=f"{_CART_ERRORS}, coupon_exhausted, pending_order_exists, order_cancelled",
         e422="validation_error",
         e502="payment_provider_error",
         e503="payment_not_configured",
@@ -68,9 +74,14 @@ async def checkout(
     return await OrderService(session).checkout(user.id, body, provider, settings.frontend_url)
 
 
-@router.post("/quote", responses=error_responses(e409=_CART_ERRORS, e422="validation_error"))
+@router.post(
+    "/quote",
+    responses=error_responses(
+        **_COUPON_ERRORS, e409=f"{_CART_ERRORS}, coupon_exhausted", e422="validation_error"
+    ),
+)
 async def quote(user: CurrentUser, session: Session, body: QuoteIn | None = None) -> QuoteOut:
-    return await OrderService(session).quote(user.id)
+    return await OrderService(session).quote(user.id, body.coupon_code if body else None)
 
 
 OrderStatus = Literal[ORDER_STATUSES]

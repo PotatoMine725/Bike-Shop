@@ -79,8 +79,8 @@ async def test_quote_rejects_unknown_fields(api, session_factory, catalog):
     v = await catalog.variant(stock=5)
     await put_line(session_factory, user_id, v, 1)
 
-    r = await api.post(URL, json={"coupon_code": "SALE10"}, headers=auth(user_id))
+    r = await api.post(URL, json={"price": 1}, headers=auth(user_id))
 
     assert r.status_code == 422
     assert r.json()["code"] == "validation_error"
-    assert r.json()["message"].startswith("coupon_code:")
+    assert r.json()["message"].startswith("price:")
