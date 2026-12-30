@@ -651,58 +651,45 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
                 )}
               </div>
 
-              {(() => {
-                const effectiveDiscount = checkout.appliedCoupon
-                  ? checkout.appliedCoupon.discount
-                  : checkout.quote.discount
-                const effectiveTotal = Math.max(
-                  0,
-                  checkout.quote.subtotal - effectiveDiscount + checkout.quote.shipping_fee,
-                )
-                return (
-                  <dl className="space-y-3 border-y border-white/10 py-4 text-sm">
-                    <div className="flex items-center justify-between">
-                      <dt className="text-neutral-400">{messages.checkoutSubtotal}</dt>
-                      <dd className="font-bold tabular-nums">
-                        {formatVnd(checkout.quote.subtotal)}
-                      </dd>
-                    </div>
-                    {effectiveDiscount > 0 && (
-                      <div className="flex items-center justify-between">
-                        <dt className="text-neutral-400">{messages.checkoutDiscount}</dt>
-                        <dd
-                          data-testid="checkout-discount"
-                          className="font-bold tabular-nums text-emerald-400"
-                        >
-                          -{formatVnd(effectiveDiscount)}
-                        </dd>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <dt className="text-neutral-400">{messages.checkoutShippingFee}</dt>
-                      <dd
-                        data-testid="checkout-shipping-fee"
-                        className={`font-bold tabular-nums ${
-                          checkout.quote.shipping_fee === 0 ? 'text-emerald-400' : 'text-white'
-                        }`}
-                      >
-                        {checkout.quote.shipping_fee === 0
-                          ? messages.checkoutFreeShipping
-                          : formatVnd(checkout.quote.shipping_fee)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between pt-2 text-base">
-                      <dt className="font-bold text-white">{messages.checkoutTotal}</dt>
-                      <dd
-                        data-testid="checkout-total"
-                        className="text-2xl font-black tabular-nums text-orange-400"
-                      >
-                        {formatVnd(effectiveTotal)}
-                      </dd>
-                    </div>
-                  </dl>
-                )
-              })()}
+              <dl className="space-y-3 border-y border-white/10 py-4 text-sm">
+                <div className="flex items-center justify-between">
+                  <dt className="text-neutral-400">{messages.checkoutSubtotal}</dt>
+                  <dd className="font-bold tabular-nums">{formatVnd(checkout.quote.subtotal)}</dd>
+                </div>
+                {checkout.quote.discount > 0 && (
+                  <div className="flex items-center justify-between">
+                    <dt className="text-neutral-400">{messages.checkoutDiscount}</dt>
+                    <dd
+                      data-testid="checkout-discount"
+                      className="font-bold tabular-nums text-emerald-400"
+                    >
+                      -{formatVnd(checkout.quote.discount)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <dt className="text-neutral-400">{messages.checkoutShippingFee}</dt>
+                  <dd
+                    data-testid="checkout-shipping-fee"
+                    className={`font-bold tabular-nums ${
+                      checkout.quote.shipping_fee === 0 ? 'text-emerald-400' : 'text-white'
+                    }`}
+                  >
+                    {checkout.quote.shipping_fee === 0
+                      ? messages.checkoutFreeShipping
+                      : formatVnd(checkout.quote.shipping_fee)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between pt-2 text-base">
+                  <dt className="font-bold text-white">{messages.checkoutTotal}</dt>
+                  <dd
+                    data-testid="checkout-total"
+                    className="text-2xl font-black tabular-nums text-orange-400"
+                  >
+                    {formatVnd(checkout.quote.total)}
+                  </dd>
+                </div>
+              </dl>
 
               <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs leading-relaxed text-neutral-300">
                 <svg

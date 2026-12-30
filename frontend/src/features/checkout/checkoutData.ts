@@ -18,6 +18,7 @@ export interface CheckoutPayload {
   contact_email: string
   shipping_address: ShippingAddress
   note: string | null
+  coupon_code?: string
 }
 
 export interface OrderQuote {
@@ -71,17 +72,22 @@ export interface CheckoutFormValues {
   note: string
 }
 
-export function computeMockQuote(items: CheckoutCartItem[]): OrderQuote {
+export function computeMockQuote(
+  items: CheckoutCartItem[],
+  appliedCoupon: CouponQuote | null = null,
+): OrderQuote {
   const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
   if (subtotal <= 0) {
     return { subtotal: 0, discount: 0, shipping_fee: 0, total: 0 }
   }
-  const shipping_fee = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_BIKE_SHIPPING_FEE
+  const discount = appliedCoupon ? Math.min(appliedCoupon.discount, subtotal) : 0
+  const afterDiscount = Math.max(0, subtotal - discount)
+  const shipping_fee = afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_BIKE_SHIPPING_FEE
   return {
     subtotal,
-    discount: 0,
+    discount,
     shipping_fee,
-    total: subtotal + shipping_fee,
+    total: afterDiscount + shipping_fee,
   }
 }
 
@@ -127,9 +133,20 @@ export function buildCheckoutPayload(values: CheckoutFormValues): CheckoutPayloa
   }
 }
 
+const COUPON_ERROR_CODES = new Set([
+  'coupon_not_found',
+  'coupon_expired',
+  'coupon_not_started',
+  'coupon_min_order_not_met',
+  'coupon_exhausted',
+])
+
 export function mapCheckoutError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return messages.checkoutAuthRequired
+    if (COUPON_ERROR_CODES.has(error.code)) {
+      return mapCouponError(error)
+    }
     if (error.code === 'insufficient_stock' || error.code === 'product_unavailable') {
       return error.message || messages.checkoutStockError
     }
@@ -169,8 +186,12 @@ export async function fetchServerCartSummary(signal?: AbortSignal): Promise<Serv
   return response.data
 }
 
-export async function fetchOrderQuote(signal?: AbortSignal): Promise<OrderQuote> {
-  const response = await apiClient.post<OrderQuote>('/orders/quote', {}, { signal })
+export async function fetchOrderQuote(
+  signal?: AbortSignal,
+  couponCode?: string | null,
+): Promise<OrderQuote> {
+  const body = couponCode ? { coupon_code: couponCode } : {}
+  const response = await apiClient.post<OrderQuote>('/orders/quote', body, { signal })
   return response.data
 }
 

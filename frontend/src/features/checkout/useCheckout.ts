@@ -56,6 +56,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [orderResult, setOrderResult] = useState<CheckoutResult | null>(null)
   const [appliedCoupon, setAppliedCoupon] = useState<CouponQuote | null>(null)
+  const [couponOrderQuote, setCouponOrderQuote] = useState<OrderQuote | null>(null)
   const [couponError, setCouponError] = useState<string | null>(null)
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false)
 
@@ -96,9 +97,12 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
     {
       mutationFn: async (payload: CheckoutPayload) => {
         if (useMock) {
-          return createMockCheckoutResult(computeMockQuote(guestItems).total)
+          return createMockCheckoutResult(computeMockQuote(guestItems, appliedCoupon).total)
         }
-        return submitOrderCheckout(payload)
+        const checkoutPayload: CheckoutPayload = appliedCoupon
+          ? { ...payload, coupon_code: appliedCoupon.code }
+          : payload
+        return submitOrderCheckout(checkoutPayload)
       },
     },
     activeClient,
@@ -145,7 +149,10 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
     [submitMutation.isPending, redirecting, mutateAsync, onRedirect, activeClient],
   )
 
-  const mockQuote = useMemo(() => computeMockQuote(guestItems), [guestItems])
+  const mockQuote = useMemo(
+    () => computeMockQuote(guestItems, appliedCoupon),
+    [guestItems, appliedCoupon],
+  )
   const activeSubtotal = useMock ? mockQuote.subtotal : (checkoutQuery.data?.quote?.subtotal ?? 0)
 
   const applyCoupon = useCallback(
@@ -158,13 +165,17 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
       if (activeSubtotal <= 0 || isApplyingCoupon) return false
       setIsApplyingCoupon(true)
       try {
-        // Preview discount via POST /api/coupons/validate.
-        // Note: BE /orders/quote & /orders/checkout keep additionalProperties: false until #160.
-        const couponQuote = useMock
-          ? validateMockCouponCode(trimmed, activeSubtotal)
-          : await validateCouponCode(trimmed, activeSubtotal)
+        if (useMock) {
+          const couponQuote = validateMockCouponCode(trimmed, activeSubtotal)
+          setCouponError(null)
+          setAppliedCoupon(couponQuote)
+          return true
+        }
+        const couponQuote = await validateCouponCode(trimmed, activeSubtotal)
+        const updatedQuote = await fetchOrderQuote(undefined, couponQuote.code)
         setCouponError(null)
         setAppliedCoupon(couponQuote)
+        setCouponOrderQuote(updatedQuote)
         return true
       } catch (reason) {
         if (reason instanceof ApiError && reason.status === 401) {
@@ -172,6 +183,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
           return false
         }
         setAppliedCoupon(null)
+        setCouponOrderQuote(null)
         setCouponError(mapCouponError(reason))
         return false
       } finally {
@@ -183,6 +195,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
 
   const removeCoupon = useCallback(() => {
     setAppliedCoupon(null)
+    setCouponOrderQuote(null)
     setCouponError(null)
   }, [])
 
@@ -312,7 +325,7 @@ export function useCheckout(onRedirect?: (url: string) => void): CheckoutHookSta
   return {
     phase: 'ready',
     items: checkoutQuery.data.items,
-    quote: checkoutQuery.data.quote,
+    quote: couponOrderQuote ?? checkoutQuery.data.quote,
     quoteError: null,
     submitError,
     isSubmitting: submitMutation.isPending || redirecting,
