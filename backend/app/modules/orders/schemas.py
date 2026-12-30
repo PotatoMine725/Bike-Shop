@@ -45,6 +45,7 @@ class CheckoutIn(BaseModel):
     contact_email: Annotated[str, Field(max_length=254, pattern=EMAIL_PATTERN)]
     shipping_address: ShippingAddress
     note: Annotated[str, Field(max_length=500)] | None = None
+    coupon_code: _text(64) | None = None
 
 
 class QuoteIn(BaseModel):

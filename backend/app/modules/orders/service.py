@@ -366,7 +366,8 @@ class OrderService:
         items, first history row and pending payment. Commits; returns the order id."""
         # Lock order: the cart first (same lock as every cart write, so a double submit runs
         # one after the other and an edit in progress finishes first), then the variants by
-        # ascending id. lock_cart creates a missing cart; the rollback on error removes it.
+        # ascending id, then the coupon. lock_cart creates a missing cart; the rollback on error
+        # removes it, along with the coupon use and the stock.
         cart_id = await CartRepository(self.session).lock_cart(user_id)
         # The partial UNIQUE index is the last guard; this gives the customer a useful message.
         pending = await self.repo.find_pending_code(user_id)
@@ -380,7 +381,7 @@ class OrderService:
         if not lines:
             raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines), lock=True)
-        amounts, _ = await self._price(lines, variants, None, redeem_coupon)
+        amounts, coupon_id = await self._price(lines, variants, data.coupon_code, redeem_coupon)
 
         await self.repo.add_stock({v: -q for v, q in lines})
         order_id, month = await self.repo.next_order_id()
@@ -394,6 +395,7 @@ class OrderService:
                 "discount": amounts.discount,
                 "shipping_fee": amounts.shipping_fee,
                 "total": amounts.total,
+                "coupon_id": coupon_id,
                 "contact_email": data.contact_email,
                 "shipping_address": data.shipping_address.model_dump(),
                 "note": data.note,
