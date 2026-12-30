@@ -7,8 +7,7 @@ import { getAccessToken, subscribeToAuthChanges } from '@/features/auth/session'
 import {
   buildGuestCartData,
   deleteServerCartItem,
-  fetchServerCart,
-  mergeGuestCartToServer,
+  syncGuestCartAndFetchServerCart,
   updateServerCartItem,
   type CartAdjustment,
   type CartData,
@@ -36,11 +35,11 @@ export function useCart(): CartState {
   const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
 
   const guestItems = useCartStore((s) => s.items)
+  const adjustments = useCartStore((s) => s.mergeAdjustments)
   const updateGuestQty = useCartStore((s) => s.updateQuantity)
   const removeGuestItem = useCartStore((s) => s.removeItem)
 
   const useServerCart = Boolean(contextClient && accessToken && !isMockApiEnabled())
-  const [adjustments, setAdjustments] = useState<CartAdjustment[]>([])
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [authExpired, setAuthExpired] = useState(false)
 
@@ -54,14 +53,7 @@ export function useCart(): CartState {
       refetchOnMount: 'always',
       queryFn: async ({ signal }) => {
         try {
-          const pendingPayload = useCartStore.getState().toMergePayload()
-          if (pendingPayload.items.length > 0) {
-            const merged = await mergeGuestCartToServer(pendingPayload, signal)
-            useCartStore.getState().clearCart()
-            setAdjustments(merged.adjustments)
-            return merged.cart
-          }
-          return await fetchServerCart(signal)
+          return await syncGuestCartAndFetchServerCart(signal)
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) {
             setAuthExpired(true)

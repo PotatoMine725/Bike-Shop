@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
+import { messages as uiMessages } from '@/lib/messages'
+
 import { MessageBubble } from './MessageBubble'
 import type { useChat } from './useChat'
 
@@ -96,7 +98,7 @@ export function ChatPanel({ chat, onClose }: { chat: Chat; onClose: () => void }
             Trợ lý Bike Shop
           </h2>
           <p className="truncate text-[11.5px] text-neutral-500">
-            Tư vấn xe, cỡ khung &amp; đơn hàng
+            {uiMessages.chatAssistantSubtitle}
           </p>
         </div>
 

@@ -513,6 +513,7 @@ export const messages = {
     'Đường dẫn bạn truy cập không tồn tại hoặc sản phẩm đã được chuyển sang địa chỉ mới.',
   backHome: 'Về trang chủ',
   chatLoading: 'Đang tải trợ lý…',
+  chatAssistantSubtitle: 'Tư vấn xe, cỡ khung & đơn hàng',
   chatSessionTimeout: 'Kết nối tới trợ lý quá chậm. Bạn bấm thử lại nhé.',
   adminNavigation: 'Điều hướng quản trị',
   adminMenuOpen: 'Mở menu quản trị',

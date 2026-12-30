@@ -12,6 +12,7 @@ import { StoreFooter } from '@/layouts/StoreFooter'
 import { StoreHeader } from '@/layouts/StoreHeader'
 import { messages } from '@/lib/messages'
 import { useAuthStore } from '@/stores/authStore'
+import { useCartStore } from '@/stores/cartStore'
 
 export function StoreLayout() {
   const navigate = useNavigate()
@@ -70,6 +71,7 @@ export function StoreLayout() {
       await logout(accessToken)
       clearAccessToken()
       useAuthStore.getState().clearSession()
+      useCartStore.getState().clearMergeAdjustments()
       clearStoredChatSession()
       queryClient?.removeQueries({ queryKey: ['account'] })
       queryClient?.removeQueries({ queryKey: ['cart'] })
