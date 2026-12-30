@@ -100,6 +100,7 @@ export function MyOrdersPage() {
   const {
     data: listData,
     isLoading: listLoading,
+    isFetching: listUpdating,
     isAuthRequired,
     isError: listError,
     retry: retryList,
@@ -260,10 +261,10 @@ export function MyOrdersPage() {
                     type="button"
                     onClick={() => handleStatusChange(filterValue)}
                     aria-pressed={active}
-                    className={`min-h-9 shrink-0 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                    className={`min-h-9 shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                       active
-                        ? 'bg-neutral-950 text-white'
-                        : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-orange-500 hover:text-orange-600'
+                        ? 'border-neutral-950 bg-neutral-950 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-orange-500 hover:text-orange-600'
                     }`}
                   >
                     {STATUS_LABELS[filterValue]}
@@ -305,7 +306,11 @@ export function MyOrdersPage() {
               </button>
             </div>
           ) : items.length === 0 ? (
-            <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-14 text-center">
+            <div
+              className={`mx-auto max-w-xl rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-14 text-center transition-opacity duration-150 ${
+                listUpdating ? 'opacity-60' : 'opacity-100'
+              }`}
+            >
               <p className="text-base font-bold text-neutral-900">
                 {statusFilter ? messages.ordersFilteredEmpty : messages.ordersEmpty}
               </p>
@@ -317,7 +322,11 @@ export function MyOrdersPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start">
+            <div
+              className={`grid gap-6 transition-opacity duration-150 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start ${
+                listUpdating ? 'opacity-60' : 'opacity-100'
+              }`}
+            >
               {/* Left: Order cards list */}
               <div ref={listSectionRef} className="space-y-4 scroll-mt-24">
                 <ul className="space-y-3">

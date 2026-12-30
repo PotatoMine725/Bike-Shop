@@ -339,3 +339,156 @@ test('refetches cart and order quote when revisiting /checkout after cart change
   expect(screen.getByTestId('checkout-shipping-fee')).toHaveTextContent('Miễn phí')
   expect(quoteCalls).toBe(2)
 })
+
+test('validates a coupon code, fetches discounted /orders/quote, sends coupon_code on checkout, and supports removal', async () => {
+  const user = userEvent.setup()
+  setAccessToken('valid-token')
+  let couponPayload: unknown = null
+  const quotePayloads: unknown[] = []
+  let checkoutPayload: unknown = null
+
+  apiClient.defaults.adapter = async (config) => {
+    if (config.url === '/coupons/validate' && config.method === 'post') {
+      couponPayload = JSON.parse(String(config.data))
+      return {
+        data: {
+          code: 'GIAM10',
+          type: 'percent',
+          value: 10,
+          subtotal: 4_500_000,
+          discount: 450_000,
+          subtotal_after_discount: 4_050_000,
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    if (config.url === '/orders/quote' && config.method === 'post') {
+      const parsed = JSON.parse(String(config.data)) as { coupon_code?: string }
+      quotePayloads.push(parsed)
+      if (parsed.coupon_code === 'GIAM10') {
+        return {
+          data: {
+            subtotal: 4_500_000,
+            discount: 450_000,
+            shipping_fee: 150_000,
+            total: 4_200_000,
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      }
+    }
+    return createServerCheckoutAdapter({
+      onCheckoutPayload: (payload) => {
+        checkoutPayload = payload
+      },
+    })(config)
+  }
+
+  renderCheckout()
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'giam10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+
+  expect(await screen.findByTestId('checkout-discount')).toHaveTextContent('-450.000 ₫')
+  expect(screen.getByTestId('checkout-total')).toHaveTextContent('4.200.000 ₫')
+  expect(couponPayload).toEqual({ code: 'giam10', subtotal: 4_500_000 })
+  expect(quotePayloads).toEqual([{}, { coupon_code: 'GIAM10' }])
+
+  await user.type(screen.getByLabelText('Email nhận xác nhận đơn'), 'an@example.com')
+  await user.type(screen.getByLabelText('Người nhận'), 'Nguyễn Văn An')
+  await user.type(screen.getByLabelText('Số điện thoại'), '0901234567')
+  await user.type(screen.getByLabelText('Địa chỉ chi tiết'), '123 Lê Lợi')
+  await user.type(screen.getByLabelText('Phường / Xã'), 'Bến Nghé')
+  await user.type(screen.getByLabelText('Tỉnh / Thành phố'), 'TP.HCM')
+  await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
+
+  expect(await screen.findByText('BK2612-0042')).toBeInTheDocument()
+  expect(checkoutPayload).toMatchObject({ coupon_code: 'GIAM10' })
+})
+
+test('removes applied coupon to restore original quote and maps checkout coupon_exhausted errors', async () => {
+  const user = userEvent.setup()
+  setAccessToken('valid-token')
+
+  apiClient.defaults.adapter = async (config) => {
+    if (config.url === '/coupons/validate' && config.method === 'post') {
+      const parsed = JSON.parse(String(config.data)) as { code: string }
+      if (parsed.code === 'EXPIRED') {
+        throw makeAxiosError(config, 400, 'coupon_expired', 'Coupon expired')
+      }
+      return {
+        data: {
+          code: 'GIAM10',
+          type: 'percent',
+          value: 10,
+          subtotal: 4_500_000,
+          discount: 450_000,
+          subtotal_after_discount: 4_050_000,
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    if (config.url === '/orders/quote' && config.method === 'post') {
+      const parsed = JSON.parse(String(config.data)) as { coupon_code?: string }
+      if (parsed.coupon_code === 'GIAM10') {
+        return {
+          data: {
+            subtotal: 4_500_000,
+            discount: 450_000,
+            shipping_fee: 150_000,
+            total: 4_200_000,
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      }
+    }
+    return createServerCheckoutAdapter({
+      checkoutError: { status: 409, code: 'coupon_exhausted', message: 'Coupon exhausted' },
+    })(config)
+  }
+
+  renderCheckout()
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'EXPIRED')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mã giảm giá đã hết hạn sử dụng.')
+
+  await user.clear(screen.getByLabelText('Mã giảm giá'))
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'GIAM10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  expect(await screen.findByTestId('checkout-discount')).toHaveTextContent('-450.000 ₫')
+
+  await user.click(screen.getByRole('button', { name: 'Gỡ mã' }))
+  expect(screen.queryByTestId('checkout-discount')).not.toBeInTheDocument()
+  expect(screen.getByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'GIAM10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  expect(await screen.findByTestId('checkout-discount')).toHaveTextContent('-450.000 ₫')
+
+  await user.type(screen.getByLabelText('Email nhận xác nhận đơn'), 'an@example.com')
+  await user.type(screen.getByLabelText('Người nhận'), 'Nguyễn Văn An')
+  await user.type(screen.getByLabelText('Số điện thoại'), '0901234567')
+  await user.type(screen.getByLabelText('Địa chỉ chi tiết'), '123 Lê Lợi')
+  await user.type(screen.getByLabelText('Phường / Xã'), 'Bến Nghé')
+  await user.type(screen.getByLabelText('Tỉnh / Thành phố'), 'TP.HCM')
+  await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mã giảm giá đã hết lượt sử dụng.')
+})
