@@ -1,7 +1,10 @@
-"""Celery task that sends the order mails queued by `app.modules.orders.notify`.
+"""Celery tasks that send the order mails queued by `app.modules.orders.notify` and the
+verification mails queued by `app.modules.auth.notify`.
+
+A verification job holds the address and the token, so the arguments of a task are never logged.
 
 A mail is claimed in Redis before it is sent, so a job that arrives twice, or two jobs that lead
-to the same mail, send it once. A failed mail never changes the order.
+to the same mail, send it once. A failed mail never changes the order or the account.
 """
 
 import asyncio
@@ -17,11 +20,13 @@ from app.core.config import Settings, get_settings
 from app.modules.notifications.email_service import EmailError, get_email_service
 from app.modules.notifications.mail import Mail
 from app.modules.notifications.order_mail import build_order_mail
+from app.modules.notifications.verification_mail import build_verification_mail
 from app.modules.orders import notify
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
 
+VERIFICATION_TASK_NAME = "notifications.send_verification_email"
 CLAIM_S = 600  # how long a claim lasts if the worker dies while sending
 SENT_S = 7 * 24 * 3600
 
@@ -109,3 +114,11 @@ def _send_or_retry(task: Task, what: str, write, *args) -> str:
 @celery_app.task(name=notify.TASK_NAME, bind=True, max_retries=3)
 def send_order_email_task(self, order_id: int, kind: str) -> str:
     return _send_or_retry(self, f"order {order_id}: {kind} mail", build_order_mail, order_id, kind)
+
+
+# Queued by name from `app.modules.auth.notify`. No result is stored for it.
+@celery_app.task(name=VERIFICATION_TASK_NAME, bind=True, max_retries=3, ignore_result=True)
+def send_verification_email_task(self, user_id: str, email: str, token: str) -> str:
+    return _send_or_retry(
+        self, f"user {user_id}: verification mail", build_verification_mail, user_id, email, token
+    )
