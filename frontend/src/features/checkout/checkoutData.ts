@@ -27,6 +27,15 @@ export interface OrderQuote {
   total: number
 }
 
+export interface CouponQuote {
+  code: string
+  type: 'percent' | 'fixed'
+  value: number
+  subtotal: number
+  discount: number
+  subtotal_after_discount: number
+}
+
 export interface CheckoutResult {
   code: string
   status: string
@@ -163,6 +172,58 @@ export async function fetchServerCartSummary(signal?: AbortSignal): Promise<Serv
 export async function fetchOrderQuote(signal?: AbortSignal): Promise<OrderQuote> {
   const response = await apiClient.post<OrderQuote>('/orders/quote', {}, { signal })
   return response.data
+}
+
+export async function validateCouponCode(code: string, subtotal: number): Promise<CouponQuote> {
+  const response = await apiClient.post<CouponQuote>('/coupons/validate', {
+    code: code.trim(),
+    subtotal,
+  })
+  return response.data
+}
+
+export function validateMockCouponCode(code: string, subtotal: number): CouponQuote {
+  const normalized = code.trim().toUpperCase()
+  if (normalized === 'GIAM10') {
+    const discount = Math.floor(subtotal * 0.1)
+    return {
+      code: 'GIAM10',
+      type: 'percent',
+      value: 10,
+      subtotal,
+      discount,
+      subtotal_after_discount: Math.max(0, subtotal - discount),
+    }
+  }
+  if (normalized === 'GIAM200K') {
+    const discount = Math.min(200_000, subtotal)
+    return {
+      code: 'GIAM200K',
+      type: 'fixed',
+      value: 200_000,
+      subtotal,
+      discount,
+      subtotal_after_discount: Math.max(0, subtotal - discount),
+    }
+  }
+  throw new ApiError(messages.checkoutCouponNotFound, 404, 'coupon_not_found')
+}
+
+export function mapCouponError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return messages.checkoutAuthRequired
+    if (error.code === 'coupon_not_found' || error.status === 404) {
+      return messages.checkoutCouponNotFound
+    }
+    if (error.code === 'coupon_expired') return messages.checkoutCouponExpired
+    if (error.code === 'coupon_not_started') return messages.checkoutCouponNotStarted
+    if (error.code === 'coupon_min_order_not_met') return messages.checkoutCouponMinOrder
+    if (error.code === 'coupon_exhausted' || error.status === 409) {
+      return messages.checkoutCouponExhausted
+    }
+    if (error.message) return error.message
+  }
+  return messages.checkoutCouponError
 }
 
 export async function submitOrderCheckout(payload: CheckoutPayload): Promise<CheckoutResult> {

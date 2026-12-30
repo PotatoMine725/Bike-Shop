@@ -35,6 +35,7 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
   const checkout = useCheckout(onRedirect)
   const [form, setForm] = useState<CheckoutFormValues>(INITIAL_FORM)
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [couponInput, setCouponInput] = useState('')
   const [copiedCode, setCopiedCode] = useState(false)
 
   useEffect(() => {
@@ -579,34 +580,129 @@ export function CheckoutPage({ onRedirect }: CheckoutPageProps) {
                 </ul>
               )}
 
-              <dl className="space-y-3 border-y border-white/10 py-4 text-sm">
-                <div className="flex items-center justify-between">
-                  <dt className="text-neutral-400">{messages.checkoutSubtotal}</dt>
-                  <dd className="font-bold tabular-nums">{formatVnd(checkout.quote.subtotal)}</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-neutral-400">{messages.checkoutShippingFee}</dt>
-                  <dd
-                    data-testid="checkout-shipping-fee"
-                    className={`font-bold tabular-nums ${
-                      checkout.quote.shipping_fee === 0 ? 'text-emerald-400' : 'text-white'
-                    }`}
-                  >
-                    {checkout.quote.shipping_fee === 0
-                      ? messages.checkoutFreeShipping
-                      : formatVnd(checkout.quote.shipping_fee)}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between pt-2 text-base">
-                  <dt className="font-bold text-white">{messages.checkoutTotal}</dt>
-                  <dd
-                    data-testid="checkout-total"
-                    className="text-2xl font-black tabular-nums text-orange-400"
-                  >
-                    {formatVnd(checkout.quote.total)}
-                  </dd>
-                </div>
-              </dl>
+              {/* Coupon Code Preview */}
+              <div className="space-y-2.5 border-t border-white/10 pt-4">
+                <label
+                  htmlFor="checkout-coupon"
+                  className="block text-xs font-bold tracking-wider text-neutral-300 uppercase"
+                >
+                  {messages.checkoutCouponLabel}
+                </label>
+
+                {checkout.appliedCoupon ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold tracking-wide text-emerald-300">
+                        {checkout.appliedCoupon.code}
+                      </span>
+                      <span className="ml-2 font-semibold text-emerald-200 tabular-nums">
+                        (-{formatVnd(checkout.appliedCoupon.discount)})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        checkout.removeCoupon()
+                        setCouponInput('')
+                      }}
+                      className="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      {messages.checkoutCouponRemove}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="checkout-coupon"
+                      type="text"
+                      maxLength={64}
+                      value={couponInput}
+                      onChange={(event) => setCouponInput(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          void checkout.applyCoupon(couponInput)
+                        }
+                      }}
+                      placeholder={messages.checkoutCouponPlaceholder}
+                      data-checkout-coupon-input=""
+                      className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-neutral-500 transition-colors focus:border-orange-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={checkout.isApplyingCoupon}
+                      onClick={() => void checkout.applyCoupon(couponInput)}
+                      data-checkout-coupon-btn=""
+                      className="inline-flex h-[38px] w-[104px] shrink-0 items-center justify-center rounded-lg border border-orange-500/60 bg-orange-500/15 px-3 text-xs font-bold tracking-wide text-orange-300 uppercase transition-colors hover:bg-orange-500 hover:text-white disabled:opacity-60"
+                    >
+                      {checkout.isApplyingCoupon ? (
+                        <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                      ) : (
+                        messages.checkoutCouponApply
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {checkout.couponError && (
+                  <p role="alert" className="text-xs font-medium text-red-400">
+                    {checkout.couponError}
+                  </p>
+                )}
+              </div>
+
+              {(() => {
+                const effectiveDiscount = checkout.appliedCoupon
+                  ? checkout.appliedCoupon.discount
+                  : checkout.quote.discount
+                const effectiveTotal = Math.max(
+                  0,
+                  checkout.quote.subtotal - effectiveDiscount + checkout.quote.shipping_fee,
+                )
+                return (
+                  <dl className="space-y-3 border-y border-white/10 py-4 text-sm">
+                    <div className="flex items-center justify-between">
+                      <dt className="text-neutral-400">{messages.checkoutSubtotal}</dt>
+                      <dd className="font-bold tabular-nums">
+                        {formatVnd(checkout.quote.subtotal)}
+                      </dd>
+                    </div>
+                    {effectiveDiscount > 0 && (
+                      <div className="flex items-center justify-between">
+                        <dt className="text-neutral-400">{messages.checkoutDiscount}</dt>
+                        <dd
+                          data-testid="checkout-discount"
+                          className="font-bold tabular-nums text-emerald-400"
+                        >
+                          -{formatVnd(effectiveDiscount)}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between">
+                      <dt className="text-neutral-400">{messages.checkoutShippingFee}</dt>
+                      <dd
+                        data-testid="checkout-shipping-fee"
+                        className={`font-bold tabular-nums ${
+                          checkout.quote.shipping_fee === 0 ? 'text-emerald-400' : 'text-white'
+                        }`}
+                      >
+                        {checkout.quote.shipping_fee === 0
+                          ? messages.checkoutFreeShipping
+                          : formatVnd(checkout.quote.shipping_fee)}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-2 text-base">
+                      <dt className="font-bold text-white">{messages.checkoutTotal}</dt>
+                      <dd
+                        data-testid="checkout-total"
+                        className="text-2xl font-black tabular-nums text-orange-400"
+                      >
+                        {formatVnd(effectiveTotal)}
+                      </dd>
+                    </div>
+                  </dl>
+                )
+              })()}
 
               <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs leading-relaxed text-neutral-300">
                 <svg

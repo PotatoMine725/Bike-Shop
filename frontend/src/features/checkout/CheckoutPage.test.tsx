@@ -339,3 +339,67 @@ test('refetches cart and order quote when revisiting /checkout after cart change
   expect(screen.getByTestId('checkout-shipping-fee')).toHaveTextContent('Miễn phí')
   expect(quoteCalls).toBe(2)
 })
+
+test('validates a coupon code via POST /coupons/validate, displays discount, and allows removing it', async () => {
+  const user = userEvent.setup()
+  setAccessToken('valid-token')
+  let couponPayload: unknown = null
+
+  apiClient.defaults.adapter = async (config) => {
+    if (config.url === '/coupons/validate' && config.method === 'post') {
+      couponPayload = JSON.parse(String(config.data))
+      return {
+        data: {
+          code: 'GIAM10',
+          type: 'percent',
+          value: 10,
+          subtotal: 4_500_000,
+          discount: 450_000,
+          subtotal_after_discount: 4_050_000,
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
+    }
+    return createServerCheckoutAdapter()(config)
+  }
+
+  renderCheckout()
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'giam10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+
+  expect(await screen.findByTestId('checkout-discount')).toHaveTextContent('-450.000 ₫')
+  expect(screen.getByTestId('checkout-total')).toHaveTextContent('4.200.000 ₫')
+  expect(couponPayload).toEqual({ code: 'giam10', subtotal: 4_500_000 })
+
+  await user.click(screen.getByRole('button', { name: 'Gỡ mã' }))
+  expect(screen.queryByTestId('checkout-discount')).not.toBeInTheDocument()
+  expect(screen.getByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+})
+
+test('shows mapped Vietnamese error when POST /coupons/validate rejects a coupon', async () => {
+  const user = userEvent.setup()
+  setAccessToken('valid-token')
+
+  apiClient.defaults.adapter = async (config) => {
+    if (config.url === '/coupons/validate' && config.method === 'post') {
+      throw makeAxiosError(config, 400, 'coupon_expired', 'Coupon expired')
+    }
+    return createServerCheckoutAdapter()(config)
+  }
+
+  renderCheckout()
+
+  expect(await screen.findByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+
+  await user.type(screen.getByLabelText('Mã giảm giá'), 'EXPIRED')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mã giảm giá đã hết hạn sử dụng.')
+  expect(screen.getByTestId('checkout-total')).toHaveTextContent('4.650.000 ₫')
+})

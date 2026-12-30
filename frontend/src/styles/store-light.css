@@ -594,3 +594,38 @@ html[data-store-theme='light'] [data-storefront] [data-chat-suggestion]:hover {
   border-color: #b45309;
   color: #92400e;
 }
+
+/* Checkout coupon input inside Light Mode summary card */
+html[data-store-theme='light'] [data-storefront] [data-checkout-coupon-input] {
+  background-color: #f5efe2;
+  border-color: #d9ceb7;
+  color: #1c1914;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-checkout-coupon-input]::placeholder {
+  color: #8a7f6d;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-checkout-coupon-input]:focus {
+  background-color: #fffdf8;
+  border-color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-emerald-300,
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-emerald-200 {
+  color: #047857;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-orange-300 {
+  color: #b45309;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-checkout-coupon-btn]:hover:not(:disabled) {
+  background-color: #b45309;
+  border-color: #b45309;
+  color: #fffdf8;
+}
+
+html[data-store-theme='light'] [data-storefront] [data-store-light-card] .text-red-400 {
+  color: #b91c1c;
+}
