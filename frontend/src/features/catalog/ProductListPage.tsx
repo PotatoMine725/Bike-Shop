@@ -740,7 +740,7 @@ export function ProductListPage() {
                     style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
                     className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-2xl"
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-white">
                       {product.image_url ? (
                         <img
                           src={product.image_url}
@@ -749,7 +749,7 @@ export function ProductListPage() {
                           height={480}
                           loading={index < 2 ? undefined : 'lazy'}
                           {...(index < 2 ? ({ fetchpriority: 'high' } as Record<string, string>) : {})}
-                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                          className="h-full w-full object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 sm:p-3.5"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center p-4 sm:p-5">

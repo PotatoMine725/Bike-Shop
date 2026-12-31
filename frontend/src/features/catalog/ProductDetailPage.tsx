@@ -177,7 +177,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Left: Sticky Photo Gallery */}
         <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-white">
             {selectedImageUrl ? (
               <img
                 key={selectedImageUrl}
@@ -186,7 +186,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="media-fade-enter h-full w-full object-cover"
+                className="media-fade-enter h-full w-full object-contain p-3 sm:p-5"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -218,7 +218,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                     src={image.url}
                     alt={`${product.name} ${idx + 1}`}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full bg-white object-contain p-1.5"
                   />
                 </button>
               ))}

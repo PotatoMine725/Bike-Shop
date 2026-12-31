@@ -857,13 +857,13 @@ export function HomePage() {
                   style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
                   className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-orange-500 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:rounded-2xl"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100 sm:h-60 sm:aspect-auto">
+                  <div className="relative aspect-[4/3] overflow-hidden border-b border-neutral-100 bg-white sm:h-60 sm:aspect-auto">
                     {product.image_url ? (
                       <img
                         src={product.image_url}
                         alt={product.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                        className="h-full w-full object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-105 sm:p-3.5"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center p-4 sm:p-6">

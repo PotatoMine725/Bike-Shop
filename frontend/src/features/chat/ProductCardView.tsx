@@ -12,7 +12,11 @@ export function ProductCardView({ card }: { card: ChatCard }) {
       className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-2 text-left no-underline hover:border-blue-400"
     >
       {card.image_url ? (
-        <img src={card.image_url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
+        <img
+          src={card.image_url}
+          alt=""
+          className="h-14 w-14 shrink-0 rounded bg-neutral-50 object-contain p-1"
+        />
       ) : (
         <span className="h-14 w-14 shrink-0 rounded bg-gray-100" aria-hidden="true" />
       )}

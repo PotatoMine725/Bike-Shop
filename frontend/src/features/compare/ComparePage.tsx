@@ -476,12 +476,12 @@ export function ComparePage() {
                               : 'hover:bg-orange-50/70'
                           }`}
                         >
-                          <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
+                          <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-100 bg-white">
                             {item.image_url ? (
                               <img
                                 src={item.image_url}
                                 alt=""
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain p-1"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
@@ -644,12 +644,12 @@ export function ComparePage() {
                       className="flex flex-col justify-between overflow-hidden rounded-xl border border-neutral-200/90 bg-white p-2.5 shadow-xs"
                     >
                       <div>
-                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-neutral-100">
+                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-neutral-100 bg-white">
                           {thumbUrl ? (
                             <img
                               src={thumbUrl}
                               alt={product.name}
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-contain p-2"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center p-2">
@@ -804,12 +804,12 @@ export function ComparePage() {
                           scope="col"
                           className="min-w-[240px] border-r border-neutral-100 px-5 py-5 font-normal last:border-r-0"
                         >
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-neutral-100">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-neutral-100 bg-white">
                             {thumbUrl ? (
                               <img
                                 src={thumbUrl}
                                 alt={product.name}
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-contain p-2.5"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center p-3">
