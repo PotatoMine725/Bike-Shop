@@ -198,7 +198,7 @@ class OrderService(Protocol):
 - **CHAT-065** `status_label` là nhãn tiếng Việt (Chờ thanh toán, Đã thanh toán, Đang xử lý, Đang giao, Đã giao, Đã huỷ, Đang hoàn tiền, Đã hoàn tiền) từ một bảng ánh xạ duy nhất.
 - **CHAT-066** Thời gian chờ mỗi tool 5 giây; hết giờ trả `error.code = "timeout"`.
 - **CHAT-067** `url` = đường dẫn FE `/products/{slug}`.
-- **CHAT-069** Ngân sách: `max_price` là số khách nói. `search_products` trả sản phẩm trong `max_price` trước; còn chỗ (dưới `limit`) thì thêm sản phẩm có `min_price` trong khoảng (`max_price`, `max_price × 110%`], mỗi sản phẩm đó có `over_budget_by` (VND). Bot được gợi ý sản phẩm vượt ngân sách tối đa 10% và **phải nói rõ** là vượt bao nhiêu; vượt hơn 10% thì không gợi ý.
+- **CHAT-069** Ngân sách: `max_price` là số khách nói. `search_products` trả sản phẩm trong `max_price` trước; còn chỗ (dưới `limit`) thì thêm, món gần ngân sách nhất trước, sản phẩm có `min_price` trong khoảng (`max_price`, `max_price × 110%`], mỗi sản phẩm đó có `over_budget_by` (VND). Bot được gợi ý sản phẩm vượt ngân sách tối đa 10% và **phải nói rõ** là vượt bao nhiêu; vượt hơn 10% thì không gợi ý.
 - **CHAT-068** `get_order_status` trả `history` đã sắp tăng dần theo `(created_at, id)`; không để thứ tự phụ thuộc DB.
 
 ## 9. Pipeline trả lời

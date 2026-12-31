@@ -92,6 +92,15 @@ async def test_search_in_budget_items_fill_the_limit_first():
     assert await _priced(21_000_000, limit=1) == [(7_500_000, None)]
 
 
+async def test_search_over_budget_takes_the_closest_to_the_budget_first():
+    # the fixture lists 12.5M before 11.9M; both are within 10% of the budget
+    budget = 11_363_637
+    res = await execute_tool(
+        "search_products", {"min_price": budget, "max_price": budget, "limit": 1}, ctx()
+    )
+    assert [i["min_price"] for i in res["items"]] == [11_900_000]
+
+
 async def test_search_over_budget_respects_min_price_and_needs_max_price():
     assert await _priced(21_000_000, min_price=8_000_000) == [(21_900_000, 900_000)]
     res = await execute_tool("search_products", {"category": "road"}, ctx())
