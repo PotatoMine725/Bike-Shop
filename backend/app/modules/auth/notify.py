@@ -6,6 +6,7 @@ exists, the worker logs and drops the job.
 
 import logging
 
+from app.modules.auth.service import VERIFICATION_TOKEN_TTL
 from app.modules.orders.notify import BROKER_OPTIONS
 from app.workers.celery_app import celery_app
 
@@ -29,6 +30,8 @@ def enqueue_verification_email(user_id: str, email: str, token: str) -> None:
                 connection=connection,
                 retry=False,
                 ignore_result=True,
+                # A worker that was down for a day drops the job: the link in it is dead by then.
+                expires=VERIFICATION_TOKEN_TTL.total_seconds(),
             )
     except Exception:
         logger.exception("could not queue the verification mail for user %s", user_id)

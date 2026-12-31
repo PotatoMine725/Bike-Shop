@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { apiClient } from '@/api/client'
 import { clearAccessToken, setAccessToken } from '@/features/auth/session'
 import { CheckoutPage, type CheckoutPageProps } from '@/features/checkout/CheckoutPage'
+import { validateCheckoutValues } from '@/features/checkout/checkoutData'
 import { useCartStore } from '@/stores/cartStore'
 
 const originalAdapter = apiClient.defaults.adapter
@@ -41,7 +42,13 @@ function createServerCheckoutAdapter(options?: {
   return async (config) => {
     if (config.url === '/cart/merge' && config.method === 'post') {
       options?.onMergeCalled?.()
-      return { data: { cart: { items: [], total_quantity: 0, subtotal: 0 }, adjustments: [] }, status: 200, statusText: 'OK', headers: {}, config }
+      return {
+        data: { cart: { items: [], total_quantity: 0, subtotal: 0 }, adjustments: [] },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      }
     }
     if (config.url === '/cart' && config.method === 'get') {
       return {
@@ -176,13 +183,35 @@ test('rejects invalid email and fake phone numbers like dots', async () => {
   await user.type(screen.getByLabelText('Tỉnh / Thành phố'), 'TP. Hồ Chí Minh')
   await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
 
-  expect(screen.getByRole('alert')).toHaveTextContent('Email nhận xác nhận đơn chưa đúng định dạng.')
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Email nhận xác nhận đơn chưa đúng định dạng.',
+  )
 
   await user.clear(screen.getByLabelText('Email nhận xác nhận đơn'))
   await user.type(screen.getByLabelText('Email nhận xác nhận đơn'), 'an@example.com')
   await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
 
   expect(screen.getByRole('alert')).toHaveTextContent('Số điện thoại nhận hàng chưa hợp lệ.')
+})
+
+test.each([
+  ['a,b@example.com', 'Email nhận xác nhận đơn chưa đúng định dạng.'],
+  ['a..b@example.com', 'Email nhận xác nhận đơn chưa đúng định dạng.'],
+  ['bảo@example.com', 'Email nhận xác nhận đơn chưa đúng định dạng.'],
+  ["O'Brien+shop@mail.example-shop.com.vn", null],
+])('checks the checkout email %s as the server does', (contactEmail, error) => {
+  const values = {
+    contactEmail,
+    recipient: 'Nguyễn Văn An',
+    phone: '0901234567',
+    line: '12 Nguyễn Huệ',
+    ward: 'Phường Sài Gòn',
+    district: '',
+    province: 'TP. Hồ Chí Minh',
+    note: '',
+  }
+
+  expect(validateCheckoutValues(values)).toBe(error)
 })
 
 test('merges pending guest cart, submits checkout, and keeps button disabled while redirecting', async () => {
