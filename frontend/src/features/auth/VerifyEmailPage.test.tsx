@@ -94,5 +94,30 @@ describe('VerifyEmailPage', () => {
     await user.click(screen.getByRole('button', { name: messages.verifyEmailSubmit }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(expectedText)
+    expect(screen.queryByRole('button', { name: messages.retry })).not.toBeInTheDocument()
+  })
+
+  it('offers a retry button on transient network error and succeeds on retry', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Email verified successfully' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderVerify('/verify-email?token=retry-token')
+    await user.click(screen.getByRole('button', { name: messages.verifyEmailSubmit }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.verifyEmailFailure)
+    const retryBtn = screen.getByRole('button', { name: messages.retry })
+    await user.click(retryBtn)
+
+    expect(await screen.findByText(messages.verifyEmailSuccessTitle)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

@@ -153,7 +153,7 @@ describe('AuthPage', () => {
     renderAuthPage('/register')
 
     await user.type(screen.getByLabelText(messages.username), 'baopham')
-    await user.type(screen.getByLabelText(messages.registerEmail), 'not-an-email')
+    await user.type(screen.getByLabelText(messages.registerEmail), 'a,b@example.com')
     await user.type(screen.getByLabelText(messages.firstName), 'Thai Bao')
     await user.type(screen.getByLabelText(messages.lastName), 'Pham')
     fireEvent.change(screen.getByLabelText(messages.dateOfBirth), {
@@ -174,6 +174,19 @@ describe('AuthPage', () => {
 
     await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.usernameExists)
+  })
+
+  it('prevents register submission when required fields are empty', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderAuthPage('/register')
+
+    await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText(messages.registerEmail), 'an@example.com')
+    await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
+
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('exchanges Facebook token, stores internal JWT and navigates home', async () => {

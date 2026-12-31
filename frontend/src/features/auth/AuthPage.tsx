@@ -29,7 +29,12 @@ const AUTH_SHOWCASE_IMAGE =
 const INPUT_CLASS =
   'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
-const EMAIL_PATTERN = /^[^@\s\0]+@[^@\s\0]+\.[^@\s\0]+$/
+// Same rule as `EMAIL_PATTERN` in `backend/app/modules/auth/schemas.py`.
+const EMAIL_ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+const EMAIL_LABEL = '[A-Za-z0-9-]+'
+const EMAIL_PATTERN = new RegExp(
+  `^${EMAIL_ATOM}(\\.${EMAIL_ATOM})*@${EMAIL_LABEL}(\\.${EMAIL_LABEL})+$`,
+)
 
 function evaluatePasswordStrength(password: string): number {
   let score = 0
@@ -306,7 +311,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             </p>
           )}
 
-          <form className="mt-7 space-y-4" noValidate={isRegister} onSubmit={handleSubmit}>
+          <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
             <div>
               <label
                 htmlFor="auth-username"
@@ -333,7 +338,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 </label>
                 <input
                   id="auth-email"
-                  type="email"
+                  type="text"
                   inputMode="email"
                   autoComplete="email"
                   placeholder={messages.registerEmailPlaceholder}

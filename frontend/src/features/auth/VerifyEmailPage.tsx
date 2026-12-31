@@ -8,7 +8,7 @@ import { useVerifyEmail } from './useVerifyEmail'
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')?.trim() ?? ''
-  const { status, errorMessage, confirmVerify } = useVerifyEmail(token)
+  const { status, errorMessage, canRetry, confirmVerify } = useVerifyEmail(token)
 
   return (
     <section
@@ -106,9 +106,22 @@ export function VerifyEmailPage() {
                 {errorMessage ?? messages.verifyEmailFailure}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3">
+                {canRetry && (
+                  <button
+                    type="button"
+                    onClick={() => void confirmVerify()}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600"
+                  >
+                    {messages.retry}
+                  </button>
+                )}
                 <Link
                   to="/login"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600"
+                  className={
+                    canRetry
+                      ? 'inline-flex min-h-11 items-center justify-center rounded-xl border border-neutral-300 bg-white px-6 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:border-neutral-500 hover:bg-neutral-50'
+                      : 'inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600'
+                  }
                 >
                   {messages.verifyEmailGoLogin}
                 </Link>

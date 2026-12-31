@@ -17,9 +17,17 @@ function mapVerifyEmailError(error: unknown): string {
   return messages.verifyEmailFailure
 }
 
+function isRetryableVerifyError(error: unknown): boolean {
+  if (error instanceof AuthApiError) {
+    return error.status >= 500
+  }
+  return true
+}
+
 export function useVerifyEmail(token: string) {
   const [status, setStatus] = useState<VerifyEmailStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [canRetry, setCanRetry] = useState(false)
   const submittedTokenRef = useRef<string | null>(null)
 
   const confirmVerify = useCallback(async () => {
@@ -30,10 +38,16 @@ export function useVerifyEmail(token: string) {
     submittedTokenRef.current = trimmed
     setStatus('submitting')
     setErrorMessage(null)
+    setCanRetry(false)
     try {
       await verifyEmailToken(trimmed)
       setStatus('success')
     } catch (reason) {
+      const retryable = isRetryableVerifyError(reason)
+      if (retryable) {
+        submittedTokenRef.current = null
+      }
+      setCanRetry(retryable)
       setStatus('error')
       setErrorMessage(mapVerifyEmailError(reason))
     }
@@ -42,6 +56,7 @@ export function useVerifyEmail(token: string) {
   return {
     status,
     errorMessage,
+    canRetry,
     confirmVerify,
   }
 }
