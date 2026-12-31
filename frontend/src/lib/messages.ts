@@ -1225,4 +1225,76 @@ export const messages = {
   accountPasswordInvalidError: 'Mật khẩu hiện tại không đúng hoặc mật khẩu mới không hợp lệ.',
   accountPasswordGenericError: 'Không thể đổi mật khẩu lúc này. Vui lòng thử lại.',
   accountLoggingOut: 'Đang đăng xuất…',
+  privacyPolicy: {
+    title: 'Chính sách quyền riêng tư',
+    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    intro:
+      'Bike Shop tôn trọng và cam kết bảo vệ quyền riêng tư cũng như thông tin cá nhân của khách hàng khi truy cập, đăng ký tài khoản và mua sắm trên hệ thống https://shop.huuhoangpcbuilder.me.',
+    sections: [
+      {
+        heading: '1. Thông tin chúng tôi thu thập',
+        body: 'Khi bạn tạo tài khoản, đăng nhập qua Facebook/Google hoặc đặt hàng, chúng tôi có thể thu thập các thông tin cần thiết gồm: họ và tên, địa chỉ email, ảnh đại diện công khai (nếu đăng nhập mạng xã hội), số điện thoại, địa chỉ giao hàng và lịch sử đơn hàng.',
+      },
+      {
+        heading: '2. Mục đích sử dụng thông tin',
+        body: 'Thông tin cá nhân được sử dụng để xác thực danh tính và duy trì phiên đăng nhập, xử lý và giao nhận đơn hàng, gửi thông báo cập nhật trạng thái đơn hàng, hỗ trợ bảo hành/đổi trả và cải thiện chất lượng dịch vụ của Bike Shop.',
+      },
+      {
+        heading: '3. Đăng nhập qua Facebook và Google',
+        body: 'Khi bạn chọn đăng nhập bằng Facebook hoặc Google, Bike Shop chỉ yêu cầu quyền truy cập thông tin cơ bản (tên, email, ảnh đại diện) nhằm tạo hoặc liên kết tài khoản của bạn. Chúng tôi không tự động đăng bài, không truy cập danh sách bạn bè hay dữ liệu riêng tư khác.',
+      },
+      {
+        heading: '4. Lưu trữ, bảo mật và chia sẻ dữ liệu',
+        body: 'Dữ liệu của bạn được lưu trữ an toàn trên hệ thống máy chủ với các biện pháp mã hóa và kiểm soát truy cập phù hợp. Chúng tôi không bán, trao đổi hoặc cho thuê thông tin cá nhân cho bên thứ ba; thông tin chỉ được chia sẻ với đơn vị vận chuyển hoặc cổng thanh toán trong phạm vi cần thiết để hoàn tất đơn hàng.',
+      },
+      {
+        heading: '5. Cookie và lưu trữ cục bộ',
+        body: 'Website sử dụng cookie và bộ nhớ cục bộ (localStorage) để ghi nhớ phiên đăng nhập, giỏ hàng và tùy chọn hiển thị của bạn. Bạn có thể tắt cookie trong cài đặt trình duyệt, tuy nhiên một số tính năng như giỏ hàng hoặc đăng nhập có thể hoạt động không đầy đủ.',
+      },
+      {
+        heading: '6. Quyền của người dùng và yêu cầu xóa dữ liệu',
+        body: 'Bạn có quyền kiểm tra, cập nhật hoặc yêu cầu xóa thông tin cá nhân của mình bất kỳ lúc nào. Để xóa dữ liệu liên kết từ Facebook hoặc yêu cầu xóa tài khoản, vui lòng xem hướng dẫn tại trang Hướng dẫn xóa dữ liệu (/data-deletion) hoặc liên hệ bộ phận hỗ trợ của Bike Shop.',
+      },
+    ],
+  },
+  dataDeletion: {
+    title: 'Hướng dẫn xóa dữ liệu người dùng',
+    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    intro:
+      'Nếu bạn đã đăng nhập Bike Shop bằng tài khoản Facebook và muốn xóa dữ liệu cá nhân khỏi hệ thống của chúng tôi, vui lòng thực hiện theo các bước dưới đây.',
+    steps: [
+      {
+        heading: 'Cách 1: Gỡ quyền truy cập từ Facebook',
+        body: 'Vào Cài đặt & quyền riêng tư → Cài đặt → Ứng dụng và trang web trên Facebook, tìm Bike Shop và chọn Gỡ để thu hồi quyền truy cập.',
+      },
+      {
+        heading: 'Cách 2: Yêu cầu xóa hoàn toàn dữ liệu trên Bike Shop',
+        body: 'Gửi email yêu cầu xóa tài khoản từ địa chỉ email đã đăng ký tới bộ phận hỗ trợ của Bike Shop. Chúng tôi sẽ xác minh và xóa toàn bộ thông tin tài khoản của bạn trong vòng 7 ngày làm việc.',
+      },
+    ],
+  },
+  termsOfService: {
+    title: 'Điều khoản dịch vụ',
+    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    intro:
+      'Khi truy cập và sử dụng website Bike Shop (https://shop.huuhoangpcbuilder.me), bạn đồng ý tuân thủ các điều khoản dịch vụ dưới đây.',
+    sections: [
+      {
+        heading: '1. Tài khoản người dùng',
+        body: 'Bạn có trách nhiệm bảo mật thông tin đăng nhập của mình (bao gồm tài khoản đăng ký trực tiếp hoặc đăng nhập qua Facebook/Google) và chịu trách nhiệm đối với mọi hoạt động phát sinh từ tài khoản đó.',
+      },
+      {
+        heading: '2. Đặt hàng và thanh toán',
+        body: 'Mọi đơn hàng trên Bike Shop cần cung cấp thông tin người nhận chính xác. Giá sản phẩm được hiển thị bằng VND; đơn hàng chỉ được xác nhận sau khi hệ thống kiểm tra tồn kho và hoàn tất bước thanh toán hoặc xác nhận COD.',
+      },
+      {
+        heading: '3. Giao hàng, đổi trả và bảo hành',
+        body: 'Thời gian giao hàng phụ thuộc vào khu vực nhận hàng và đơn vị vận chuyển. Chính sách đổi trả và bảo hành áp dụng theo quy định cụ thể của từng dòng xe đạp, linh kiện và phụ kiện.',
+      },
+      {
+        heading: '4. Quyền sở hữu trí tuệ và thay đổi điều khoản',
+        body: 'Nội dung, hình ảnh và giao diện trên website thuộc quyền quản lý của Bike Shop. Chúng tôi có thể cập nhật điều khoản dịch vụ khi cần thiết và phiên bản mới nhất sẽ được công bố công khai tại trang này.',
+      },
+    ],
+  },
 }
