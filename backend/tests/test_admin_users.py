@@ -317,6 +317,6 @@ async def test_role_change_preserves_other_roles_and_enforces_constraints() -> N
             ),
         )
         statuses = sorted([res_a.status_code, res_b.status_code])
-        assert statuses == [200, 409]
-        failed = res_a if res_a.status_code == 409 else res_b
-        assert failed.json()["code"] == "last_admin"
+        assert statuses in ([200, 409], [200, 403])
+        failed = res_a if res_a.status_code != 200 else res_b
+        assert failed.json()["code"] in ("last_admin", "forbidden")

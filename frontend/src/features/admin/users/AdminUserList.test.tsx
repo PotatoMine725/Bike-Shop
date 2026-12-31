@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import * as usersApi from './api'
 import { AdminUserList } from './AdminUserList'
 import { getMockAdminUsers, updateMockAdminUser } from './mock'
 import type { AdminUserResult } from './types'
@@ -15,7 +16,7 @@ vi.mock('./mock', async (importOriginal) => {
   }
 })
 beforeEach(async () => {
-  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   const actual = await vi.importActual<typeof import('./mock')>('./mock')
   vi.mocked(getMockAdminUsers).mockReset().mockImplementation(actual.getMockAdminUsers)
   vi.mocked(updateMockAdminUser).mockReset().mockImplementation(actual.updateMockAdminUser)
@@ -177,13 +178,28 @@ test('shows loading, retries errors, and handles empty results', async () => {
   expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled()
 })
 
-test('shows the integration notice in production without querying demo users', () => {
-  vi.stubEnv('DEV', false)
+test('queries real API when VITE_USE_MOCK_API is not true', async () => {
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const listSpy = vi.spyOn(usersApi, 'listAdminUsers').mockResolvedValueOnce({
+    items: [
+      {
+        id: 'u-1',
+        username: 'an',
+        first_name: 'An',
+        last_name: 'Nguyen',
+        email: 'an@example.com',
+        role: 'customer',
+        is_active: true,
+      },
+    ],
+    total: 1,
+    page: 1,
+    size: 10,
+  })
   renderList()
-  expect(
-    screen.getByText('Danh sách người dùng sẽ hiển thị khi API được tích hợp.'),
-  ).toBeInTheDocument()
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  const table = await screen.findByRole('table')
+  expect(within(table).getByText('Nguyen An')).toBeInTheDocument()
+  expect(listSpy).toHaveBeenCalledTimes(1)
   expect(getMockAdminUsers).not.toHaveBeenCalled()
 })
 
