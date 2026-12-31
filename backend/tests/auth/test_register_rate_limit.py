@@ -129,3 +129,45 @@ async def test_limits_hold_when_redis_is_down(client):
 
     assert (await post(client, "one")).status_code == 201
     assert (await post(client, "two")).status_code == 429
+
+
+def warnings_of(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+
+
+async def test_over_the_daily_mail_cap_the_account_is_created_without_a_mail(
+    client,
+    session_factory,
+    mails,  # noqa: F811
+    caplog,
+):
+    limits(mails=1)
+    assert (await post(client, "one", email="one@example.com")).status_code == 201
+
+    res = await post(client, "two", email="two@example.com")
+
+    assert res.status_code == 201
+    assert len(mails) == 1
+    assert await usernames(session_factory) == {"one", "two"}
+    [warning] = warnings_of(caplog)
+    assert res.json()["data"]["id"] in warning
+    assert "@" not in warning
+
+
+async def test_registering_without_email_ignores_the_mail_cap(client, mails, caplog):  # noqa: F811
+    limits(mails=1)
+    assert (await post(client, "one", email=EMAIL)).status_code == 201
+
+    assert (await post(client, "two")).status_code == 201
+
+    assert warnings_of(caplog) == []
+
+
+async def test_a_failed_registration_uses_no_mail(client, mails):  # noqa: F811
+    limits(mails=1)
+    assert (await post(client, "taken")).status_code == 201
+    assert (await post(client, "taken", email=EMAIL)).status_code == 409
+
+    assert (await post(client, "fresh", email=EMAIL)).status_code == 201
+
+    assert len(mails) == 1

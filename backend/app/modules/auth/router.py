@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
@@ -43,6 +44,7 @@ from app.modules.auth.service import (
 from app.modules.chatbot.deps import client_ip
 from app.modules.chatbot.errors import ApiError
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -141,7 +143,12 @@ async def register(
         )
 
     if token:
-        background_tasks.add_task(notify.enqueue_verification_email, user.id, request.email, token)
+        if await limiter.allow_mail():
+            background_tasks.add_task(
+                notify.enqueue_verification_email, user.id, request.email, token
+            )
+        else:
+            logger.warning("Daily verification mail cap reached: no mail for user %s", user.id)
     return RegisterResponse(message="Register successfully", data=_user_response(user))
 
 
