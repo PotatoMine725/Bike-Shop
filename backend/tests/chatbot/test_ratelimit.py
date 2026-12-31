@@ -184,3 +184,12 @@ async def test_lock_falls_back_when_redis_down():
         with pytest.raises(SessionBusy):
             async with lock.acquire("s1"):
                 pass
+
+
+async def test_release_gives_back_only_the_named_window(backend):
+    rl = limiter(backend)
+    windows = [("t:a", 60_000, 1), ("t:b", 60_000, 1)]
+    assert (await rl.check(windows)).allowed
+    await rl.release(["t:a"])
+    assert (await rl.check([("t:a", 60_000, 1)])).allowed
+    assert not (await rl.check([("t:b", 60_000, 1)])).allowed
