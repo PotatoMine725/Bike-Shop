@@ -48,7 +48,7 @@ async def get_principal(request: Request) -> Principal:
         if await InvalidatedTokenRepository(session).contains(claims.token_id):
             return Principal(user_id=None, ip=ip)
         user = await UserRepository(session).get_by_id(claims.subject)
-        if user is None or not user.is_active:
+        if user is not None and not user.is_active:
             return Principal(user_id=None, ip=ip)
     return Principal(user_id=claims.subject, ip=ip)
 

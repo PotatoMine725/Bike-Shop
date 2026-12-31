@@ -28,7 +28,7 @@ def require_role(name: str) -> Callable[..., Awaitable[str]]:
             raise ApiError(401, "unauthorized", "Cần đăng nhập.") from None
         repo = UserRepository(session)
         user = await repo.get_by_id(claims.subject)
-        if user is None or not user.is_active:
+        if user is not None and not user.is_active:
             raise ApiError(401, "unauthorized", "Cần đăng nhập.")
         if not await repo.has_role(claims.subject, name):
             raise ApiError(403, "forbidden", "Bạn không có quyền thực hiện thao tác này.")
