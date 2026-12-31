@@ -15,6 +15,7 @@ from .schemas import (
     ProductImageOut,
     ProductListItem,
     ProductPage,
+    ProductSort,
 )
 
 
@@ -120,6 +121,8 @@ class SqlCatalogService:
             min_price=min_price,
             max_price=max_price,
             frame_size=size,
+            # CHAT-064: a few slots only, so with a budget keep the products closest to it
+            sort=ProductSort.newest if max_price is None else ProductSort.price_desc,
             page=1,
             page_size=max(1, min(limit, 100)),
         )

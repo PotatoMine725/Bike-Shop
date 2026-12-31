@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
+import { isMockApiEnabled } from '@/api/dataMode'
 import { BrandLogo } from '@/components/BrandLogo'
 import { StoreDatePicker } from '@/components/StoreDatePicker'
 import { messages } from '@/lib/messages'
@@ -8,8 +9,10 @@ import { useAuthStore } from '@/stores/authStore'
 
 import {
   AuthApiError,
+  type AuthUser,
   exchangeFacebookAccessToken,
   exchangeGoogleIdToken,
+  fetchCurrentUser,
   loginWithPassword,
   registerWithPassword,
 } from './api'
@@ -35,6 +38,17 @@ function evaluatePasswordStrength(password: string): number {
   if (/\d/.test(password)) score += 1
   if (/[^A-Za-z0-9]/.test(password)) score += 1
   return score
+}
+
+// Login responses carry no roles, so ask /auth/me. A failed lookup must not look like a failed login.
+async function homePathForSession(): Promise<string> {
+  if (isMockApiEnabled()) return '/'
+  try {
+    const { roles } = await fetchCurrentUser()
+    return roles.includes('admin') ? '/admin' : '/'
+  } catch {
+    return '/'
+  }
 }
 
 function EyeIcon({ visible }: { visible: boolean }) {
@@ -92,20 +106,24 @@ export function AuthPage({ mode }: AuthPageProps) {
   } | null
   const registered = authState?.registered === true
   const sessionExpired = authState?.sessionExpired === true
-  const redirectTarget =
+  const requestedPath =
     typeof authState?.from === 'string' &&
     authState.from.startsWith('/') &&
     !authState.from.startsWith('//')
       ? authState.from
-      : '/'
+      : null
+
+  async function completeLogin(accessToken: string, user: AuthUser) {
+    useAuthStore.getState().setSession(accessToken, user)
+    navigate(requestedPath ?? (await homePathForSession()), { replace: true })
+  }
 
   async function handleGoogleCredential(idToken: string) {
     setBusy(true)
     setError('')
     try {
       const response = await exchangeGoogleIdToken(idToken)
-      useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-      navigate(redirectTarget, { replace: true })
+      await completeLogin(response.data.access_token, response.data.user)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.googleLoginFailure)
     } finally {
@@ -118,8 +136,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setError('')
     try {
       const response = await exchangeFacebookAccessToken(accessToken)
-      useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-      navigate(redirectTarget, { replace: true })
+      await completeLogin(response.data.access_token, response.data.user)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.facebookLoginFailure)
     } finally {
@@ -146,8 +163,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       if (mode === 'login') {
         const response = await loginWithPassword(username.trim(), password)
-        useAuthStore.getState().setSession(response.data.access_token, response.data.user)
-        navigate(redirectTarget, { replace: true })
+        await completeLogin(response.data.access_token, response.data.user)
         return
       }
 
@@ -292,7 +308,10 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           <form className="mt-7 space-y-4" noValidate={isRegister} onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="auth-username" className="block text-xs font-semibold text-neutral-700">
+              <label
+                htmlFor="auth-username"
+                className="block text-xs font-semibold text-neutral-700"
+              >
                 {messages.username}
               </label>
               <input

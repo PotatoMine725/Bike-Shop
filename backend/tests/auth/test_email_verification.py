@@ -82,13 +82,36 @@ async def test_register_with_email_stores_only_the_token_hash(client, session_fa
 
 
 @pytest.mark.parametrize(
-    "email", ["", "bao", "bao@example", "a b@example.com", "a@b.com\r\nBcc: x@y.com", "a\0@b.com"]
+    "email",
+    [
+        "",
+        "bao",
+        "bao@example",
+        "a b@example.com",
+        "a@b.com\r\nBcc: x@y.com",
+        "a\0@b.com",
+        "a,b@example.com",
+        "a;b@example.com",
+        "a..b@example.com",
+        ".a@example.com",
+        "a@example..com",
+        "a@example.com,",
+        "bảo@example.com",
+    ],
 )
 async def test_register_refuses_a_malformed_email(client, mails, email):
     res = await client.post("/api/auth/register", json=registration(email=email))
 
     assert res.status_code == 422
     assert mails == []
+
+
+async def test_register_accepts_unusual_but_deliverable_email(client, mails):
+    email = "o'brien+shop@mail.example-shop.com.vn"
+
+    await register(client, email=email)
+
+    assert [sent for _, sent, _ in mails] == [email]
 
 
 async def test_verify_sets_the_email(client, session_factory, mails):

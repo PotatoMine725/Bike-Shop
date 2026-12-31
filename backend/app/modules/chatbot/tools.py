@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 BikeType = Literal["road", "mtb", "touring", "hybrid", "kids"]
 MAX_SEARCH_RESULTS = 5
 MAX_DESCRIPTION_CHARS = 600
+OVER_BUDGET_PERCENT = 10  # CHAT-069
 TOOL_TIMEOUT_S = 5.0
 
 # CHAT-065: the only place that maps order statuses to Vietnamese labels.
@@ -69,11 +70,29 @@ TOOL_SPECS: list[ToolSpec] = [
         parameters={
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Từ khoá, ví dụ 'xe đạp đua carbon'"},
-                "category": {"type": "string", "description": "Slug danh mục: road, mtb, ..."},
+                "query": {
+                    "type": "string",
+                    "description": (
+                        "Chỉ dùng cho tên, thương hiệu, chất liệu hoặc tính năng (ví dụ "
+                        "'carbon'); mọi từ đều phải khớp. Không ghi 'xe đạp' hay loại xe vào đây."
+                    ),
+                },
+                "category": {
+                    "type": "string",
+                    "description": (
+                        "Một slug mỗi lần gọi: road, mtb, touring, hybrid, kids, helmet, light, "
+                        "lock, pump. Cần nhiều loại thì gọi nhiều lần."
+                    ),
+                },
                 "brand": {"type": "string", "description": "Slug thương hiệu"},
                 "min_price": {"type": "integer", "description": "Giá tối thiểu (VND)"},
-                "max_price": {"type": "integer", "description": "Giá tối đa (VND)"},
+                "max_price": {
+                    "type": "integer",
+                    "description": (
+                        "Ngân sách hoặc giá tối đa khách nói (VND), giữ nguyên, không tự nâng. "
+                        "Kết quả tự kèm sản phẩm vượt tối đa 10%, đánh dấu over_budget_by."
+                    ),
+                },
                 "size": {"type": "string", "description": "Size cần còn hàng, ví dụ 'M'"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 5},
             },
@@ -138,15 +157,27 @@ def _product_url(slug: str) -> str:
 
 
 async def _search_products(args: SearchProductsArgs, ctx: ToolContext) -> dict[str, Any]:
-    found = await ctx.catalog.search(
-        query=args.query,
-        category=args.category,
-        brand=args.brand,
-        min_price=args.min_price,
-        max_price=args.max_price,
-        size=args.size,
-        limit=args.limit,
-    )
+    async def search(min_price: int | None, max_price: int | None, limit: int):
+        found = await ctx.catalog.search(
+            query=args.query,
+            category=args.category,
+            brand=args.brand,
+            min_price=min_price,
+            max_price=max_price,
+            size=args.size,
+            limit=limit,
+        )
+        return found[:limit]
+
+    found = await search(args.min_price, args.max_price, args.limit)
+    # CHAT-069: slots the budget leaves free go to products up to 10% over it. A second
+    # search, so that over-budget items never push out in-budget ones.
+    if args.max_price is not None and len(found) < args.limit:
+        found += await search(
+            max(args.min_price or 0, args.max_price + 1),
+            args.max_price * (100 + OVER_BUDGET_PERCENT) // 100,
+            args.limit - len(found),
+        )
     return {
         "items": [
             {
@@ -158,8 +189,13 @@ async def _search_products(args: SearchProductsArgs, ctx: ToolContext) -> dict[s
                 "in_stock": p.in_stock,
                 "image_url": p.image_url,
                 "url": _product_url(p.slug),
+                **(
+                    {"over_budget_by": p.min_price - args.max_price}
+                    if args.max_price is not None and p.min_price > args.max_price
+                    else {}
+                ),
             }
-            for p in found[: args.limit]
+            for p in found
         ]
     }
 

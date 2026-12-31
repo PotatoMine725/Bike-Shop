@@ -100,6 +100,8 @@ def test_system_rules_cover_all_nine_rules():
         "login_required",  # 7
         "[[cards:12,15]]",  # 8
         "HTML",  # 9
+        "over_budget_by",  # 10
+        "in_stock=false",  # 2: "out of stock" only when a tool says so
     ):
         assert needle in SYSTEM_RULES, needle
     assert "</tai_lieu>" not in SYSTEM_RULES and "<tai_lieu>" not in SYSTEM_RULES

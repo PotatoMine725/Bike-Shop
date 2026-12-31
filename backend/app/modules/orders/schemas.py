@@ -2,9 +2,11 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
-EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+from app.modules.auth.schemas import EMAIL_PATTERN
+from app.modules.catalog.admin_schemas import reject_nul
+
 PHONE_PATTERN = r"^(0|\+84)\d{9,10}$"
 _PHONE_SEPARATORS = re.compile(r"[\s.\-]")
 
@@ -38,6 +40,10 @@ class ShippingAddress(BaseModel):
     district: Annotated[str, Field(max_length=100)] | None = None
     province: _text(100)
 
+    _no_nul = field_validator("recipient", "line", "ward", "district", "province", mode="before")(
+        reject_nul
+    )
+
 
 class CheckoutIn(BaseModel):
     model_config = _STRICT
@@ -46,6 +52,9 @@ class CheckoutIn(BaseModel):
     shipping_address: ShippingAddress
     note: Annotated[str, Field(max_length=500)] | None = None
     coupon_code: _text(64) | None = None
+
+    # Not "*": a coupon code with a NUL answers 404 `coupon_not_found`, like any unknown code.
+    _no_nul = field_validator("note", mode="before")(reject_nul)
 
 
 class QuoteIn(BaseModel):
