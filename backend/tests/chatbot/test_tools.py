@@ -69,6 +69,35 @@ async def test_search_limit_capped_at_5():
     assert res["error"]["code"] == "invalid_arguments"  # out of the 1..5 range
 
 
+async def _priced(max_price: int, **args):
+    res = await execute_tool(
+        "search_products",
+        {"category": "road", "brand": "aerion", "max_price": max_price, **args},
+        ctx(),
+    )
+    return [(i["min_price"], i.get("over_budget_by")) for i in res["items"]]
+
+
+async def test_search_allows_10_percent_over_budget_after_the_in_budget_ones():
+    # Aerion road bikes in the fixture catalog: 38.5M, 21.9M, 7.5M
+    assert await _priced(21_000_000) == [(7_500_000, None), (21_900_000, 900_000)]
+
+
+async def test_search_over_budget_limit_is_exactly_10_percent():
+    assert (21_900_000, 1_990_909) in await _priced(19_909_091)  # 110% = 21_900_000.1
+    assert await _priced(19_909_090) == [(7_500_000, None)]  # 110% = 21_899_999.0
+
+
+async def test_search_in_budget_items_fill_the_limit_first():
+    assert await _priced(21_000_000, limit=1) == [(7_500_000, None)]
+
+
+async def test_search_over_budget_respects_min_price_and_needs_max_price():
+    assert await _priced(21_000_000, min_price=8_000_000) == [(21_900_000, 900_000)]
+    res = await execute_tool("search_products", {"category": "road"}, ctx())
+    assert all("over_budget_by" not in i for i in res["items"])
+
+
 async def test_search_size_filter_affects_in_stock():
     res = await execute_tool(
         "search_products", {"query": "carbon", "category": "road", "size": "XS"}, ctx()
