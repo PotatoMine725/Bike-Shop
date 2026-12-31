@@ -1,12 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import (
     EmailVerificationToken,
     InvalidatedToken,
+    PasswordResetToken,
     Role,
     User,
     UserRole,
@@ -82,6 +83,31 @@ class EmailVerificationRepository:
         return await self.session.scalar(
             select(EmailVerificationToken)
             .where(EmailVerificationToken.token_hash == token_hash)
+            .with_for_update()
+        )
+
+
+class PasswordResetRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    def add(self, token: PasswordResetToken) -> None:
+        self.session.add(token)
+
+    async def invalidate_active_for_user(self, user_id: str, now: datetime) -> None:
+        await self.session.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user_id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=now)
+        )
+
+    async def lock_by_hash(self, token_hash: str) -> PasswordResetToken | None:
+        return await self.session.scalar(
+            select(PasswordResetToken)
+            .where(PasswordResetToken.token_hash == token_hash)
             .with_for_update()
         )
 

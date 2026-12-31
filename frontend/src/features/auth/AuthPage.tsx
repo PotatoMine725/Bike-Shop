@@ -178,7 +178,7 @@ export function AuthPage({ mode }: AuthPageProps) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         dob,
-        email: email.trim().toLowerCase(),
+        ...(email.trim() ? { email: email.trim().toLowerCase() } : {}),
       })
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (reason) {
@@ -317,7 +317,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 htmlFor="auth-username"
                 className="block text-xs font-semibold text-neutral-700"
               >
-                {messages.username}
+                {isRegister ? messages.username : 'Tên đăng nhập hoặc email'}
               </label>
               <input
                 id="auth-username"
@@ -536,19 +536,15 @@ export function AuthPage({ mode }: AuthPageProps) {
             </button>
           </form>
 
-          {!isRegister && (
-            <>
-              <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400">
-                <span className="h-px flex-1 bg-neutral-200" />
-                {messages.orContinueWith}
-                <span className="h-px flex-1 bg-neutral-200" />
-              </div>
-              <div className="space-y-1.5">
-                <GoogleSignInButton busy={busy} onCredential={handleGoogleCredential} />
-                <FacebookSignInButton busy={busy} onAccessToken={handleFacebookAccessToken} />
-              </div>
-            </>
-          )}
+          <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400">
+            <span className="h-px flex-1 bg-neutral-200" />
+            {messages.orContinueWith}
+            <span className="h-px flex-1 bg-neutral-200" />
+          </div>
+          <div className="space-y-1.5">
+            <GoogleSignInButton busy={busy} onCredential={handleGoogleCredential} />
+            <FacebookSignInButton busy={busy} onAccessToken={handleFacebookAccessToken} />
+          </div>
 
           <p className="mt-6 border-t border-neutral-100 pt-5 text-center text-sm text-neutral-600">
             {isRegister ? messages.hasAccount : messages.noAccount}{' '}

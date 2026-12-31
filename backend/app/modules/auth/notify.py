@@ -13,6 +13,8 @@ from app.workers.celery_app import celery_app
 logger = logging.getLogger(__name__)
 
 TASK_NAME = "notifications.send_verification_email"
+PASSWORD_RESET_TASK_NAME = "notifications.send_password_reset_email"
+PASSWORD_RESET_TTL_SECONDS = 30 * 60
 
 
 def enqueue_verification_email(user_id: str, email: str, token: str) -> None:
@@ -35,3 +37,19 @@ def enqueue_verification_email(user_id: str, email: str, token: str) -> None:
             )
     except Exception:
         logger.exception("could not queue the verification mail for user %s", user_id)
+
+
+def enqueue_password_reset_email(user_id: str, email: str, token: str) -> None:
+    """Queues the mail with the link `{FRONTEND_URL}/reset-password?token=<token>`."""
+    try:
+        with celery_app.connection_for_write(transport_options=BROKER_OPTIONS) as connection:
+            celery_app.send_task(
+                PASSWORD_RESET_TASK_NAME,
+                kwargs={"user_id": user_id, "email": email, "token": token},
+                connection=connection,
+                retry=False,
+                ignore_result=True,
+                expires=PASSWORD_RESET_TTL_SECONDS,
+            )
+    except Exception:
+        logger.exception("could not queue the password reset mail for user %s", user_id)

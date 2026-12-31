@@ -33,7 +33,7 @@ def mails(monkeypatch) -> list[tuple[str, str, str]]:
 def registration(username: str = "baopham", **extra) -> dict[str, str]:
     return {
         "username": username,
-        "password": "123456",
+        "password": "StrongPass1!",
         "first_name": "Bao",
         "last_name": "Pham",
         "dob": "2003-01-01",

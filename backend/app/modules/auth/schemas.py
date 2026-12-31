@@ -13,21 +13,29 @@ EMAIL_PATTERN = rf"^{_ATOM}(\.{_ATOM})*@{_LABEL}(\.{_LABEL})+$"
 
 def check_strong_password(password: str) -> str:
     if len(password.encode("utf-8")) > 72:
-        raise ValueError("Password must be at most 72 UTF-8 bytes")
+        raise ValueError("Mật khẩu không được vượt quá 72 byte UTF-8.")
     if not re.fullmatch(
         r"(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}",
         password,
     ):
-        raise ValueError("Password must contain uppercase, lowercase, a digit, and a symbol")
+        raise ValueError(
+            "Mật khẩu phải có 8–72 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt."
+        )
     return password
 
 
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=255)
-    password: str = Field(min_length=6, max_length=72)
+    password: str = Field(min_length=8, max_length=72)
     first_name: str = Field(min_length=1, max_length=255)
     last_name: str = Field(min_length=1, max_length=255)
     dob: date
+
+    @field_validator("password")
+    @classmethod
+    def check_password_strength(cls, v: str) -> str:
+        return check_strong_password(v)
+
     # Optional so that clients without the field keep working.
     email: (
         Annotated[
@@ -44,6 +52,32 @@ class VerifyEmailRequest(BaseModel):
     token: str = Field(min_length=1, max_length=255)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254, pattern=EMAIL_PATTERN)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=255)
+    new_password: str = Field(min_length=8, max_length=72)
+    confirm_password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_new_password_strength(cls, v: str) -> str:
+        return check_strong_password(v)
+
+    @field_validator("confirm_password")
+    @classmethod
+    def check_passwords_match(cls, v: str, info) -> str:
+        if "new_password" in info.data and v != info.data["new_password"]:
+            raise ValueError("Passwords do not match")
+        return v
+
+
+class MessageResponse(BaseModel):
+    message: str
+
+
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=72)
@@ -52,6 +86,7 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     id: str
     username: str
+    email: str | None = None
     first_name: str | None
     last_name: str | None
     dob: date | None

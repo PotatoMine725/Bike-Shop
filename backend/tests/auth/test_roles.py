@@ -13,12 +13,12 @@ from .conftest import fetch_all
 
 REGISTER = {
     "username": "baopham",
-    "password": "123456",
+    "password": "StrongPass1!",
     "first_name": "Bao",
     "last_name": "Pham",
     "dob": "2003-01-01",
 }
-LOGIN = {"username": "baopham", "password": "123456"}
+LOGIN = {"username": "baopham", "password": "StrongPass1!"}
 
 
 async def register_and_login(client) -> dict[str, str]:
@@ -34,7 +34,7 @@ async def test_registered_account_is_a_customer(client):
     me = (await client.get("/api/auth/me", headers=headers)).json()
 
     assert me["roles"] == ["customer"]
-    assert set(me) == {"id", "username", "first_name", "last_name", "dob", "roles"}
+    assert set(me) == {"id", "username", "email", "first_name", "last_name", "dob", "roles"}
 
 
 @pytest.mark.parametrize("provider", ["google", "facebook"])
