@@ -21,36 +21,28 @@ const noticeClassName =
 export function DashboardStatsView({ title, children }: DashboardStatsViewProps) {
   const [range, setRange] = useState(getDefaultDateRange)
   const query = useDashboardStats(range)
-  const unavailable = query.source === 'unavailable'
-  const stats = unavailable ? undefined : query.data
+  const stats = query.data
 
   return (
     <>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {!unavailable && (
-            <p className="mt-1 text-sm text-[color:var(--admin-color-muted)] tabular-nums">
-              {range.from.split('-').reverse().join('/')} –{' '}
-              {range.to.split('-').reverse().join('/')}
-            </p>
-          )}
+          <p className="mt-1 text-sm text-[color:var(--admin-color-muted)] tabular-nums">
+            {range.from.split('-').reverse().join('/')} –{' '}
+            {range.to.split('-').reverse().join('/')}
+          </p>
         </div>
-        {!unavailable && <DateRangeFilter range={range} onApply={setRange} />}
+        <DateRangeFilter range={range} onApply={setRange} />
       </div>
 
       <div className="mt-5 space-y-3">
-        {unavailable && (
-          <p role="status" className={noticeClassName}>
-            {messages.adminStatsUnavailable}
-          </p>
-        )}
-        {!unavailable && query.isPending && (
+        {query.isPending && (
           <p role="status" className={noticeClassName}>
             {messages.adminStatsLoading}
           </p>
         )}
-        {!unavailable && query.isError && (
+        {query.isError && (
           <div className={`${noticeClassName} flex flex-wrap items-center justify-between gap-3`}>
             <p role="alert" className="text-red-700">
               {messages.adminStatsError}

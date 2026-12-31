@@ -19,6 +19,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano 105 2x11",
       "Phanh": "Phanh đĩa dầu",
+      "Bánh": "700c",
       "Trọng lượng": "8.4 kg"
     },
     "is_active": true,
@@ -159,6 +160,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano Tiagra 2x10",
       "Phanh": "Phanh đĩa cơ",
+      "Bánh": "700c",
       "Trọng lượng": "9.6 kg"
     },
     "is_active": true,
@@ -277,6 +279,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Shimano Claris 2x8",
       "Phanh": "Phanh vành",
+      "Bánh": "700c",
       "Trọng lượng": "10.2 kg"
     },
     "is_active": true,
@@ -340,6 +343,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano GRX 1x11",
       "Phanh": "Phanh đĩa dầu",
+      "Bánh": "700c",
       "Trọng lượng": "9.9 kg",
       "Lốp": "700x40c"
     },
@@ -415,6 +419,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Shimano Sora 2x9",
       "Phanh": "Phanh vành",
+      "Bánh": "700c",
       "Trọng lượng": "11.5 kg"
     },
     "is_active": true,
@@ -511,6 +516,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Một tốc độ, líp trơn",
       "Phanh": "Phanh trước",
+      "Bánh": "700c",
       "Trọng lượng": "9.8 kg"
     },
     "is_active": true,
@@ -1168,6 +1174,7 @@
       "Bộ truyền động": "Shimano Deore 3x10",
       "Phanh": "Phanh đĩa cơ",
       "Bánh": "700c",
+      "Trọng lượng": "14.5 kg",
       "Tải trọng": "Baga trước sau, 25 kg"
     },
     "is_active": true,
@@ -1287,6 +1294,7 @@
       "Bộ truyền động": "Shimano Acera 3x8",
       "Phanh": "Phanh đĩa cơ",
       "Bánh": "700c",
+      "Trọng lượng": "13.2 kg",
       "Tải trọng": "Baga sau, 20 kg"
     },
     "is_active": true,
@@ -1351,6 +1359,7 @@
       "Bộ truyền động": "Rohloff 14 tốc độ (hộp số trong)",
       "Phanh": "Phanh đĩa dầu",
       "Bánh": "26 inch",
+      "Trọng lượng": "16.2 kg",
       "Tải trọng": "Baga trước sau, 35 kg"
     },
     "is_active": true,
@@ -1404,6 +1413,7 @@
       "Bộ truyền động": "Shimano Altus 3x8",
       "Phanh": "Phanh vành V",
       "Bánh": "700c",
+      "Trọng lượng": "13.8 kg",
       "Tải trọng": "Baga sau, 20 kg"
     },
     "is_active": true,
@@ -1951,8 +1961,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Thép",
-      "Cỡ bánh": "12 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "12 inch",
+      "Trọng lượng": "7.5 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "2–3 tuổi"
     },
@@ -2003,8 +2016,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Thép",
-      "Cỡ bánh": "14 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "14 inch",
+      "Trọng lượng": "8.4 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "3–4 tuổi"
     },
@@ -2055,8 +2071,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Nhôm",
-      "Cỡ bánh": "16 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "16 inch",
+      "Trọng lượng": "8.9 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "4–6 tuổi"
     },
@@ -2118,9 +2137,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Nhôm",
-      "Cỡ bánh": "20 inch",
-      "Phanh": "Phanh vành V",
+      "Phuộc": "Thép",
       "Bộ truyền động": "Shimano 6 tốc độ",
+      "Phanh": "Phanh vành V",
+      "Bánh": "20 inch",
+      "Trọng lượng": "10.2 kg",
       "Độ tuổi": "6–9 tuổi"
     },
     "is_active": true,

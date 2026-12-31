@@ -54,6 +54,14 @@ async def test_search_filters_and_query(svc, shop):
     ]
 
 
+async def test_search_with_a_budget_returns_the_products_closest_to_it(svc, shop):
+    f, road, brand = shop
+    await add_product(f, "bike", road, brand, variants=[(70, 1, "M")])
+    await add_product(f, "bell", road, brand, variants=[(5, 1, "M")])  # newer than the bike
+    assert [p.slug for p in await search(svc, max_price=80, limit=1)] == ["bike"]
+    assert [p.slug for p in await search(svc, limit=1)] == ["bell"]  # no budget: newest
+
+
 @pytest.mark.parametrize(("limit", "expected"), [(2, 2), (0, 1), (-5, 1), (10_000, 3)])
 async def test_search_limit_clamped(svc, shop, limit, expected):
     f, road, brand = shop

@@ -4,6 +4,12 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, field_validator
 
+# ASCII dot-atoms only, so that a typo such as `a,b@example.com` is refused instead of accepted
+# and then never delivered.
+_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+_LABEL = r"[A-Za-z0-9-]+"
+EMAIL_PATTERN = rf"^{_ATOM}(\.{_ATOM})*@{_LABEL}(\.{_LABEL})+$"
+
 
 def check_strong_password(password: str) -> str:
     if len(password.encode("utf-8")) > 72:
@@ -22,6 +28,20 @@ class RegisterRequest(BaseModel):
     first_name: str = Field(min_length=1, max_length=255)
     last_name: str = Field(min_length=1, max_length=255)
     dob: date
+    # Optional so that clients without the field keep working.
+    email: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN
+            ),
+        ]
+        | None
+    ) = None
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=255)
 
 
 class LoginRequest(BaseModel):

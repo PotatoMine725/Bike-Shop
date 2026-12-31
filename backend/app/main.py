@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
+from app.modules.admin.router import router as admin_stats_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.admin_image_router import router as admin_image_router
@@ -23,6 +24,7 @@ from app.modules.chatbot.ratelimit import RateLimiter, SessionLock
 from app.modules.chatbot.router import router as chat_router
 from app.modules.chatbot.services import get_catalog_service, get_order_service
 from app.modules.chatbot.startup import assert_embedding_dimensions
+from app.modules.coupons.admin_router import router as admin_coupons_router
 from app.modules.coupons.router import router as coupons_router
 from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
@@ -85,8 +87,11 @@ async def validation_handler(request: Request, exc: RequestValidationError):
             "/api/brands",
             "/api/cart",
             "/api/coupons",
+            "/api/admin/coupons",
             "/api/orders",
             "/api/admin/orders",
+            "/api/auth/verify-email",
+            "/api/admin/stats",
         )
     ):
         first = exc.errors()[0] if exc.errors() else {}
@@ -110,11 +115,13 @@ api.include_router(auth_router)
 api.include_router(catalog_router)
 api.include_router(cart_router)
 api.include_router(coupons_router)
+api.include_router(admin_coupons_router)
 api.include_router(orders_router)
 api.include_router(payments_router)
 api.include_router(chat_router)
 api.include_router(admin_kb_router)
 api.include_router(admin_orders_router)
+api.include_router(admin_stats_router)
 api.include_router(admin_catalog_router)
 api.include_router(admin_variant_router)
 api.include_router(admin_image_router)

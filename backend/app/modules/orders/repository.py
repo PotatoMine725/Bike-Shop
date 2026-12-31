@@ -94,6 +94,11 @@ class OrderRepository:
         )
         return {variant_id: int(quantity) for variant_id, quantity in rows.all()}
 
+    async def get_coupon_id(self, order_id: int) -> int | None:
+        """A column query: it does not load the Order into the session, where it would stay with
+        the values it had then."""
+        return await self.session.scalar(select(Order.coupon_id).where(Order.id == order_id))
+
     async def add_stock(self, quantities: dict[int, int]) -> None:
         """Adds `quantities` (negative to take) to each variant, locking them by ascending id."""
         ids = sorted(quantities)

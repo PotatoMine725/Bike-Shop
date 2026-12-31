@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import TOKEN_ERRORS, AccessTokenClaims, read_access_token
 from app.db.session import get_session
+from app.modules.auth import notify
 from app.modules.auth.facebook import (
     FacebookAPIUnavailable,
     FacebookLoginNotConfigured,
@@ -27,19 +28,34 @@ from app.modules.auth.schemas import (
     RegisterRequest,
     RegisterResponse,
     UserResponse,
+    VerifyEmailRequest,
 )
 from app.modules.auth.service import (
     AuthConflictError,
     AuthService,
+    EmailTakenError,
     FacebookAccountConflict,
     GoogleAccountConflict,
     InvalidCredentialsError,
     PasswordChangeError,
+    VerificationTokenError,
 )
+from app.modules.chatbot.errors import ApiError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
+
+_TOKEN_MESSAGES = {
+    "invalid_token": "Liên kết xác thực không hợp lệ.",
+    "token_used": "Liên kết xác thực đã được sử dụng.",
+    "token_expired": "Liên kết xác thực đã hết hạn.",
+}
+
+
+def _email_taken() -> ApiError:
+    # A new one each time: a shared instance would keep every earlier request's frames alive.
+    return ApiError(409, "email_taken", "Email này đã được dùng cho một tài khoản khác.")
 
 
 def _user_response(user: User) -> UserResponse:
@@ -92,16 +108,33 @@ async def get_current_user(
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(request: RegisterRequest, session: Session) -> RegisterResponse:
+async def register(
+    request: RegisterRequest, session: Session, background_tasks: BackgroundTasks
+) -> RegisterResponse:
     try:
-        user = await AuthService(session).register(request)
+        user, token = await AuthService(session).register(request)
+    except EmailTakenError:
+        raise _email_taken() from None
     except AuthConflictError:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={"message": "Username already exists"},
         )
 
+    if token:
+        background_tasks.add_task(notify.enqueue_verification_email, user.id, request.email, token)
     return RegisterResponse(message="Register successfully", data=_user_response(user))
+
+
+@router.post("/verify-email")
+async def verify_email(request: VerifyEmailRequest, session: Session) -> dict[str, str]:
+    try:
+        await AuthService(session).verify_email(request.token)
+    except VerificationTokenError as exc:
+        raise ApiError(400, exc.code, _TOKEN_MESSAGES[exc.code]) from None
+    except EmailTakenError:
+        raise _email_taken() from None
+    return {"message": "Email verified successfully"}
 
 
 @router.post("/login")

@@ -1,19 +1,23 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
+import { isMockApiEnabled } from '@/api/dataMode'
+import { BrandLogo } from '@/components/BrandLogo'
 import { StoreDatePicker } from '@/components/StoreDatePicker'
 import { messages } from '@/lib/messages'
+import { useAuthStore } from '@/stores/authStore'
 
 import {
   AuthApiError,
+  type AuthUser,
   exchangeFacebookAccessToken,
   exchangeGoogleIdToken,
+  fetchCurrentUser,
   loginWithPassword,
   registerWithPassword,
 } from './api'
 import { FacebookSignInButton } from './FacebookSignInButton'
 import { GoogleSignInButton } from './GoogleSignInButton'
-import { setAccessToken } from './session'
 
 interface AuthPageProps {
   mode: 'login' | 'register'
@@ -25,6 +29,13 @@ const AUTH_SHOWCASE_IMAGE =
 const INPUT_CLASS =
   'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
+// Same rule as `EMAIL_PATTERN` in `backend/app/modules/auth/schemas.py`.
+const EMAIL_ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+const EMAIL_LABEL = '[A-Za-z0-9-]+'
+const EMAIL_PATTERN = new RegExp(
+  `^${EMAIL_ATOM}(\\.${EMAIL_ATOM})*@${EMAIL_LABEL}(\\.${EMAIL_LABEL})+$`,
+)
+
 function evaluatePasswordStrength(password: string): number {
   let score = 0
   if (password.length >= 8) score += 1
@@ -32,6 +43,17 @@ function evaluatePasswordStrength(password: string): number {
   if (/\d/.test(password)) score += 1
   if (/[^A-Za-z0-9]/.test(password)) score += 1
   return score
+}
+
+// Login responses carry no roles, so ask /auth/me. A failed lookup must not look like a failed login.
+async function homePathForSession(): Promise<string> {
+  if (isMockApiEnabled()) return '/'
+  try {
+    const { roles } = await fetchCurrentUser()
+    return roles.includes('admin') ? '/admin' : '/'
+  } catch {
+    return '/'
+  }
 }
 
 function EyeIcon({ visible }: { visible: boolean }) {
@@ -72,6 +94,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -88,20 +111,24 @@ export function AuthPage({ mode }: AuthPageProps) {
   } | null
   const registered = authState?.registered === true
   const sessionExpired = authState?.sessionExpired === true
-  const redirectTarget =
+  const requestedPath =
     typeof authState?.from === 'string' &&
     authState.from.startsWith('/') &&
     !authState.from.startsWith('//')
       ? authState.from
-      : '/'
+      : null
+
+  async function completeLogin(accessToken: string, user: AuthUser) {
+    useAuthStore.getState().setSession(accessToken, user)
+    navigate(requestedPath ?? (await homePathForSession()), { replace: true })
+  }
 
   async function handleGoogleCredential(idToken: string) {
     setBusy(true)
     setError('')
     try {
       const response = await exchangeGoogleIdToken(idToken)
-      setAccessToken(response.data.access_token)
-      navigate(redirectTarget, { replace: true })
+      await completeLogin(response.data.access_token, response.data.user)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.googleLoginFailure)
     } finally {
@@ -114,8 +141,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setError('')
     try {
       const response = await exchangeFacebookAccessToken(accessToken)
-      setAccessToken(response.data.access_token)
-      navigate(redirectTarget, { replace: true })
+      await completeLogin(response.data.access_token, response.data.user)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : messages.facebookLoginFailure)
     } finally {
@@ -126,17 +152,23 @@ export function AuthPage({ mode }: AuthPageProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    if (mode === 'register' && password !== confirmPassword) {
-      setError(messages.passwordConfirmationMismatch)
-      return
+    if (mode === 'register') {
+      const normalizedEmail = email.trim().toLowerCase()
+      if (!EMAIL_PATTERN.test(normalizedEmail)) {
+        setError(messages.registerEmailInvalid)
+        return
+      }
+      if (password !== confirmPassword) {
+        setError(messages.passwordConfirmationMismatch)
+        return
+      }
     }
 
     setBusy(true)
     try {
       if (mode === 'login') {
         const response = await loginWithPassword(username.trim(), password)
-        setAccessToken(response.data.access_token)
-        navigate(redirectTarget, { replace: true })
+        await completeLogin(response.data.access_token, response.data.user)
         return
       }
 
@@ -146,13 +178,14 @@ export function AuthPage({ mode }: AuthPageProps) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         dob,
+        email: email.trim().toLowerCase(),
       })
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (reason) {
       if (reason instanceof AuthApiError && mode === 'login' && reason.status === 401) {
         setError(messages.loginInvalid)
       } else if (reason instanceof AuthApiError && mode === 'register' && reason.status === 409) {
-        setError(messages.usernameExists)
+        setError(reason.code === 'email_taken' ? messages.emailTaken : messages.usernameExists)
       } else {
         setError(reason instanceof Error ? reason.message : messages.authRequestFailure)
       }
@@ -206,22 +239,8 @@ export function AuthPage({ mode }: AuthPageProps) {
           />
 
           <div className="relative">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-neutral-950/60 px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-orange-400 uppercase backdrop-blur-sm">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="5.5" cy="17.5" r="3.5" />
-                <circle cx="18.5" cy="17.5" r="3.5" />
-                <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2" />
-              </svg>
-              <span>BIKE SHOP</span>
+            <div className="inline-flex items-center rounded-full border border-white/20 bg-neutral-950/60 px-3.5 py-1.5 backdrop-blur-sm">
+              <BrandLogo size="sm" alwaysLight />
             </div>
           </div>
 
@@ -294,7 +313,10 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="auth-username" className="block text-xs font-semibold text-neutral-700">
+              <label
+                htmlFor="auth-username"
+                className="block text-xs font-semibold text-neutral-700"
+              >
                 {messages.username}
               </label>
               <input
@@ -308,6 +330,26 @@ export function AuthPage({ mode }: AuthPageProps) {
                 value={username}
               />
             </div>
+
+            {isRegister && (
+              <div>
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-neutral-700">
+                  {messages.registerEmail}
+                </label>
+                <input
+                  id="auth-email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder={messages.registerEmailPlaceholder}
+                  className={INPUT_CLASS}
+                  maxLength={254}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                  value={email}
+                />
+              </div>
+            )}
 
             {isRegister && (
               <div className="grid gap-4 sm:grid-cols-2">

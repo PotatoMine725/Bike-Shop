@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 
+    # Mailtrap over SMTP. "sandbox" (username + password) catches the mails in a virtual inbox;
+    # "sending" (API token + sender of a verified domain) delivers them. Unset = no mail is sent.
+    mailtrap_mode: str = "sandbox"
+    mailtrap_username: str = ""
+    mailtrap_password: str = Field(default="", repr=False)
+    mailtrap_api_token: str = Field(default="", repr=False)
+    mailtrap_sender: str = ""
+
     # cloudinary://<api_key>:<api_secret>@<cloud_name>; image upload is off without it.
     cloudinary_url: str = Field(default="", repr=False)
 

@@ -1,5 +1,5 @@
 """Coupon test fixtures. DB, sessions, catalog rows, users, orders and the API client come from
-the cart and order tests; this file adds coupon rows."""
+the cart and order tests; this file adds coupon rows and an admin."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.coupons.models import Coupon
 from tests.cart.conftest import session_factory as cart_session_factory  # noqa: F401
+from tests.orders.admin_helpers import admin_api, make_admin  # noqa: F401
 from tests.orders.conftest import (  # noqa: F401  (fixtures are found by name)
     api,
     auth,
@@ -34,6 +35,13 @@ async def session_factory(cart_session_factory) -> AsyncIterator[async_sessionma
     await _truncate_coupons(cart_session_factory)
     yield cart_session_factory
     await _truncate_coupons(cart_session_factory)
+
+
+@pytest.fixture
+async def admin(admin_api, session_factory) -> dict[str, str]:  # noqa: F811
+    """Authorization header of an admin. `admin_api` prepares `api` for the admin check; patching
+    `app.state` again in the same test would fail at teardown."""
+    return auth(await make_admin(session_factory))
 
 
 def make_coupon(**overrides) -> Coupon:
@@ -81,3 +89,9 @@ async def wait_until_blocked(factory) -> None:
             if waiting:
                 return
             await asyncio.sleep(0.05)
+
+
+async def coupon_rows(factory) -> list:
+    """Every coupon row, to check that a request changed nothing."""
+    async with factory() as s:
+        return (await s.execute(text("SELECT * FROM coupons ORDER BY id"))).all()

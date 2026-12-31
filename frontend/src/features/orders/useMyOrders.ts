@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   QueryClient,
   QueryClientContext,
   useMutation,
@@ -49,6 +50,7 @@ export function useMyOrders(
     {
       queryKey,
       enabled: !useFallbackMock && !authBlocked,
+      placeholderData: keepPreviousData,
       retry: false,
       queryFn: async ({ signal }) => {
         try {
@@ -85,6 +87,7 @@ export function useMyOrders(
   return {
     data,
     isLoading: !useFallbackMock && !isAuthRequired && query.isPending,
+    isFetching: !useFallbackMock && !isAuthRequired && query.isPlaceholderData,
     isAuthRequired,
     isError: !useFallbackMock && !isAuthRequired && query.isError,
     retry,

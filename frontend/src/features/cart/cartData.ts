@@ -1,5 +1,10 @@
 import { apiClient } from '@/api/client'
-import type { CartMergePayload, GuestCartItem } from '@/stores/cartStore'
+import {
+  useCartStore,
+  type CartMergeAdjustment,
+  type CartMergePayload,
+  type GuestCartItem,
+} from '@/stores/cartStore'
 
 export const MAX_CART_LINE_QUANTITY = 99
 export const MAX_MERGE_ITEMS = 100
@@ -28,12 +33,7 @@ export interface CartData {
   subtotal: number
 }
 
-export interface CartAdjustment {
-  variant_id: number
-  requested: number
-  quantity: number
-  reason: 'unavailable' | 'out_of_stock' | 'quantity_reduced'
-}
+export type CartAdjustment = CartMergeAdjustment
 
 export interface MergeCartResponse {
   cart: CartData
@@ -77,6 +77,30 @@ export function buildGuestCartData(stored: GuestCartItem[]): CartData {
 export async function fetchServerCart(signal?: AbortSignal): Promise<CartData> {
   const response = await apiClient.get<CartData>('/cart', { signal })
   return response.data
+}
+
+let inFlightMergePromise: Promise<MergeCartResponse> | null = null
+
+export async function syncGuestCartAndFetchServerCart(signal?: AbortSignal): Promise<CartData> {
+  const pendingPayload = useCartStore.getState().toMergePayload()
+  if (pendingPayload.items.length > 0) {
+    if (!inFlightMergePromise) {
+      // Do not bind to the first caller's AbortSignal so an unmounting caller
+      // cannot abort a shared merge awaited by another mounted consumer.
+      inFlightMergePromise = mergeGuestCartToServer(pendingPayload)
+        .then((merged) => {
+          useCartStore.getState().setMergeAdjustments(merged.adjustments)
+          useCartStore.getState().clearCart()
+          return merged
+        })
+        .finally(() => {
+          inFlightMergePromise = null
+        })
+    }
+    const merged = await inFlightMergePromise
+    return merged.cart
+  }
+  return fetchServerCart(signal)
 }
 
 export async function mergeGuestCartToServer(

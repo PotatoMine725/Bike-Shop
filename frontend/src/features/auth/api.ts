@@ -60,12 +60,14 @@ export interface RegisterRequest {
   first_name: string
   last_name: string
   dob: string
+  email?: string
 }
 
 export class AuthApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message)
     this.name = 'AuthApiError'
@@ -98,16 +100,18 @@ async function postJson<T>(path: string, body: unknown, accessToken?: string): P
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as {
+      code?: unknown
       detail?: unknown
       message?: unknown
     }
+    const code = typeof payload.code === 'string' ? payload.code : undefined
     const message =
       typeof payload.message === 'string'
         ? payload.message
         : typeof payload.detail === 'string'
           ? payload.detail
           : messages.authRequestFailure
-    throw new AuthApiError(message, response.status)
+    throw new AuthApiError(message, response.status, code)
   }
   return (await response.json()) as T
 }
@@ -125,18 +129,67 @@ export async function logout(accessToken: string): Promise<void> {
   await postJson<{ message: string }>('/api/auth/logout', {}, accessToken)
 }
 
-export function loginWithPassword(
+export async function loginWithPassword(
   username: string,
   password: string,
 ): Promise<AuthSessionResponse> {
+  if (isMockApiEnabled()) {
+    const trimmed = username.trim() || 'an.nguyen'
+    return {
+      message: 'Login successfully',
+      data: {
+        access_token: 'mock-access-token',
+        token_type: 'bearer',
+        user: {
+          id: 'mock-user-001',
+          username: trimmed,
+          first_name: 'An',
+          last_name: 'Nguyễn Văn',
+          dob: '1998-05-14',
+        },
+      },
+    }
+  }
   return postJson('/api/auth/login', { username, password })
 }
 
-export function registerWithPassword(request: RegisterRequest): Promise<{
+export async function registerWithPassword(request: RegisterRequest): Promise<{
   message: string
   data: AuthUser
 }> {
+  if (isMockApiEnabled()) {
+    return {
+      message: 'Register successfully',
+      data: {
+        id: 'mock-user-new',
+        username: request.username.trim(),
+        first_name: request.first_name.trim(),
+        last_name: request.last_name.trim(),
+        dob: request.dob || null,
+      },
+    }
+  }
   return postJson('/api/auth/register', request)
+}
+
+export async function verifyEmailToken(token: string): Promise<{ message: string }> {
+  if (isMockApiEnabled()) {
+    const trimmed = token.trim()
+    if (trimmed === 'expired') {
+      throw new AuthApiError(messages.verifyEmailTokenExpired, 400, 'token_expired')
+    }
+    if (trimmed === 'used') {
+      throw new AuthApiError(messages.verifyEmailTokenUsed, 400, 'token_used')
+    }
+    if (trimmed === 'taken') {
+      throw new AuthApiError(messages.emailTaken, 409, 'email_taken')
+    }
+    if (!trimmed || trimmed === 'invalid') {
+      throw new AuthApiError(messages.verifyEmailInvalidToken, 400, 'invalid_token')
+    }
+    return { message: 'Email verified successfully' }
+  }
+  return postJson('/api/auth/verify-email', { token: token.trim() })
 }
 
 export async function exchangeGoogleIdToken(idToken: string): Promise<GoogleLoginResponse> {

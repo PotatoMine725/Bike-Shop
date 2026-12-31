@@ -32,7 +32,7 @@ async def _assert_422(api, session_factory, user_id, body, field):
         ("total", 1),
         ("subtotal", 1),
         ("items", [{"variant_id": 1, "quantity": 1}]),
-        ("coupon_code", "SALE10"),
+        ("discount", 1),
     ],
 )
 async def test_client_amounts_rejected(api, session_factory, buyer, field, value):
@@ -55,6 +55,9 @@ def _address(**changes):
         ({**CHECKOUT_BODY, "contact_email": "an.nguyen"}, "contact_email"),
         ({**CHECKOUT_BODY, "contact_email": "an@example"}, "contact_email"),
         ({**CHECKOUT_BODY, "contact_email": "a b@example.com"}, "contact_email"),
+        ({**CHECKOUT_BODY, "contact_email": "a,b@example.com"}, "contact_email"),
+        ({**CHECKOUT_BODY, "contact_email": "a..b@example.com"}, "contact_email"),
+        ({**CHECKOUT_BODY, "contact_email": "bảo@example.com"}, "contact_email"),
         ({**CHECKOUT_BODY, "contact_email": "a@" + "b" * 250 + ".com"}, "contact_email"),
         ({"shipping_address": ADDRESS}, "contact_email"),
         ({"contact_email": "a@example.com"}, "shipping_address"),
@@ -72,10 +75,48 @@ def _address(**changes):
         (_address(district="x" * 101), "shipping_address.district"),
         (_address(province=...), "shipping_address.province"),
         ({**CHECKOUT_BODY, "note": "x" * 501}, "note"),
+        ({**CHECKOUT_BODY, "note": "a\x00b"}, "note"),
+        (_address(recipient="a\x00b"), "shipping_address.recipient"),
+        (_address(line="a\x00b"), "shipping_address.line"),
+        (_address(ward="a\x00b"), "shipping_address.ward"),
+        (_address(district="a\x00b"), "shipping_address.district"),
+        (_address(province="a\x00b"), "shipping_address.province"),
     ],
 )
 async def test_invalid_contact_and_address(api, session_factory, buyer, body, field):
     await _assert_422(api, session_factory, buyer, body, field)
+
+
+async def test_nul_changes_nothing(api, session_factory, buyer):
+    async def stock_and_cart():
+        async with session_factory() as db:
+            stock = await db.execute(text("SELECT id, stock FROM product_variants ORDER BY id"))
+            cart = await db.execute(text("SELECT variant_id, quantity FROM cart_items"))
+            return stock.all(), cart.all()
+
+    before = await stock_and_cart()
+
+    await _assert_422(api, session_factory, buyer, {**CHECKOUT_BODY, "note": "a\x00b"}, "note")
+
+    assert await stock_and_cart() == before
+
+
+async def test_vietnamese_and_newlines_are_kept(api, session_factory, buyer):
+    address = {
+        **ADDRESS,
+        "recipient": "Đặng Thị Bưởi",
+        "line": "Số 12, ngõ Chợ Cũ",
+        "ward": "Phường Bến Nghé",
+        "province": "Thừa Thiên Huế",
+    }
+    note = "Gọi trước khi giao\nCổng sau"
+    body = {**CHECKOUT_BODY, "shipping_address": address, "note": note}
+
+    r = await api.post(URL, json=body, headers=auth(buyer))
+
+    assert r.status_code == 201, r.text
+    assert r.json()["note"] == note
+    assert {k: r.json()["shipping_address"][k] for k in address} == address
 
 
 async def test_valid_variants_accepted(api, session_factory, buyer):

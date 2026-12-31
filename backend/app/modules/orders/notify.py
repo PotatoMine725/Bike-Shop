@@ -1,7 +1,7 @@
-"""Order mails. TV4's worker sends them; this side only queues a job, after the order commits.
+"""Order mails: this side only queues a job, after the order commits.
 
-The task is called by name, so this module does not depend on TV4's code: until the task
-exists, the worker logs and drops the job and the order is not affected.
+The worker sends them (`app.workers.email_tasks`). The task is called by name, so the order
+code does not depend on the mail code.
 """
 
 import logging
