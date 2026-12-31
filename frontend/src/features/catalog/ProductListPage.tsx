@@ -15,6 +15,7 @@ import {
 } from '@/features/catalog/useProductList'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 const HERO_BACKDROP_IMAGE =
   'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85'
@@ -740,16 +741,19 @@ export function ProductListPage() {
                     style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
                     className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200/90 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-orange-500/80 hover:shadow-xl hover:shadow-neutral-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:rounded-2xl"
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-white">
                       {product.image_url ? (
                         <img
-                          src={product.image_url}
+                          src={formatProductImageUrl(product.image_url, {
+                            aspectRatio: '4:3',
+                            width: 640,
+                          })}
                           alt={product.name}
                           width={640}
                           height={480}
                           loading={index < 2 ? undefined : 'lazy'}
                           {...(index < 2 ? ({ fetchpriority: 'high' } as Record<string, string>) : {})}
-                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                          className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center p-4 sm:p-5">

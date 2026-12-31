@@ -16,6 +16,7 @@ import { ProductReviewsSection } from '@/features/catalog/ProductReviewsSection'
 import { useProductDetail } from '@/features/catalog/useProductDetail'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 function BikeDetailPlaceholder() {
   return (
@@ -177,16 +178,16 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Left: Sticky Photo Gallery */}
         <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-white">
             {selectedImageUrl ? (
               <img
                 key={selectedImageUrl}
-                src={selectedImageUrl}
+                src={formatProductImageUrl(selectedImageUrl, { aspectRatio: '4:3', width: 960 })}
                 alt={product.name}
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="media-fade-enter h-full w-full object-cover"
+                className="media-fade-enter h-full w-full object-contain"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -215,10 +216,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                   }`}
                 >
                   <img
-                    src={image.url}
+                    src={formatProductImageUrl(image.url, { aspectRatio: '4:3', width: 240 })}
                     alt={`${product.name} ${idx + 1}`}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full bg-white object-contain"
                   />
                 </button>
               ))}
