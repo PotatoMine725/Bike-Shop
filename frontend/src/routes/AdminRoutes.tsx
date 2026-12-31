@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
+import { AdminCouponList } from '@/features/admin/coupons/AdminCouponList'
 import { AdminOrderDetail } from '@/features/admin/orders/AdminOrderDetail'
 import { AdminOrderList } from '@/features/admin/orders/AdminOrderList'
 import { AdminProductList } from '@/features/admin/products/AdminProductList'
@@ -21,6 +22,7 @@ export default function AdminRoutes() {
         <Route index element={<AdminOverviewPage />} />
         <Route path="orders" element={<AdminOrderList />} />
         <Route path="orders/:id" element={<AdminOrderDetail />} />
+        <Route path="coupons" element={<AdminCouponList />} />
         <Route path="products" element={<AdminProductList />} />
         <Route path="products/new" element={<AdminProductCreatePage />} />
         <Route path="products/:id/edit" element={<AdminProductEditPage />} />

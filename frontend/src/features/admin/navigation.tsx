@@ -23,6 +23,12 @@ const icons = {
       <path d="M8 7h8m-8 4h8m-8 4h5" />
     </>
   ),
+  coupons: (
+    <>
+      <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z" />
+      <path d="m9 15 6-6M9.5 9.5h.01M14.5 14.5h.01" />
+    </>
+  ),
   users: (
     <>
       <circle cx="9" cy="8" r="3.5" />
@@ -81,6 +87,12 @@ export const managementSections = [
     title: messages.adminOrders,
     description: messages.adminOrdersDescription,
     icon: 'orders',
+  },
+  {
+    path: 'coupons',
+    title: messages.adminCoupons,
+    description: messages.adminCouponsDescription,
+    icon: 'coupons',
   },
   {
     path: 'users',

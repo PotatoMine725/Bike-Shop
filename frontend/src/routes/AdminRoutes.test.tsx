@@ -76,6 +76,7 @@ test('keeps the storefront home inside its original layout', () => {
 
 const managementRoutes = [
   ['/admin/products', 'Sản phẩm'],
+  ['/admin/coupons', 'Mã giảm giá'],
   ['/admin/orders', 'Đơn hàng'],
   ['/admin/users', 'Người dùng'],
 ] as const
