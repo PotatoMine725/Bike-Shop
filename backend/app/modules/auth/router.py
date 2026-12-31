@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +40,7 @@ from app.modules.auth.service import (
     PasswordChangeError,
     VerificationTokenError,
 )
+from app.modules.chatbot.deps import client_ip
 from app.modules.chatbot.errors import ApiError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -109,10 +110,28 @@ async def get_current_user(
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
-    request: RegisterRequest, session: Session, background_tasks: BackgroundTasks
+    request: RegisterRequest,
+    session: Session,
+    background_tasks: BackgroundTasks,
+    http_request: Request,
 ) -> RegisterResponse:
+    limiter = http_request.app.state.registration_limiter
+    decision = await limiter.check(client_ip(http_request), request.email)
+    if not decision.allowed:
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={
+                "code": "rate_limited",
+                "message": "Bạn đăng ký quá nhiều lần. Vui lòng thử lại sau.",
+            },
+            headers={"Retry-After": str(decision.retry_after)},
+        )
     try:
-        user, token = await AuthService(session).register(request)
+        try:
+            user, token = await AuthService(session).register(request)
+        except Exception:
+            await limiter.release_email(request.email)
+            raise
     except EmailTakenError:
         raise _email_taken() from None
     except AuthConflictError:
