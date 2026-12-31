@@ -16,4 +16,4 @@ Kết hợp road và MTB: lốp vừa, ngồi thẳng, êm. Phù hợp đi làm 
 Chọn theo chiều cao của bé và cỡ bánh (12 đến 24 inch). Bé nên chạm chân xuống đất khi ngồi trên yên. Không nên mua xe quá lớn để bé "lớn dần vào".
 
 ## Chọn theo ngân sách
-Dưới 5 triệu: xe hybrid hoặc xe trẻ em cơ bản. Từ 5 đến 15 triệu: MTB, touring, hybrid chất lượng tốt. Trên 15 triệu: road, MTB khung nhôm cao cấp hoặc carbon.
+Dưới 5 triệu: xe trẻ em. Từ 5 đến 15 triệu: road, MTB, hybrid, touring phổ thông. Trên 15 triệu: road, MTB, touring cao cấp hơn, gồm cả xe khung carbon.
