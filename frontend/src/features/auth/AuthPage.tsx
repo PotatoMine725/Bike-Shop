@@ -29,6 +29,13 @@ const AUTH_SHOWCASE_IMAGE =
 const INPUT_CLASS =
   'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
+// Same rule as `EMAIL_PATTERN` in `backend/app/modules/auth/schemas.py`.
+const EMAIL_ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+const EMAIL_LABEL = '[A-Za-z0-9-]+'
+const EMAIL_PATTERN = new RegExp(
+  `^${EMAIL_ATOM}(\\.${EMAIL_ATOM})*@${EMAIL_LABEL}(\\.${EMAIL_LABEL})+$`,
+)
+
 function evaluatePasswordStrength(password: string): number {
   let score = 0
   if (password.length >= 8) score += 1
@@ -87,12 +94,12 @@ export function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [dob, setDob] = useState('')
-  const [email, setEmail] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -145,9 +152,16 @@ export function AuthPage({ mode }: AuthPageProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    if (mode === 'register' && password !== confirmPassword) {
-      setError(messages.passwordConfirmationMismatch)
-      return
+    if (mode === 'register') {
+      const normalizedEmail = email.trim().toLowerCase()
+      if (!EMAIL_PATTERN.test(normalizedEmail)) {
+        setError(messages.registerEmailInvalid)
+        return
+      }
+      if (password !== confirmPassword) {
+        setError(messages.passwordConfirmationMismatch)
+        return
+      }
     }
 
     setBusy(true)
@@ -164,14 +178,14 @@ export function AuthPage({ mode }: AuthPageProps) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         dob,
-        ...(email.trim() ? { email: email.trim() } : {}),
+        ...(email.trim() ? { email: email.trim().toLowerCase() } : {}),
       })
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (reason) {
       if (reason instanceof AuthApiError && mode === 'login' && reason.status === 401) {
         setError(messages.loginInvalid)
       } else if (reason instanceof AuthApiError && mode === 'register' && reason.status === 409) {
-        setError(reason.message || messages.usernameExists)
+        setError(reason.code === 'email_taken' ? messages.emailTaken : messages.usernameExists)
       } else {
         setError(reason instanceof Error ? reason.message : messages.authRequestFailure)
       }
@@ -318,6 +332,26 @@ export function AuthPage({ mode }: AuthPageProps) {
             </div>
 
             {isRegister && (
+              <div>
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-neutral-700">
+                  {messages.registerEmail}
+                </label>
+                <input
+                  id="auth-email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder={messages.registerEmailPlaceholder}
+                  className={INPUT_CLASS}
+                  maxLength={254}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                  value={email}
+                />
+              </div>
+            )}
+
+            {isRegister && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
@@ -362,23 +396,6 @@ export function AuthPage({ mode }: AuthPageProps) {
                   {messages.dateOfBirth}
                 </label>
                 <StoreDatePicker id="auth-dob" required value={dob} onChange={setDob} />
-              </div>
-            )}
-
-            {isRegister && (
-              <div>
-                <label htmlFor="auth-email" className="block text-xs font-semibold text-neutral-700">
-                  Email (tuỳ chọn)
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="an.nguyen@example.com"
-                  onChange={(event) => setEmail(event.target.value)}
-                  value={email}
-                  className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
-                />
               </div>
             )}
 

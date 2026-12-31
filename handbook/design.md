@@ -260,6 +260,16 @@ Thiếu cấu hình thì worker chỉ ghi cảnh báo rồi bỏ qua mail. Khoá
 
 Mọi mail kế thừa `templates/base.html` và `templates/base.txt`; mỗi mail bắt buộc tự điền chữ trên nút và câu "hãy bỏ qua thư". Mail xác thực được gửi một lần cho mỗi token. Job của nó chứa email và token, nên **không chạy worker ở mức log `debug` trên máy chủ thật**.
 
+`POST /auth/register` gửi mail tới bất kỳ địa chỉ nào được gõ vào, nên có ba mức giới hạn (cửa sổ trượt trong Redis, Redis chết thì đếm trong tiến trình):
+
+| Biến | Mặc định | Đếm theo | Vượt mức |
+|---|---|---|---|
+| `REGISTER_RATE_PER_HOUR` | 30 / giờ | IP của khách | 429 `rate_limited` kèm `Retry-After` |
+| `REGISTER_EMAIL_PER_DAY` | 5 / 24 giờ | Địa chỉ nhận (Redis chỉ giữ mã băm) | 429 `rate_limited` kèm `Retry-After` |
+| `VERIFICATION_MAIL_PER_DAY` | 120 / 24 giờ | Toàn shop | Vẫn tạo tài khoản (201), không gửi mail, ghi log cảnh báo |
+
+Đăng ký không thành công thì không tính vào mức của địa chỉ nhận, nhưng vẫn tính vào mức IP. Mức toàn shop dùng chung hạn mức mail/ngày của gói Mailtrap với mail đơn hàng.
+
 | Email | Kích hoạt | Nội dung chính |
 |---|---|---|
 | Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h, câu bỏ qua nếu không đăng ký |
@@ -357,7 +367,7 @@ Theo dõi: Sentry (bản miễn phí) cho lỗi FE + BE; log JSON từ container
 **Bảo mật**
 
 - Giá, giảm giá, phí ship luôn tính ở BE; webhook Stripe bắt buộc xác minh chữ ký.
-- Rate limit (Redis) cho login, forgot-password, chat: chặn dò mật khẩu và spam LLM.
+- Rate limit (Redis) cho register, login, forgot-password, chat: chặn dò mật khẩu và spam LLM.
 - CORS chỉ cho domain FE; cookie refresh `httpOnly` + `Secure`; access token không lưu localStorage.
 - Upload ảnh: kiểm MIME + kích thước (≤ 5 MB), đẩy thẳng lên Cloudinary, không lưu trên server.
 - ORM + Pydantic chặn SQL injection và dữ liệu sai kiểu; React tự escape chống XSS (không dùng `dangerouslySetInnerHTML` cho nội dung người dùng/LLM).

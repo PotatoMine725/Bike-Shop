@@ -68,6 +68,7 @@ export class AuthApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message)
     this.name = 'AuthApiError'
@@ -100,22 +101,24 @@ async function postJson<T>(path: string, body: unknown, accessToken?: string): P
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as {
+      code?: unknown
       detail?: unknown
       message?: unknown
     }
+    const code = typeof payload.code === 'string' ? payload.code : undefined
     const detailMessage =
       typeof payload.detail === 'string'
         ? payload.detail
         : Array.isArray(payload.detail) &&
-            payload.detail.length > 0 &&
-            typeof (payload.detail[0] as { msg?: unknown }).msg === 'string'
+          payload.detail.length > 0 &&
+          typeof (payload.detail[0] as { msg?: unknown }).msg === 'string'
           ? (payload.detail[0] as { msg: string }).msg
           : null
     const message =
       typeof payload.message === 'string'
         ? payload.message
         : (detailMessage ?? messages.authRequestFailure)
-    throw new AuthApiError(message, response.status)
+    throw new AuthApiError(message, response.status, code)
   }
   return (await response.json()) as T
 }
@@ -202,4 +205,11 @@ export async function exchangeFacebookAccessToken(
     }
     throw new FacebookLoginError(messages.facebookLoginFailure, error.status)
   }
+}
+
+export async function verifyEmailToken(token: string): Promise<{ message: string }> {
+  if (isMockApiEnabled()) {
+    return { message: 'Email verified successfully' }
+  }
+  return postJson('/api/auth/verify-email', { token })
 }
