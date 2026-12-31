@@ -15,6 +15,7 @@ from .schemas import (
     ProductImageOut,
     ProductListItem,
     ProductPage,
+    ProductSort,
 )
 
 
@@ -68,8 +69,10 @@ class SqlCatalogService:
         )
 
     async def get_by_slug(self, slug: str) -> ProductDetailOut:
-        async with self._sf() as session:
-            found = await repo.get_detail(session, slug=slug)
+        found = None
+        if "\x00" not in slug:  # PostgreSQL text cannot hold it, so no product has it
+            async with self._sf() as session:
+                found = await repo.get_detail(session, slug=slug)
         if found is None:
             raise ApiError(404, "product_not_found", "Không tìm thấy sản phẩm.")
         return _detail_out(found)
@@ -118,6 +121,8 @@ class SqlCatalogService:
             min_price=min_price,
             max_price=max_price,
             frame_size=size,
+            # CHAT-064: a few slots only, so with a budget keep the products closest to it
+            sort=ProductSort.newest if max_price is None else ProductSort.price_desc,
             page=1,
             page_size=max(1, min(limit, 100)),
         )

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient, QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useCallback, useContext, useMemo } from 'react'
 
 import { isMockApiEnabled } from '@/api/dataMode'
@@ -24,6 +24,7 @@ const FALLBACK_QUERY_CLIENT = new QueryClient()
 
 export interface ProductListState {
   status: 'loading' | 'success' | 'invalid_range' | 'error'
+  isUpdating?: boolean
   items: CatalogProduct[]
   total: number
   page: number
@@ -108,6 +109,7 @@ export function useProductList(filters: ProductFilters, filterKey: string): Prod
     {
       queryKey: ['catalog', 'products', filterKey],
       queryFn: ({ signal }) => fetchProductPage(filters, signal),
+      placeholderData: keepPreviousData,
       enabled: !useMock && !invalidPriceRange,
     },
     activeClient,
@@ -195,6 +197,7 @@ export function useProductList(filters: ProductFilters, filterKey: string): Prod
 
   return {
     status: 'success',
+    isUpdating: productsQuery.isPlaceholderData,
     items: productsQuery.data.items,
     total: productsQuery.data.total,
     page: productsQuery.data.page,

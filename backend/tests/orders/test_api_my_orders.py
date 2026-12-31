@@ -200,3 +200,12 @@ async def test_list_rejects_bad_query(api, session_factory, query):
 
 async def test_list_needs_login(api):
     assert (await api.get("/api/orders")).status_code == 401
+
+
+async def test_nul_in_order_code_is_404(api, session_factory):
+    user_id = await make_user(session_factory)
+
+    r = await api.get("/api/orders/BK%00", headers=auth(user_id))
+
+    assert r.status_code == 404, r.text
+    assert r.json() == NOT_FOUND

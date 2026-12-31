@@ -44,7 +44,7 @@ Chọn **PostgreSQL** thay vì MySQL vì có extension **pgvector**: lưu embedd
 | Background job | Celery (hoặc ARQ) | Gửi email, index RAG, hết hạn đơn |
 | OAuth | Authlib | Google OIDC + Facebook Login |
 | Thanh toán | Stripe Checkout + Webhook | Test mode |
-| Email | Mailtrap (Sandbox khi dev, Sending API khi deploy) | Template Jinja2 |
+| Email | Mailtrap (Sandbox khi dev, Sending SMTP khi deploy) | Template Jinja2 |
 | AI | LLM API (OpenAI / Gemini / Claude) + embedding đa ngôn ngữ | Bọc sau 1 interface để đổi provider |
 | Lưu ảnh | Cloudinary (hoặc S3) | Resize, CDN miễn phí |
 | Hạ tầng | Docker Compose, Nginx/Caddy, GitHub Actions | CI/CD |
@@ -134,7 +134,7 @@ Trạng thái đơn: `pending_payment → paid → processing → shipping → d
 
 Dùng **JWT access token ngắn hạn + refresh token xoay vòng**. Access token (15 phút) gửi qua header `Authorization: Bearer`, FE giữ trong bộ nhớ; refresh token (7 ngày) nằm trong cookie `httpOnly; Secure; SameSite=Lax`, lưu dạng hash trong `refresh_tokens` để thu hồi được.
 
-**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** auth chưa có cột này; khi đăng nhập bằng username, `users.email` có thể trống).
+**Đăng ký / đăng nhập email:** mật khẩu hash bằng Argon2 (hoặc bcrypt) → gửi email xác thực qua Mailtrap → chỉ cho đặt hàng khi `email_verified_at` có giá trị (**tạm chưa áp dụng:** chưa chặn đặt hàng; khi đăng nhập bằng username, `users.email` có thể trống). Email khai lúc đăng ký chỉ được ghi vào `users.email` sau khi bấm liên kết (`POST /auth/verify-email`, hết hạn 24h, dùng một lần), nên không ai giữ được email của người khác bằng cách đăng ký trước.
 
 **Google / Facebook login:**
 - `POST /api/auth/google` nhận Google ID token; BE xác minh token, không tự động liên kết theo email, rồi cấp JWT access token nội bộ.
@@ -174,16 +174,108 @@ Dùng **Stripe Checkout (trang thanh toán do Stripe host)**: web không bao gi�
 
 Hoàn tiền: chỉ hoàn **toàn bộ**, chỉ từ đơn `paid` hoặc `processing`, và trả hàng về kho. Admin bấm “Refund” → BE gọi `stripe.Refund.create(payment_intent=…)` → order `refunding` → `refunded` khi Stripe xác nhận thành công (refund có thể `pending` trước khi `succeeded`/`failed`). Đơn đang giao hoặc đã giao thì đổi trả theo chính sách, xử lý ngoài hệ thống. Khi dev local, dùng `stripe listen --forward-to localhost:8000/api/payments/stripe/webhook` để nhận webhook; thẻ test `4242 4242 4242 4242`.
 
+### Đơn cần người kiểm (`review`)
+
+Gặp dữ liệu thanh toán không tự xử lý an toàn được, hệ thống đặt `payments.status = review`, ghi lý do vào `payments.review_reason` và chờ người:
+
+| `review_reason` | Khi nào | Đơn đang ở | Xử lý |
+|---|---|---|---|
+| `amount_mismatch`, `currency_mismatch`, `order_mismatch` | session báo đã trả nhưng số tiền, tiền tệ hoặc mã đơn không khớp | `pending_payment` hoặc `cancelled` | Tìm giao dịch trên Dashboard theo mã đơn. Hoàn tiền trên Dashboard. Đơn còn `pending_payment` thì chạy lệnh A |
+| `payment_status_mismatch` | session hoàn tất nhưng chưa trả tiền | `pending_payment` hoặc `cancelled` | Chờ hoặc kiểm trên Dashboard; chắc chắn không có tiền thì chạy lệnh A nếu đơn còn `pending_payment` |
+| `paid_after_cancel` | tiền tới sau khi đơn đã huỷ, kho đã trả | `cancelled` | Hoàn tiền trên Dashboard, báo khách. Không khôi phục đơn |
+| `refund_mismatch`, hoàn **toàn bộ** ngoài hệ thống | đơn chưa hoàn trong hệ thống | `paid`, `processing` | Bấm hoàn tiền trong trang admin: hệ thống nhận refund đã có, không hoàn lần hai |
+| `refund_mismatch`, hoàn **một phần** | số tiền hoàn khác số đã trả | thường `paid`, `processing` | Vẫn giao hàng: để nguyên. Muốn huỷ hẳn: hoàn nốt trên Dashboard rồi chạy lệnh B, tự báo khách |
+| `refund_failed_after_refunded` | Stripe báo thất bại sau khi đã báo thành công | `refunded`, kho đã trả | Khách **chưa nhận được tiền**: hoàn lại trên Dashboard hoặc chuyển khoản, báo khách |
+
+Lưu ý:
+
+- **Không sửa `orders.status` bằng SQL**: kho, lịch sử và lượt coupon sẽ lệch.
+- Đơn `pending_payment` có `review` không tự hết: job bỏ qua, khách và admin huỷ đều nhận 409, và **khách không đặt được đơn mới** tới khi chạy lệnh A.
+- Với đơn trả sai số liệu, `payments` không lưu `payment_intent`, nên webhook hoàn tiền chỉ ghi log “matches no payment”. Bình thường.
+
+Lệnh A (huỷ đơn `pending_payment`, trả kho), chạy ở thư mục gốc repo trên VPS, thay `ORDER_ID` bằng `id` trong trang admin:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml exec -T api python - <<'PY'
+import asyncio
+
+from app.db.session import SessionLocal
+from app.modules.orders.service import OrderService
+
+ORDER_ID = 0
+
+
+async def main():
+    async with SessionLocal() as s:
+        print(await OrderService(s).cancel_order(ORDER_ID, changed_by=None))
+        await s.commit()
+
+
+asyncio.run(main())
+PY
+```
+
+Lệnh B (ghi nhận đơn `paid`/`processing` đã hoàn tiền, trả kho); `re_...` là mã refund trên Dashboard:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml exec -T api python - <<'PY'
+import asyncio
+
+from app.db.session import SessionLocal
+from app.modules.orders.refund_service import RefundService
+from app.modules.orders.service import OrderService
+
+ORDER_ID = 0
+REFUND_ID = "re_..."
+
+
+async def main():
+    async with SessionLocal() as s:
+        orders = OrderService(s)
+        print(await orders.change_status(ORDER_ID, ["paid", "processing"], "refunding", None))
+        print(await RefundService(s).finish(ORDER_ID, REFUND_ID, None))
+        await s.commit()
+
+
+asyncio.run(main())
+PY
+```
+
+In ra `True` là đã đổi; `False` là đơn không ở trạng thái phù hợp và không có gì đổi.
+
+Khi deploy, `FRONTEND_URL` phải là địa chỉ thật của trang web: Stripe đưa khách về đó sau khi thanh toán. Nếu có khoá Stripe mà biến này còn trỏ `localhost`, API ghi một dòng cảnh báo lúc khởi động.
+
 ## Email (Mailtrap)
 
-Email luôn gửi **bất đồng bộ qua worker** (Celery, retry 3 lần, backoff) để request API không bị chậm hay lỗi theo SMTP. Một class `EmailService` với 2 backend chọn bằng biến môi trường: **Mailtrap Sandbox** (SMTP, email bị “bắt” vào inbox ảo — dùng khi dev/test) và **Mailtrap Email Sending** (gửi thật, cần xác minh domain — dùng khi deploy). Template HTML viết bằng Jinja2.
+Email luôn gửi **bất đồng bộ qua worker** (Celery, thử lại tối đa 3 lần, cách nhau 30 giây, 2 phút, 8 phút) để request API không bị chậm hay lỗi theo SMTP. Template HTML viết bằng Jinja2 (tự escape), mỗi mail có thêm bản chữ thường.
+
+`EmailService` (`app/modules/notifications/`) gửi qua SMTP của Mailtrap, cổng 2525, STARTTLS. Nó không biết gì về đơn hàng nên mail đặt lại mật khẩu dùng lại được. Chế độ chọn bằng `MAILTRAP_MODE`:
+
+| `MAILTRAP_MODE` | Biến cần có | Mail tới đâu |
+|---|---|---|
+| `sandbox` (mặc định, dev/test) | `MAILTRAP_USERNAME`, `MAILTRAP_PASSWORD` | Inbox ảo của Mailtrap, khách không nhận |
+| `sending` (cần tên miền đã xác minh) | `MAILTRAP_API_TOKEN`, `MAILTRAP_SENDER` | Hộp thư thật |
+
+Thiếu cấu hình thì worker chỉ ghi cảnh báo rồi bỏ qua mail. Khoá trong Redis chống gửi trùng khi một job chạy hai lần. Lỗi mail không bao giờ làm đổi đơn hàng. Đơn huỷ khi chưa trả tiền không có mail.
+
+Mọi mail kế thừa `templates/base.html` và `templates/base.txt`; mỗi mail bắt buộc tự điền chữ trên nút và câu "hãy bỏ qua thư". Mail xác thực được gửi một lần cho mỗi token. Job của nó chứa email và token, nên **không chạy worker ở mức log `debug` trên máy chủ thật**.
+
+`POST /auth/register` gửi mail tới bất kỳ địa chỉ nào được gõ vào, nên có ba mức giới hạn (cửa sổ trượt trong Redis, Redis chết thì đếm trong tiến trình):
+
+| Biến | Mặc định | Đếm theo | Vượt mức |
+|---|---|---|---|
+| `REGISTER_RATE_PER_HOUR` | 30 / giờ | IP của khách | 429 `rate_limited` kèm `Retry-After` |
+| `REGISTER_EMAIL_PER_DAY` | 5 / 24 giờ | Địa chỉ nhận (Redis chỉ giữ mã băm) | 429 `rate_limited` kèm `Retry-After` |
+| `VERIFICATION_MAIL_PER_DAY` | 120 / 24 giờ | Toàn shop | Vẫn tạo tài khoản (201), không gửi mail, ghi log cảnh báo |
+
+Đăng ký không thành công thì không tính vào mức của địa chỉ nhận, nhưng vẫn tính vào mức IP. Mức toàn shop dùng chung hạn mức mail/ngày của gói Mailtrap với mail đơn hàng.
 
 | Email | Kích hoạt | Nội dung chính |
 |---|---|---|
-| Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h |
+| Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h, câu bỏ qua nếu không đăng ký |
 | Đặt lại mật khẩu | `POST /auth/forgot-password` | Link chứa token, hết hạn 30 phút |
 | Xác nhận đơn hàng | Webhook thanh toán thành công | Mã đơn, danh sách sản phẩm, tổng tiền, địa chỉ |
-| Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` / `cancelled` | Trạng thái mới + link theo dõi |
+| Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` | Trạng thái mới + link theo dõi |
 | Hoàn tiền | Admin refund | Số tiền, thời gian dự kiến |
 | Nhắc giỏ hàng (tuỳ chọn) | Celery beat, giỏ bỏ quên > 24h | Sản phẩm còn trong giỏ |
 | Cảnh báo hết hàng (cho admin) | stock < ngưỡng sau khi bán | SKU, tồn hiện tại |
@@ -275,7 +367,7 @@ Theo dõi: Sentry (bản miễn phí) cho lỗi FE + BE; log JSON từ container
 **Bảo mật**
 
 - Giá, giảm giá, phí ship luôn tính ở BE; webhook Stripe bắt buộc xác minh chữ ký.
-- Rate limit (Redis) cho login, forgot-password, chat: chặn dò mật khẩu và spam LLM.
+- Rate limit (Redis) cho register, login, forgot-password, chat: chặn dò mật khẩu và spam LLM.
 - CORS chỉ cho domain FE; cookie refresh `httpOnly` + `Secure`; access token không lưu localStorage.
 - Upload ảnh: kiểm MIME + kích thước (≤ 5 MB), đẩy thẳng lên Cloudinary, không lưu trên server.
 - ORM + Pydantic chặn SQL injection và dữ liệu sai kiểu; React tự escape chống XSS (không dùng `dangerouslySetInnerHTML` cho nội dung người dùng/LLM).
@@ -302,9 +394,9 @@ Chia theo **module dọc** để mỗi người sở hữu trọn một mảng, 
 | Thành viên | Vai trò | Phụ trách chính |
 |---|---|---|
 | TV1 | Tech lead + BE nền tảng | Kiến trúc, auth/OAuth/RBAC, CI/CD, deploy, review PR |
-| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho |
+| TV2 | BE thương mại | Catalog, giỏ hàng, đơn hàng, Stripe, coupon, tồn kho, mail đơn hàng, mail xác thực |
 | TV3 | FE storefront | Trang chủ, danh sách/lọc, chi tiết, giỏ, checkout, tài khoản |
-| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker |
+| TV4 | FE admin + email | Dashboard, CRUD sản phẩm, quản lý đơn/user, template email + worker (trừ mail đơn hàng và mail xác thực) |
 | TV5 — @Hoang Nguyen | AI + QA | Pipeline RAG, tool calling, API + widget chat, test E2E |
 
 Mỗi sprint kết thúc bằng 1 bản chạy được trên nhánh `develop`; từ 31/12 mọi tính năng phải chạy trên môi trường deploy, không chỉ local.

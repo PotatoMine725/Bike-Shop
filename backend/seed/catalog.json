@@ -19,6 +19,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano 105 2x11",
       "Phanh": "Phanh đĩa dầu",
+      "Bánh": "700c",
       "Trọng lượng": "8.4 kg"
     },
     "is_active": true,
@@ -135,8 +136,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/1-1.jpg",
-      "/placeholder/products/1-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/1-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/1-2.jpg"
     ]
   },
   {
@@ -159,6 +160,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano Tiagra 2x10",
       "Phanh": "Phanh đĩa cơ",
+      "Bánh": "700c",
       "Trọng lượng": "9.6 kg"
     },
     "is_active": true,
@@ -253,8 +255,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/2-1.jpg",
-      "/placeholder/products/2-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/2-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/2-2.jpg"
     ]
   },
   {
@@ -277,6 +279,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Shimano Claris 2x8",
       "Phanh": "Phanh vành",
+      "Bánh": "700c",
       "Trọng lượng": "10.2 kg"
     },
     "is_active": true,
@@ -316,8 +319,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/3-1.jpg",
-      "/placeholder/products/3-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/terrano/3-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/terrano/3-2.jpg"
     ]
   },
   {
@@ -340,6 +343,7 @@
       "Phuộc": "Carbon",
       "Bộ truyền động": "Shimano GRX 1x11",
       "Phanh": "Phanh đĩa dầu",
+      "Bánh": "700c",
       "Trọng lượng": "9.9 kg",
       "Lốp": "700x40c"
     },
@@ -391,8 +395,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/4-1.jpg",
-      "/placeholder/products/4-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/4-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/4-2.jpg"
     ]
   },
   {
@@ -415,6 +419,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Shimano Sora 2x9",
       "Phanh": "Phanh vành",
+      "Bánh": "700c",
       "Trọng lượng": "11.5 kg"
     },
     "is_active": true,
@@ -487,8 +492,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/5-1.jpg",
-      "/placeholder/products/5-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/5-2.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/5-1.jpg"
     ]
   },
   {
@@ -511,6 +516,7 @@
       "Phuộc": "Thép",
       "Bộ truyền động": "Một tốc độ, líp trơn",
       "Phanh": "Phanh trước",
+      "Bánh": "700c",
       "Trọng lượng": "9.8 kg"
     },
     "is_active": true,
@@ -583,8 +589,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/6-1.jpg",
-      "/placeholder/products/6-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/6-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516452/bikeshop/aerion/6-2.jpg"
     ]
   },
   {
@@ -702,8 +708,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/7-1.jpg",
-      "/placeholder/products/7-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516455/bikeshop/terrano/7-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516455/bikeshop/terrano/7-2.jpg"
     ]
   },
   {
@@ -821,8 +827,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/8-1.jpg",
-      "/placeholder/products/8-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/8-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/8-2.jpg"
     ]
   },
   {
@@ -896,8 +902,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/9-1.jpg",
-      "/placeholder/products/9-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/9-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/nordway/9-2.jpg"
     ]
   },
   {
@@ -993,8 +999,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/10-1.jpg",
-      "/placeholder/products/10-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/cyclova/10-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516465/bikeshop/cyclova/10-2.jpg"
     ]
   },
   {
@@ -1046,8 +1052,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/11-1.jpg",
-      "/placeholder/products/11-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/11-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/11-2.jpg"
     ]
   },
   {
@@ -1143,8 +1149,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/12-1.jpg",
-      "/placeholder/products/12-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/12-2.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/12-1.jpg"
     ]
   },
   {
@@ -1168,6 +1174,7 @@
       "Bộ truyền động": "Shimano Deore 3x10",
       "Phanh": "Phanh đĩa cơ",
       "Bánh": "700c",
+      "Trọng lượng": "14.5 kg",
       "Tải trọng": "Baga trước sau, 25 kg"
     },
     "is_active": true,
@@ -1262,8 +1269,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/13-1.jpg",
-      "/placeholder/products/13-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/13-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516461/bikeshop/nordway/13-2.jpg"
     ]
   },
   {
@@ -1287,6 +1294,7 @@
       "Bộ truyền động": "Shimano Acera 3x8",
       "Phanh": "Phanh đĩa cơ",
       "Bánh": "700c",
+      "Trọng lượng": "13.2 kg",
       "Tải trọng": "Baga sau, 20 kg"
     },
     "is_active": true,
@@ -1326,8 +1334,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/14-1.jpg",
-      "/placeholder/products/14-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/14-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/14-2.jpg"
     ]
   },
   {
@@ -1351,6 +1359,7 @@
       "Bộ truyền động": "Rohloff 14 tốc độ (hộp số trong)",
       "Phanh": "Phanh đĩa dầu",
       "Bánh": "26 inch",
+      "Trọng lượng": "16.2 kg",
       "Tải trọng": "Baga trước sau, 35 kg"
     },
     "is_active": true,
@@ -1379,8 +1388,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/15-1.jpg",
-      "/placeholder/products/15-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/15-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516462/bikeshop/nordway/15-2.jpg"
     ]
   },
   {
@@ -1404,6 +1413,7 @@
       "Bộ truyền động": "Shimano Altus 3x8",
       "Phanh": "Phanh vành V",
       "Bánh": "700c",
+      "Trọng lượng": "13.8 kg",
       "Tải trọng": "Baga sau, 20 kg"
     },
     "is_active": true,
@@ -1476,8 +1486,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/16-1.jpg",
-      "/placeholder/products/16-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516458/bikeshop/terrano/16-2.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516457/bikeshop/terrano/16-1.jpg"
     ]
   },
   {
@@ -1606,8 +1616,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/17-1.jpg",
-      "/placeholder/products/17-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/17-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/cyclova/17-2.jpg"
     ]
   },
   {
@@ -1747,8 +1757,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/18-1.jpg",
-      "/placeholder/products/18-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/aerion/18-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516454/bikeshop/aerion/18-2.jpg"
     ]
   },
   {
@@ -1811,8 +1821,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/19-1.jpg",
-      "/placeholder/products/19-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/terrano/19-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516459/bikeshop/terrano/19-2.jpg"
     ]
   },
   {
@@ -1930,8 +1940,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/20-1.jpg",
-      "/placeholder/products/20-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516463/bikeshop/nordway/20-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516464/bikeshop/nordway/20-2.jpg"
     ]
   },
   {
@@ -1951,8 +1961,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Thép",
-      "Cỡ bánh": "12 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "12 inch",
+      "Trọng lượng": "7.5 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "2–3 tuổi"
     },
@@ -1982,8 +1995,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/21-1.jpg",
-      "/placeholder/products/21-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516466/bikeshop/bambino/21-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516467/bikeshop/bambino/21-2.jpg"
     ]
   },
   {
@@ -2003,8 +2016,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Thép",
-      "Cỡ bánh": "14 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "14 inch",
+      "Trọng lượng": "8.4 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "3–4 tuổi"
     },
@@ -2034,8 +2050,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/22-1.jpg",
-      "/placeholder/products/22-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/22-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/22-2.jpg"
     ]
   },
   {
@@ -2055,8 +2071,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Nhôm",
-      "Cỡ bánh": "16 inch",
+      "Phuộc": "Thép",
+      "Bộ truyền động": "Một tốc độ",
       "Phanh": "Phanh vành",
+      "Bánh": "16 inch",
+      "Trọng lượng": "8.9 kg",
       "Bánh phụ": "Có, tháo được",
       "Độ tuổi": "4–6 tuổi"
     },
@@ -2097,8 +2116,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/23-1.jpg",
-      "/placeholder/products/23-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516468/bikeshop/bambino/23-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/23-2.jpg"
     ]
   },
   {
@@ -2118,9 +2137,11 @@
     "specs": {
       "Loại xe": "trẻ em",
       "Khung": "Nhôm",
-      "Cỡ bánh": "20 inch",
-      "Phanh": "Phanh vành V",
+      "Phuộc": "Thép",
       "Bộ truyền động": "Shimano 6 tốc độ",
+      "Phanh": "Phanh vành V",
+      "Bánh": "20 inch",
+      "Trọng lượng": "10.2 kg",
       "Độ tuổi": "6–9 tuổi"
     },
     "is_active": true,
@@ -2171,8 +2192,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/24-1.jpg",
-      "/placeholder/products/24-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/24-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516469/bikeshop/bambino/24-2.jpg"
     ]
   },
   {
@@ -2242,8 +2263,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/25-1.jpg",
-      "/placeholder/products/25-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/25-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/25-2.jpg"
     ]
   },
   {
@@ -2313,8 +2334,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/26-1.jpg",
-      "/placeholder/products/26-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516470/bikeshop/safeguard/26-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/safeguard/26-2.jpg"
     ]
   },
   {
@@ -2351,8 +2372,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/27-1.jpg",
-      "/placeholder/products/27-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/lumio/27-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516471/bikeshop/lumio/27-2.jpg"
     ]
   },
   {
@@ -2389,8 +2410,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/28-1.jpg",
-      "/placeholder/products/28-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516473/bikeshop/safeguard/28-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516472/bikeshop/safeguard/28-2.jpg"
     ]
   },
   {
@@ -2427,8 +2448,8 @@
       }
     ],
     "images": [
-      "/placeholder/products/29-1.jpg",
-      "/placeholder/products/29-2.jpg"
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516472/bikeshop/cyclova/29-1.jpg",
+      "https://res.cloudinary.com/dtcxoncos/image/upload/v1798516473/bikeshop/cyclova/29-2.jpg"
     ]
   },
   {

@@ -1,6 +1,9 @@
 import asyncio
+import hashlib
 import re
+import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,8 +16,18 @@ from app.core.security import (
 )
 from app.modules.auth.facebook import verify_facebook_access_token
 from app.modules.auth.google import GoogleIdentity, verify_google_id_token
-from app.modules.auth.models import ADMIN_ROLE, CUSTOMER_ROLE, User
-from app.modules.auth.repository import UserRepository
+from app.modules.auth.models import (
+    ADMIN_ROLE,
+    CUSTOMER_ROLE,
+    EmailVerificationToken,
+    PasswordResetToken,
+    User,
+)
+from app.modules.auth.repository import (
+    EmailVerificationRepository,
+    PasswordResetRepository,
+    UserRepository,
+)
 from app.modules.auth.schemas import (
     ChangePasswordRequest,
     FirstAdmin,
@@ -22,9 +35,28 @@ from app.modules.auth.schemas import (
     RegisterRequest,
 )
 
+VERIFICATION_TOKEN_TTL = timedelta(hours=24)
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
+
 
 class AuthConflictError(Exception):
     pass
+
+
+class EmailTakenError(Exception):
+    pass
+
+
+class VerificationTokenError(Exception):
+    """`code` is one of invalid_token, token_used, token_expired."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 class InvalidCredentialsError(Exception):
@@ -32,6 +64,10 @@ class InvalidCredentialsError(Exception):
 
 
 class PasswordChangeError(Exception):
+    pass
+
+
+class PasswordResetTokenError(Exception):
     pass
 
 
@@ -51,10 +87,14 @@ class AuthService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = UserRepository(session)
+        self.verifications = EmailVerificationRepository(session)
 
-    async def register(self, request: RegisterRequest) -> User:
+    async def register(self, request: RegisterRequest) -> tuple[User, str | None]:
+        """The new user and, when an email was given, the token to mail to it."""
         if await self.repository.get_by_username(request.username):
             raise AuthConflictError
+        if request.email and await self.repository.get_by_email(request.email):
+            raise EmailTakenError
 
         user = User(
             id=str(uuid.uuid4()),
@@ -70,8 +110,38 @@ class AuthService:
             raise AuthConflictError from exc
         # Outside the `try`: a missing role must not be reported as a taken username.
         await self.repository.grant_role(user.id, CUSTOMER_ROLE)
+        token = None
+        if request.email:
+            token = secrets.token_urlsafe(32)
+            self.verifications.add(
+                EmailVerificationToken(
+                    user_id=user.id,
+                    email=request.email,
+                    token_hash=_token_hash(token),
+                    expiry_time=datetime.now(UTC) + VERIFICATION_TOKEN_TTL,
+                )
+            )
         await self.session.commit()
-        return user
+        return user, token
+
+    async def verify_email(self, token: str) -> None:
+        row = await self.verifications.lock_by_hash(_token_hash(token))
+        if row is None:
+            raise VerificationTokenError("invalid_token")
+        if row.used_at is not None:
+            raise VerificationTokenError("token_used")
+        now = datetime.now(UTC)
+        if row.expiry_time <= now:
+            raise VerificationTokenError("token_expired")
+
+        user = await self.repository.get_by_id(row.user_id)
+        user.email, user.email_verified_at = row.email, now
+        row.used_at = now
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:  # another account proved this address first
+            await self.session.rollback()
+            raise EmailTakenError from exc
 
     async def create_first_admin(self, data: FirstAdmin) -> bool:
         """True if the account was created, False if this username already is an admin."""
@@ -106,7 +176,10 @@ class AuthService:
         return True
 
     async def login(self, request: LoginRequest) -> tuple[User, str]:
-        user = await self.repository.get_by_username(request.username)
+        identifier = request.username.strip()
+        user = await self.repository.get_by_username(identifier)
+        if user is None and "@" in identifier:
+            user = await self.repository.get_by_email(identifier.lower())
         if user is None or not verify_password(request.password, user.password):
             raise InvalidCredentialsError
         return user, create_access_token(user.id, user.username)
@@ -128,6 +201,8 @@ class AuthService:
             username=self._google_username(identity),
             password=None,
             email=google_email,
+            # `verify_google_id_token` refuses an address that Google has not checked.
+            email_verified_at=datetime.now(UTC),
             google_sub=identity.subject,
             first_name=identity.first_name,
             last_name=identity.last_name,
@@ -202,4 +277,47 @@ class AuthService:
             raise PasswordChangeError("New password must differ from current password")
 
         user.password = hash_password(request.new_password)
+        await self.session.commit()
+
+    async def request_password_reset(self, email: str) -> tuple[User, str] | None:
+        normalized = email.strip().lower()
+        user = await self.repository.get_by_email(normalized)
+        if user is None:
+            return None
+
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        await reset_repo.invalidate_active_for_user(user.id, now)
+
+        raw_token = secrets.token_urlsafe(32)
+        reset_repo.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hashlib.sha256(raw_token.encode()).hexdigest(),
+                expiry_time=now + PASSWORD_RESET_TOKEN_TTL,
+            )
+        )
+        await self.session.commit()
+        return user, raw_token
+
+    async def validate_reset_token(self, token: str) -> None:
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        row = await reset_repo.lock_by_hash(hashlib.sha256(token.encode()).hexdigest())
+        if row is None or row.used_at is not None or row.expiry_time <= now:
+            raise PasswordResetTokenError
+
+    async def reset_password(self, token: str, new_password: str) -> None:
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        row = await reset_repo.lock_by_hash(hashlib.sha256(token.encode()).hexdigest())
+        if row is None or row.used_at is not None or row.expiry_time <= now:
+            raise PasswordResetTokenError
+
+        user = await self.repository.get_by_id(row.user_id)
+        if user is None:
+            raise PasswordResetTokenError
+
+        user.password = hash_password(new_password)
+        row.used_at = now
         await self.session.commit()

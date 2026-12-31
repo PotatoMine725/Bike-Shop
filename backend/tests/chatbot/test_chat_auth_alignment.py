@@ -45,13 +45,15 @@ async def stack(session_factory, redis_client):
 async def login(client: httpx.AsyncClient, username: str = "baopham") -> tuple[str, dict]:
     body = {
         "username": username,
-        "password": "123456",
+        "password": "StrongPass1!",
         "first_name": "Bao",
         "last_name": "Pham",
         "dob": "2003-01-01",
     }
     assert (await client.post("/api/auth/register", json=body)).status_code == 201
-    res = await client.post("/api/auth/login", json={"username": username, "password": "123456"})
+    res = await client.post(
+        "/api/auth/login", json={"username": username, "password": "StrongPass1!"}
+    )
     assert res.status_code == 200
     token = res.json()["data"]["access_token"]
     return jwt.decode(token, options={"verify_signature": False})["sub"], bearer(token)

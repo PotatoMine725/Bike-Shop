@@ -21,44 +21,52 @@ export default function ChatWidget() {
 
   return (
     <>
-      {!open && (
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="chat-backdrop-enter fixed inset-0 z-40 bg-black/45 backdrop-blur-xs sm:hidden"
+        />
+      )}
+      <div className={`chat-fab-shell${open ? ' is-open' : ''}`}>
         <button
           ref={bubbleRef}
           type="button"
           aria-label="Mở trợ lý chat"
+          aria-expanded={open}
+          aria-hidden={open}
+          tabIndex={open ? -1 : 0}
           onClick={() => setOpen(true)}
-          className="fixed right-4 bottom-[calc(1rem+var(--mobile-fab-offset,0px))] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/30 transition-[transform,bottom] duration-200 hover:scale-105 hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:h-14 sm:w-14 lg:bottom-4"
+          className="chat-fab-trigger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <svg aria-hidden="true" viewBox="0 0 26 26" className="h-6 w-6 sm:h-[26px] sm:w-[26px]">
+            <path
+              fill="currentColor"
+              d="M13 3.5c5.8 0 10.5 3.9 10.5 8.8s-4.7 8.8-10.5 8.8c-1.2 0-2.4-.2-3.5-.5L4.6 22.4l1.3-4.3C4 16.5 2.5 14.5 2.5 12.3 2.5 7.4 7.2 3.5 13 3.5z"
+            />
+            <circle cx="8.6" cy="12.4" r="1.4" fill="var(--chat-dot, #f97316)" />
+            <circle cx="13" cy="12.4" r="1.4" fill="var(--chat-dot, #f97316)" />
+            <circle cx="17.4" cy="12.4" r="1.4" fill="var(--chat-dot, #f97316)" />
           </svg>
         </button>
-      )}
-      {open && (
-        <Suspense
-          fallback={
-            <button
-              type="button"
-              aria-disabled="true"
-              autoFocus
-              className="fixed bottom-4 right-4 z-50 rounded-full bg-orange-500 px-4 py-3 text-sm font-semibold text-white shadow-lg"
-            >
-              {messages.chatLoading}
-            </button>
-          }
-        >
-          <ChatPanel chat={chat} onClose={() => setOpen(false)} />
-        </Suspense>
-      )}
+
+        {open && (
+          <Suspense
+            fallback={
+              <button
+                type="button"
+                aria-disabled="true"
+                autoFocus
+                className="flex h-full w-full items-center justify-center bg-white text-sm font-semibold text-neutral-600"
+              >
+                {messages.chatLoading}
+              </button>
+            }
+          >
+            <ChatPanel chat={chat} onClose={() => setOpen(false)} />
+          </Suspense>
+        )}
+      </div>
     </>
   )
 }

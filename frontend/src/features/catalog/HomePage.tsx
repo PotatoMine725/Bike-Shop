@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom'
 
 import { StoreSelect } from '@/components/StoreSelect'
 
+import bannerAccessoriesImg from '@/assets/banner-accessories.jpg'
+import bannerMtbImg from '@/assets/banner-mtb.jpg'
 import { useHomeCatalog } from '@/features/catalog/useHomeCatalog'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 const HERO_FALLBACK_IMAGES = [
   'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1600&q=85',
+  bannerMtbImg,
   'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=1600&q=85',
 ] as const
 
@@ -53,13 +56,12 @@ const WORKSHOP_BIKE_IMAGE =
 
 const CATEGORY_IMAGES: Record<string, string> = {
   road: 'https://images.pexels.com/photos/5807629/pexels-photo-5807629.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  mtb: 'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1200&q=85',
+  mtb: bannerMtbImg,
   touring:
     'https://images.unsplash.com/photo-1471506480208-91b3a4cc78be?auto=format&fit=crop&w=1200&q=85',
   hybrid:
     'https://images.unsplash.com/photo-1657103454905-dc1853cf3746?auto=format&fit=crop&w=1200&q=85',
-  'phu-kien':
-    'https://images.pexels.com/photos/9748609/pexels-photo-9748609.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'phu-kien': bannerAccessoriesImg,
 }
 
 const DEFAULT_CATEGORY_IMAGE =
@@ -302,8 +304,7 @@ const spotlights = [
     description: messages.homeSpotlightMtbDesc,
     to: '/products?category=mtb',
     tag: 'MTB',
-    image:
-      'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1200&q=85',
+    image: bannerMtbImg,
   },
   {
     title: messages.homeSpotlightTouringTitle,
@@ -479,7 +480,7 @@ export function HomePage() {
               <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:gap-3 sm:pt-2">
                 <Link
                   to="/products"
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-black tracking-wider text-white uppercase shadow-lg shadow-orange-500/25 transition-all duration-200 hover:bg-orange-600 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 sm:px-7 sm:py-3.5"
+                  className="cta-light-sweep inline-flex min-h-11 items-center justify-center rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-black tracking-wider text-white uppercase shadow-lg shadow-orange-500/25 transition-all duration-200 hover:bg-orange-600 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 sm:px-7 sm:py-3.5"
                 >
                   {messages.homePrimaryCta}
                 </Link>
@@ -545,7 +546,7 @@ export function HomePage() {
                   {heroSlides.map((slide, index) => (
                     <img
                       key={`${slide.slug ?? slide.tag}-${index}`}
-                      src={slide.image}
+                      src={formatProductImageUrl(slide.image, { aspectRatio: '4:3', width: 960 })}
                       alt={slide.name}
                       aria-hidden={index !== safeHeroIndex}
                       className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out ${
@@ -846,20 +847,27 @@ export function HomePage() {
                 </>
               )}
 
-              <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-                {filteredProducts.map((product) => (
+              <div
+                key={activeProductTab}
+                className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3"
+              >
+                {filteredProducts.map((product, index) => (
                 <Link
                   key={product.id}
                   to={`/products/${product.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-orange-500 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:rounded-2xl"
+                  style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                  className="card-stagger-enter group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-orange-500 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:rounded-2xl"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100 sm:h-60 sm:aspect-auto">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-white">
                     {product.image_url ? (
                       <img
-                        src={product.image_url}
+                        src={formatProductImageUrl(product.image_url, {
+                          aspectRatio: '4:3',
+                          width: 640,
+                        })}
                         alt={product.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                        className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center p-4 sm:p-6">

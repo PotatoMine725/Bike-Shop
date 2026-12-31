@@ -2,9 +2,11 @@ import re
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
-EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+from app.modules.auth.schemas import EMAIL_PATTERN
+from app.modules.catalog.admin_schemas import reject_nul
+
 PHONE_PATTERN = r"^(0|\+84)\d{9,10}$"
 _PHONE_SEPARATORS = re.compile(r"[\s.\-]")
 
@@ -17,7 +19,7 @@ def _normalize_phone(value: object) -> object:
 Phone = Annotated[str, BeforeValidator(_normalize_phone), Field(pattern=PHONE_PATTERN)]
 
 # Request bodies refuse unknown fields: a client sending `price`, `total`, `items` or
-# `coupon_code` gets a 422 instead of silently believing they were used. Strings are trimmed.
+# `discount` gets a 422 instead of silently believing they were used. Strings are trimmed.
 _STRICT = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
@@ -38,6 +40,10 @@ class ShippingAddress(BaseModel):
     district: Annotated[str, Field(max_length=100)] | None = None
     province: _text(100)
 
+    _no_nul = field_validator("recipient", "line", "ward", "district", "province", mode="before")(
+        reject_nul
+    )
+
 
 class CheckoutIn(BaseModel):
     model_config = _STRICT
@@ -45,12 +51,18 @@ class CheckoutIn(BaseModel):
     contact_email: Annotated[str, Field(max_length=254, pattern=EMAIL_PATTERN)]
     shipping_address: ShippingAddress
     note: Annotated[str, Field(max_length=500)] | None = None
+    coupon_code: _text(64) | None = None
+
+    # Not "*": a coupon code with a NUL answers 404 `coupon_not_found`, like any unknown code.
+    _no_nul = field_validator("note", mode="before")(reject_nul)
 
 
 class QuoteIn(BaseModel):
-    """Empty: the quote is for the current cart. Unknown fields (e.g. `coupon_code`) → 422."""
+    """The quote is for the current cart, so the only choice is a coupon. Unknown fields → 422."""
 
     model_config = _STRICT
+
+    coupon_code: _text(64) | None = None
 
 
 class QuoteOut(BaseModel):

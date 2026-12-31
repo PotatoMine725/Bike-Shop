@@ -24,6 +24,19 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 
+    # Mailtrap over SMTP. "sandbox" (username + password) catches the mails in a virtual inbox;
+    # "sending" (API token + sender of a verified domain) delivers them. Unset = no mail is sent.
+    mailtrap_mode: str = "sandbox"
+    mailtrap_username: str = ""
+    mailtrap_password: str = Field(default="", repr=False)
+    mailtrap_api_token: str = Field(default="", repr=False)
+    mailtrap_sender: str = ""
+
+    # Limits on registration, which mails a link to any address typed in.
+    register_rate_per_hour: int = Field(default=30, gt=0)  # per client IP
+    register_email_per_day: int = Field(default=5, gt=0)  # per recipient address
+    verification_mail_per_day: int = Field(default=120, gt=0)  # whole shop
+
     # cloudinary://<api_key>:<api_secret>@<cloud_name>; image upload is off without it.
     cloudinary_url: str = Field(default="", repr=False)
 

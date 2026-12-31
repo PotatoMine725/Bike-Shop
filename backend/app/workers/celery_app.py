@@ -6,7 +6,11 @@ celery_app = Celery(
     "bike_shop",
     broker=get_settings().redis_url,
     backend=get_settings().redis_url,
-    include=["app.workers.chatbot_tasks", "app.workers.order_tasks"],
+    include=[
+        "app.workers.chatbot_tasks",
+        "app.workers.email_tasks",
+        "app.workers.order_tasks",
+    ],
 )
 celery_app.autodiscover_tasks(["app.workers"])
 

@@ -1,0 +1,32 @@
+{% extends "_order.html" %}
+{% block details %}
+<table role="presentation" style="width:100%;border-collapse:collapse;margin-top:16px">
+  {% for item in items %}
+  <tr>
+    <td style="padding:8px 8px 8px 0;border-bottom:1px solid #e5e7eb">
+      {{ item.product_name }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %} × {{ item.quantity }}
+    </td>
+    <td style="padding:8px 0;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap">{{ (item.unit_price * item.quantity) | vnd }}</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="padding:8px 8px 0 0">Tạm tính</td>
+    <td style="padding:8px 0 0;text-align:right;white-space:nowrap">{{ order.subtotal | vnd }}</td>
+  </tr>
+  {% if order.discount > 0 %}
+  <tr>
+    <td style="padding:4px 8px 0 0">Giảm giá</td>
+    <td style="padding:4px 0 0;text-align:right;white-space:nowrap">-{{ order.discount | vnd }}</td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td style="padding:4px 8px 0 0">Phí vận chuyển</td>
+    <td style="padding:4px 0 0;text-align:right;white-space:nowrap">{{ order.shipping_fee | vnd }}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 8px 0 0;font-weight:bold">Tổng cộng</td>
+    <td style="padding:8px 0 0;text-align:right;font-weight:bold;white-space:nowrap">{{ order.total | vnd }}</td>
+  </tr>
+</table>
+{% include "_address.html" %}
+{% endblock %}

@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 
+import { BrandLogo } from '@/components/BrandLogo'
 import { messages } from '@/lib/messages'
 
 const footerLinkClass =
-  'text-sm text-neutral-400 transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+  'nav-underline-slide inline-block pb-0.5 text-sm text-neutral-400 transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
 
 const POLICY_ITEMS: ReadonlyArray<{ label: string; to?: string }> = [
   { label: messages.footerPolicyWarranty },
@@ -30,25 +31,9 @@ export function StoreFooter() {
             <Link
               to="/"
               onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
-              className="inline-flex items-center gap-2.5 rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
+              className="inline-flex items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-500"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 40 26"
-                className="h-6 w-9 shrink-0 text-orange-500"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="8" cy="18" r="6.5" />
-                <circle cx="32" cy="18" r="6.5" />
-                <path d="M8 18 16 8h12L20 18H8Zm12 0L14 4m-3 0h6m15 14L26 2h5" />
-              </svg>
-              <span className="text-lg leading-none font-black tracking-wider text-white uppercase italic">
-                {messages.appName}
-              </span>
+              <BrandLogo />
             </Link>
 
             <p className="text-sm leading-relaxed text-neutral-400">{messages.footerDescription}</p>

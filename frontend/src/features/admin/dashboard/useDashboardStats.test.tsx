@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
+import { apiClient } from '@/api/client'
+
 import { getMockDashboardStats } from './mock'
 import type { DashboardStats, DateRange } from './types'
 import { useDashboardStats } from './useDashboardStats'
@@ -23,6 +25,7 @@ const firstStats: DashboardStats = {
     shipping: 0,
     delivered: 0,
     cancelled: 0,
+    refunding: 0,
     refunded: 0,
   },
 }
@@ -44,11 +47,13 @@ function createWrapper() {
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
 test('loads demo statistics and refetches by the selected date range', async () => {
   vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   let resolveNext!: (data: DashboardStats) => void
   const nextResult = new Promise<DashboardStats>((resolve) => {
     resolveNext = resolve
@@ -75,14 +80,35 @@ test('loads demo statistics and refetches by the selected date range', async () 
   expect(getMockDashboardStats).toHaveBeenCalledTimes(2)
 })
 
-test('does not query or expose demo statistics outside development', () => {
+test('loads statistics from real backend API outside demo mode', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+    data: {
+      revenue: 38_500_000,
+      total_orders: 2,
+      orders_by_status: {
+        pending_payment: 1,
+        paid: 1,
+        processing: 0,
+        shipping: 0,
+        delivered: 0,
+        cancelled: 0,
+        refunding: 0,
+        refunded: 0,
+      },
+      top_products: [{ product_id: 31, product_name: 'Xe đạp road A', quantity_sold: 2 }],
+      low_stock_variants: [],
+    },
+  })
+
   const { result } = renderHook(() => useDashboardStats(firstRange), {
     wrapper: createWrapper(),
   })
 
-  expect(result.current.source).toBe('unavailable')
-  expect(result.current.data).toBeUndefined()
-  expect(result.current.fetchStatus).toBe('idle')
+  expect(result.current.source).toBe('api')
+  await waitFor(() => expect(result.current.data?.revenue).toBe(38_500_000))
+  expect(result.current.data?.top_products[0]?.product_id).toBe('31')
+  expect(get).toHaveBeenCalledWith('/admin/stats', { params: firstRange })
   expect(getMockDashboardStats).not.toHaveBeenCalled()
 })

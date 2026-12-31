@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { apiClient } from '@/api/client'
+
 import { DashboardStatsView } from './DashboardStatsView'
 import { getMockDashboardStats } from './mock'
 import type { DashboardStats } from './types'
@@ -22,6 +24,7 @@ const stats: DashboardStats = {
     shipping: 0,
     delivered: 1,
     cancelled: 0,
+    refunding: 0,
     refunded: 0,
   },
 }
@@ -38,6 +41,7 @@ const empty: DashboardStats = {
     shipping: 0,
     delivered: 0,
     cancelled: 0,
+    refunding: 0,
     refunded: 0,
   },
 }
@@ -53,10 +57,14 @@ function renderDashboard() {
   )
 }
 
-beforeEach(() => vi.stubEnv('DEV', true))
+beforeEach(() => {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
@@ -91,7 +99,7 @@ test('shows the empty message and zero-valued statistics for an empty range', as
   expect(screen.getByText('Chưa có sản phẩm bán trong khoảng thời gian này.')).toBeInTheDocument()
   expect(screen.getByText('Không có SKU cần bổ sung tồn kho.')).toBeInTheDocument()
   const table = screen.getByRole('table')
-  expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(7)
+  expect(within(table).getAllByRole('cell', { name: '0' })).toHaveLength(8)
 })
 
 test('allows retry after a statistics request fails', async () => {
@@ -147,18 +155,39 @@ test('keeps the current data until a valid changed range is applied', async () =
   ).toBeInTheDocument()
 })
 
-test('shows the integration notice and no demo data in production', () => {
+test('loads real API statistics in production without showing demo data', async () => {
   vi.stubEnv('DEV', false)
+  vi.stubEnv('VITE_USE_MOCK_API', '')
+  vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+    data: {
+      revenue: 38_500_000,
+      total_orders: 3,
+      orders_by_status: {
+        pending_payment: 1,
+        paid: 1,
+        processing: 0,
+        shipping: 0,
+        delivered: 0,
+        cancelled: 0,
+        refunding: 1,
+        refunded: 0,
+      },
+      top_products: [{ product_id: 31, product_name: 'Xe đạp road API', quantity_sold: 2 }],
+      low_stock_variants: [
+        { sku: 'API-SKU-1', product_name: 'Xe đạp road API', variant_label: 'M / Đen', stock: 2 },
+      ],
+    },
+  })
   renderDashboard()
 
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Thống kê sẽ hiển thị khi API được tích hợp.',
-  )
+  expect(await screen.findByText('38.500.000đ')).toBeInTheDocument()
   expect(screen.queryByText('Dữ liệu demo')).not.toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Kết quả kinh doanh' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Sản phẩm bán chạy' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Cảnh báo tồn kho' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Áp dụng' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Quản lý sản phẩm' })).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('region', { name: 'Sản phẩm bán chạy' })).getByText('Xe đạp road API'),
+  ).toBeInTheDocument()
+  expect(
+    within(screen.getByRole('region', { name: 'Cảnh báo tồn kho' })).getByText('API-SKU-1'),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('rowheader', { name: 'Đang hoàn tiền' })).toBeInTheDocument()
   expect(getMockDashboardStats).not.toHaveBeenCalled()
 })

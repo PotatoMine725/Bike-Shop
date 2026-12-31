@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
@@ -15,6 +16,7 @@ import { ProductReviewsSection } from '@/features/catalog/ProductReviewsSection'
 import { useProductDetail } from '@/features/catalog/useProductDetail'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 function BikeDetailPlaceholder() {
   return (
@@ -49,6 +51,7 @@ function uniqueValues(variants: ProductVariant[], key: string): string[] {
 }
 
 function ProductDetailContent({ product }: { product: ProductDetailData }) {
+  const queryClient = useContext(QueryClientContext)
   const accessToken = useSyncExternalStore(subscribeToAuthChanges, getAccessToken, () => null)
   const colors = uniqueValues(product.variants, 'color')
   const sizes = uniqueValues(product.variants, 'size')
@@ -144,7 +147,12 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
     if (accessToken && !isMockApiEnabled()) {
       setAdding(true)
       try {
-        await addServerCartItem(selectedVariant.id, effectiveQuantity)
+        const updatedCart = await addServerCartItem(selectedVariant.id, effectiveQuantity)
+        if (updatedCart && typeof updatedCart.total_quantity === 'number') {
+          queryClient?.setQueryData(['cart', accessToken], updatedCart)
+        } else {
+          void queryClient?.invalidateQueries({ queryKey: ['cart'] })
+        }
         setAddedFeedback(true)
       } catch (reason) {
         setAddError(reason instanceof Error ? reason.message : messages.addToCartFailure)
@@ -170,16 +178,16 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Left: Sticky Photo Gallery */}
         <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-7 lg:self-start">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-neutral-100">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-white">
             {selectedImageUrl ? (
               <img
                 key={selectedImageUrl}
-                src={selectedImageUrl}
+                src={formatProductImageUrl(selectedImageUrl, { aspectRatio: '4:3', width: 960 })}
                 alt={product.name}
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="media-fade-enter h-full w-full object-cover"
+                className="media-fade-enter h-full w-full object-contain"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -208,10 +216,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                   }`}
                 >
                   <img
-                    src={image.url}
+                    src={formatProductImageUrl(image.url, { aspectRatio: '4:3', width: 240 })}
                     alt={`${product.name} ${idx + 1}`}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full bg-white object-contain"
                   />
                 </button>
               ))}
@@ -386,7 +394,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
               type="button"
               disabled={!canAddToCart}
               onClick={() => void handleAddToCart()}
-              className="flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
+              className="cta-light-sweep flex-1 rounded-lg bg-orange-500 px-6 py-3.5 text-sm font-bold tracking-wide text-white uppercase transition-all hover:bg-orange-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 disabled:active:scale-100"
             >
               {adding ? messages.addingToCart : messages.addToCart}
             </button>
@@ -458,7 +466,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
           </h3>
 
           <div className="mt-5 space-y-4">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <label
                 htmlFor="height-cm-input"
                 className="block text-xs font-semibold text-neutral-300"
@@ -472,7 +480,7 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                 max={200}
                 value={heightDraft}
                 onChange={(event) => setHeightDraft(event.target.value)}
-                className="w-24 rounded-lg border border-white/20 bg-neutral-900 px-3 py-1.5 text-right text-sm font-bold tabular-nums text-white focus:border-orange-500 focus:outline-none"
+                className="w-20 rounded-lg border border-white/20 bg-neutral-900 px-3 py-1.5 text-center text-sm font-bold tabular-nums text-white [appearance:textfield] focus:border-orange-500 focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
 

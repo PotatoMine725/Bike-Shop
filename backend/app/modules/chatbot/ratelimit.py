@@ -75,7 +75,7 @@ class RateLimiter:
         self._local_lock = asyncio.Lock()
 
     async def check_message(self, session_id: str, principal: str) -> Decision:
-        return await self._check(
+        return await self.check(
             [
                 (f"chat:rl:min:{session_id}", MINUTE_MS, self.per_min),
                 (f"chat:rl:hour:{principal}", HOUR_MS, self.per_hour),
@@ -83,11 +83,17 @@ class RateLimiter:
         )
 
     async def check_session_creation(self, principal: str) -> Decision:
-        return await self._check([(f"chat:rl:sess:{principal}", HOUR_MS, self.sessions_per_hour)])
+        return await self.check([(f"chat:rl:sess:{principal}", HOUR_MS, self.sessions_per_hour)])
+
+    async def check_password_reset(self, key: str) -> Decision:
+        return await self.check([(f"auth:rl:pwd_reset:{key}", HOUR_MS, 5)])
 
     async def release_message(self, session_id: str, principal: str) -> None:
         """Give back the slot of a turn that turned out to be an idempotent replay."""
-        keys = [f"chat:rl:min:{session_id}", f"chat:rl:hour:{principal}"]
+        await self.release([f"chat:rl:min:{session_id}", f"chat:rl:hour:{principal}"])
+
+    async def release(self, keys: list[str]) -> None:
+        """Give back the newest slot of each window."""
         if self.redis is not None:
             try:
                 for key in keys:
@@ -100,7 +106,7 @@ class RateLimiter:
                 if self._local[key]:
                     self._local[key].pop()
 
-    async def _check(self, windows: list[tuple[str, int, int]]) -> Decision:
+    async def check(self, windows: list[tuple[str, int, int]]) -> Decision:
         now = int(self.clock() * 1000)
         if self.redis is not None:
             try:

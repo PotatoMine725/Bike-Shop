@@ -19,12 +19,22 @@ export interface CartMergePayload {
   items: Array<{ variant_id: number; quantity: number }>
 }
 
+export interface CartMergeAdjustment {
+  variant_id: number
+  requested: number
+  quantity: number
+  reason: 'unavailable' | 'out_of_stock' | 'quantity_reduced'
+}
+
 interface CartState {
   items: GuestCartItem[]
+  mergeAdjustments: CartMergeAdjustment[]
   addItem: (item: Omit<GuestCartItem, 'quantity'>, quantity?: number) => void
   updateQuantity: (variantId: number, quantity: number) => void
   removeItem: (variantId: number) => void
   clearCart: () => void
+  setMergeAdjustments: (adjustments: CartMergeAdjustment[]) => void
+  clearMergeAdjustments: () => void
   /** Read via selector `useCartStore((s) => s.totalQuantity())` so components re-render on item changes. */
   totalQuantity: () => number
   /** Read via selector `useCartStore((s) => s.subtotal())` so components re-render on item changes. */
@@ -99,6 +109,7 @@ function persistCart(items: GuestCartItem[]): void {
 
 export const useCartStore = create<CartState>((set, get) => ({
   items: readStoredCart(),
+  mergeAdjustments: [],
 
   addItem: (item, quantity = 1) => {
     if (
@@ -162,6 +173,14 @@ export const useCartStore = create<CartState>((set, get) => ({
   clearCart: () => {
     persistCart([])
     set({ items: [] })
+  },
+
+  setMergeAdjustments: (adjustments) => {
+    set({ mergeAdjustments: adjustments })
+  },
+
+  clearMergeAdjustments: () => {
+    set({ mergeAdjustments: [] })
   },
 
   totalQuantity: () => get().items.reduce((sum, item) => sum + item.quantity, 0),

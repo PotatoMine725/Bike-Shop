@@ -1,3 +1,3 @@
 # Cửa hàng nhận những hình thức thanh toán nào?
 
-Cửa hàng nhận thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng và thanh toán online bằng thẻ. Đơn COD giá trị lớn có thể được yêu cầu đặt cọc trước. Thanh toán online do cổng thanh toán xử lý, cửa hàng không lưu số thẻ.
+Cửa hàng chỉ nhận thanh toán online bằng thẻ (Visa, Mastercard) qua cổng Stripe. Chưa hỗ trợ thanh toán khi nhận hàng (COD) và chuyển khoản ngân hàng. Cửa hàng không lưu số thẻ.

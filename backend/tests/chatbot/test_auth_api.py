@@ -42,7 +42,7 @@ async def auth_client(session_factory):
 
 REGISTER = {
     "username": "baopham",
-    "password": "123456",
+    "password": "StrongPass1!",
     "first_name": "Thai Bao",
     "last_name": "Pham",
     "dob": "2003-01-01",
@@ -94,7 +94,7 @@ async def test_register_login_me_and_password_hash(auth_client, session_factory)
 
     login = await auth_client.post(
         "/api/auth/login",
-        json={"username": "baopham", "password": "123456"},
+        json={"username": "baopham", "password": "StrongPass1!"},
     )
     assert login.status_code == 200
     token = login.json()["data"]["access_token"]

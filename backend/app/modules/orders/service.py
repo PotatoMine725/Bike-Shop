@@ -1,6 +1,6 @@
 import logging
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import Row
@@ -8,7 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cart.repository import CartRepository
 from app.modules.chatbot.errors import ApiError
-from app.modules.orders.pricing import OrderAmounts, PricedLine, price_order, variant_label
+from app.modules.coupons.service import (
+    AppliedCoupon,
+    quote_coupon,
+    redeem_coupon,
+    release_coupon,
+)
+from app.modules.orders.pricing import (
+    OrderAmounts,
+    PricedLine,
+    price_order,
+    subtotal_of,
+    variant_label,
+)
 from app.modules.orders.repository import OrderRepository
 from app.modules.orders.schemas import (
     CheckoutIn,
@@ -67,16 +79,16 @@ def _check_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> None
             raise ApiError(409, "insufficient_stock", f'Sản phẩm "{v.product_name}" {left}')
 
 
-def _priced(lines: list[tuple[int, int]], variants: dict[int, Row]) -> OrderAmounts:
+def _priced_lines(lines: list[tuple[int, int]], variants: dict[int, Row]) -> list[PricedLine]:
     _check_lines(lines, variants)
-    return price_order(
-        [
-            PricedLine(
-                unit_price=variants[v].price, quantity=q, product_type=variants[v].product_type
-            )
-            for v, q in lines
-        ]
-    )
+    return [
+        PricedLine(unit_price=variants[v].price, quantity=q, product_type=variants[v].product_type)
+        for v, q in lines
+    ]
+
+
+# quote_coupon (reads only) or redeem_coupon (holds a use).
+UseCoupon = Callable[..., Awaitable[AppliedCoupon]]
 
 
 def _mismatch(order_id: int, total: int, paid: PaidSession) -> str | None:
@@ -120,11 +132,15 @@ class OrderService:
         return True
 
     async def cancel_order(self, order_id: int, changed_by: str | None) -> bool:
-        """Cancels an order waiting for payment: returns its stock (once) and cancels the
-        payment. False if the order was not `pending_payment`. The caller commits."""
+        """Cancels an order waiting for payment: returns its stock and its coupon use (once) and
+        cancels the payment. False if the order was not `pending_payment`. The caller commits."""
         if not await self.change_status(order_id, ["pending_payment"], "cancelled", changed_by):
             return False
         await self.repo.add_stock(await self.repo.item_quantities(order_id))
+        # After the variants: the coupon row is always locked last.
+        coupon_id = await self.repo.get_coupon_id(order_id)
+        if coupon_id is not None:
+            await release_coupon(self.session, coupon_id)
         await self.repo.set_payment_status(order_id, "cancelled")
         return True
 
@@ -198,9 +214,15 @@ class OrderService:
         await self.session.commit()
         return None
 
-    async def list_overdue(self, limit: int = 50) -> list[int]:
-        """Orders the expiry job should settle now."""
-        return await self.repo.list_overdue(limit)
+    async def list_overdue(
+        self, limit: int = 50, after: tuple[datetime, int] | None = None
+    ) -> list[tuple[datetime, int]]:
+        """Orders the expiry job should settle now, as (expires_at, id)."""
+        return await self.repo.list_overdue(limit, after)
+
+    async def in_review(self, order_id: int) -> bool:
+        """True if the order's payment waits for a person."""
+        return await self.repo.get_payment_status(order_id) == "review"
 
     async def cancel_own(
         self,
@@ -235,7 +257,24 @@ class OrderService:
             raise ORDER_NOT_CANCELLABLE
         return order
 
-    async def quote(self, user_id: str) -> QuoteOut:
+    async def _price(
+        self,
+        lines: list[tuple[int, int]],
+        variants: dict[int, Row],
+        coupon_code: str | None,
+        use_coupon: UseCoupon,
+    ) -> tuple[OrderAmounts, int | None]:
+        """The amounts of these cart lines and the id of the coupon applied, for both quote and
+        checkout. The coupon is judged after the lines, and before the minimum total."""
+        priced = _priced_lines(lines, variants)
+        if coupon_code is None:
+            return price_order(priced), None
+        applied = await use_coupon(
+            self.session, code=coupon_code, subtotal=subtotal_of(priced), now=datetime.now(UTC)
+        )
+        return price_order(priced, discount=applied.discount), applied.coupon_id
+
+    async def quote(self, user_id: str, coupon_code: str | None = None) -> QuoteOut:
         """Amounts of the current cart, computed exactly like checkout. Locks and writes
         nothing, so the figures may differ from a checkout made later."""
         cart_id = await self.repo.find_cart(user_id)
@@ -243,7 +282,7 @@ class OrderService:
         if not lines:
             raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines))
-        amounts = _priced(lines, variants)
+        amounts, _ = await self._price(lines, variants, coupon_code, quote_coupon)
         return QuoteOut(
             subtotal=amounts.subtotal,
             discount=amounts.discount,
@@ -336,7 +375,8 @@ class OrderService:
         items, first history row and pending payment. Commits; returns the order id."""
         # Lock order: the cart first (same lock as every cart write, so a double submit runs
         # one after the other and an edit in progress finishes first), then the variants by
-        # ascending id. lock_cart creates a missing cart; the rollback on error removes it.
+        # ascending id, then the coupon. lock_cart creates a missing cart; the rollback on error
+        # removes it, along with the coupon use and the stock.
         cart_id = await CartRepository(self.session).lock_cart(user_id)
         # The partial UNIQUE index is the last guard; this gives the customer a useful message.
         pending = await self.repo.find_pending_code(user_id)
@@ -350,7 +390,7 @@ class OrderService:
         if not lines:
             raise CART_EMPTY
         variants = await self.repo.get_variants(sorted(v for v, _ in lines), lock=True)
-        amounts = _priced(lines, variants)
+        amounts, coupon_id = await self._price(lines, variants, data.coupon_code, redeem_coupon)
 
         await self.repo.add_stock({v: -q for v, q in lines})
         order_id, month = await self.repo.next_order_id()
@@ -364,6 +404,7 @@ class OrderService:
                 "discount": amounts.discount,
                 "shipping_fee": amounts.shipping_fee,
                 "total": amounts.total,
+                "coupon_id": coupon_id,
                 "contact_email": data.contact_email,
                 "shipping_address": data.shipping_address.model_dump(),
                 "note": data.note,

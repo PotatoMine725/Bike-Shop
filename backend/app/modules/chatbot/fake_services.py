@@ -1,5 +1,5 @@
-"""Fixture-backed catalog and orders: lets the chatbot run, be tested and be evaluated before
-TV2's real services exist. Task 24 swaps the dependency functions in `services.py`."""
+"""Fixture-backed catalog and orders for tests and the offline eval. Production wiring uses the
+real services (`get_catalog_service`, `get_order_service` in `services.py`)."""
 
 import json
 from datetime import UTC, datetime

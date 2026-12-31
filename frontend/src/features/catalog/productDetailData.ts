@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import type { CartData } from '@/features/cart/cartData'
 import {
   getMockCatalogProductBySlug,
   type MockCatalogProduct,
@@ -293,8 +294,12 @@ export async function fetchProductDetail(
   return response.data
 }
 
-export async function addServerCartItem(variantId: number, quantity: number): Promise<void> {
-  await apiClient.post('/cart/items', { variant_id: variantId, quantity })
+export async function addServerCartItem(variantId: number, quantity: number): Promise<CartData> {
+  const response = await apiClient.post<CartData>('/cart/items', {
+    variant_id: variantId,
+    quantity,
+  })
+  return response.data
 }
 
 export function addVariantToGuestCart(
