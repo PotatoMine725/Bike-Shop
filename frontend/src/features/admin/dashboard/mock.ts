@@ -80,6 +80,7 @@ export function aggregateDashboardStats(
       shipping: 0,
       delivered: 0,
       cancelled: 0,
+      refunding: 0,
       refunded: 0,
     },
   }

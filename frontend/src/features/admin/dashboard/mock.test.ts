@@ -89,6 +89,7 @@ test('aggregates an inclusive range and excludes unpaid, cancelled, and refunded
       shipping: 1,
       delivered: 1,
       cancelled: 1,
+      refunding: 0,
       refunded: 1,
     },
   })
@@ -107,6 +108,7 @@ test('includes a single-day range and preserves zero counts for every other stat
       shipping: 0,
       delivered: 0,
       cancelled: 0,
+      refunding: 0,
       refunded: 0,
     },
   })
@@ -125,6 +127,7 @@ test('returns zero totals and every status for an empty range', () => {
       shipping: 0,
       delivered: 0,
       cancelled: 0,
+      refunding: 0,
       refunded: 0,
     },
   })
