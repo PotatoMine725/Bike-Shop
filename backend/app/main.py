@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
 from app.modules.admin.router import router as admin_stats_router
+from app.modules.auth.ratelimit import RegistrationLimiter
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.admin_image_router import router as admin_image_router
@@ -47,6 +48,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         per_min=settings.chat_rate_per_min,
         per_hour=settings.chat_rate_per_hour,
         sessions_per_hour=settings.chat_sessions_per_hour,
+    )
+    app.state.registration_limiter = RegistrationLimiter(
+        app.state.rate_limiter,
+        per_ip_hour=settings.register_rate_per_hour,
+        per_email_day=settings.register_email_per_day,
+        mails_per_day=settings.verification_mail_per_day,
     )
     app.state.session_lock = SessionLock(redis, ttl_seconds=int(settings.chat_turn_timeout_s) + 10)
     app.state.chat_pipeline = ChatPipeline(

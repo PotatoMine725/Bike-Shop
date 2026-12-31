@@ -26,7 +26,7 @@ class Principal:
         return f"user:{self.user_id}" if self.user_id is not None else f"ip:{self.ip}"
 
 
-def _client_ip(request: Request) -> str:
+def client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded.strip():
         return forwarded.split(",")[0].strip()
@@ -35,7 +35,7 @@ def _client_ip(request: Request) -> str:
 
 async def get_principal(request: Request) -> Principal:
     """The logged-in user, or a guest for a missing, invalid, expired or revoked token."""
-    ip = _client_ip(request)
+    ip = client_ip(request)
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:
