@@ -262,7 +262,7 @@ Mọi mail kế thừa `templates/base.html` và `templates/base.txt`; mỗi mai
 
 | Email | Kích hoạt | Nội dung chính |
 |---|---|---|
-| Xác thực tài khoản | Đăng ký bằng email | Tên đăng nhập, link chứa token, hết hạn 24h, câu bỏ qua nếu không đăng ký |
+| Xác thực tài khoản | Đăng ký bằng email | Link chứa token, hết hạn 24h, câu bỏ qua nếu không đăng ký |
 | Đặt lại mật khẩu | `POST /auth/forgot-password` | Link chứa token, hết hạn 30 phút |
 | Xác nhận đơn hàng | Webhook thanh toán thành công | Mã đơn, danh sách sản phẩm, tổng tiền, địa chỉ |
 | Cập nhật trạng thái đơn | Admin chuyển `shipping` / `delivered` | Trạng thái mới + link theo dõi |

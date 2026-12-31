@@ -32,7 +32,7 @@ async def test_verification_mail(session_factory):
     assert f'href="{LINK}"' in mail.email.html
     assert LINK in mail.email.text
     for body in _bodies(mail):
-        assert "đăng ký tài khoản an.nguyen tại Bike Shop" in body
+        assert "đăng ký tài khoản tại Bike Shop" in body
         assert "24 giờ kể từ lúc đăng ký" in body
         assert "Xác thực email" in body
         assert "Nếu bạn không đăng ký tài khoản này, hãy bỏ qua thư." in body
@@ -49,19 +49,18 @@ async def test_key_hides_the_token(session_factory):
     assert other.key != first.key
 
 
-@pytest.mark.parametrize("username", ["bao_123", "an@example.com", "nguyễn", "x" * 50])
-async def test_ordinary_names_are_shown(session_factory, username):
-    mail = await _mail(session_factory, username)
-
-    for body in _bodies(mail):
-        assert f"tài khoản {username} tại" in body
-
-
 @pytest.mark.parametrize(
     "username",
-    ["<b>x</b>", "Trúng thưởng https://evil.example", "a.b/c", "abc\nd", "x" * 51],
+    [
+        "an.nguyen",
+        "bao_123",
+        "www.evil.com",
+        "support@evil.com",
+        "trúng_thưởng.evil.com",
+        "<b>x</b>",
+    ],
 )
-async def test_strange_names_are_left_out(session_factory, username):
+async def test_username_is_never_shown(session_factory, username):
     mail = await _mail(session_factory, username)
 
     for body in _bodies(mail):
