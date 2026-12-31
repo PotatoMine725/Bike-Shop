@@ -26,6 +26,8 @@ const AUTH_SHOWCASE_IMAGE =
 const INPUT_CLASS =
   'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'
 
+const EMAIL_PATTERN = /^[^@\s\0]+@[^@\s\0]+\.[^@\s\0]+$/
+
 function evaluatePasswordStrength(password: string): number {
   let score = 0
   if (password.length >= 8) score += 1
@@ -73,6 +75,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -127,9 +130,16 @@ export function AuthPage({ mode }: AuthPageProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    if (mode === 'register' && password !== confirmPassword) {
-      setError(messages.passwordConfirmationMismatch)
-      return
+    if (mode === 'register') {
+      const normalizedEmail = email.trim().toLowerCase()
+      if (!EMAIL_PATTERN.test(normalizedEmail)) {
+        setError(messages.registerEmailInvalid)
+        return
+      }
+      if (password !== confirmPassword) {
+        setError(messages.passwordConfirmationMismatch)
+        return
+      }
     }
 
     setBusy(true)
@@ -147,13 +157,14 @@ export function AuthPage({ mode }: AuthPageProps) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         dob,
+        email: email.trim().toLowerCase(),
       })
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (reason) {
       if (reason instanceof AuthApiError && mode === 'login' && reason.status === 401) {
         setError(messages.loginInvalid)
       } else if (reason instanceof AuthApiError && mode === 'register' && reason.status === 409) {
-        setError(messages.usernameExists)
+        setError(reason.code === 'email_taken' ? messages.emailTaken : messages.usernameExists)
       } else {
         setError(reason instanceof Error ? reason.message : messages.authRequestFailure)
       }
@@ -279,7 +290,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             </p>
           )}
 
-          <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
+          <form className="mt-7 space-y-4" noValidate={isRegister} onSubmit={handleSubmit}>
             <div>
               <label htmlFor="auth-username" className="block text-xs font-semibold text-neutral-700">
                 {messages.username}
@@ -295,6 +306,26 @@ export function AuthPage({ mode }: AuthPageProps) {
                 value={username}
               />
             </div>
+
+            {isRegister && (
+              <div>
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-neutral-700">
+                  {messages.registerEmail}
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder={messages.registerEmailPlaceholder}
+                  className={INPUT_CLASS}
+                  maxLength={254}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                  value={email}
+                />
+              </div>
+            )}
 
             {isRegister && (
               <div className="grid gap-4 sm:grid-cols-2">
