@@ -20,9 +20,14 @@ from app.modules.auth.models import (
     ADMIN_ROLE,
     CUSTOMER_ROLE,
     EmailVerificationToken,
+    PasswordResetToken,
     User,
 )
-from app.modules.auth.repository import EmailVerificationRepository, UserRepository
+from app.modules.auth.repository import (
+    EmailVerificationRepository,
+    PasswordResetRepository,
+    UserRepository,
+)
 from app.modules.auth.schemas import (
     ChangePasswordRequest,
     FirstAdmin,
@@ -31,6 +36,7 @@ from app.modules.auth.schemas import (
 )
 
 VERIFICATION_TOKEN_TTL = timedelta(hours=24)
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 
 class AuthConflictError(Exception):
@@ -58,6 +64,10 @@ class InvalidCredentialsError(Exception):
 
 
 class PasswordChangeError(Exception):
+    pass
+
+
+class PasswordResetTokenError(Exception):
     pass
 
 
@@ -166,7 +176,10 @@ class AuthService:
         return True
 
     async def login(self, request: LoginRequest) -> tuple[User, str]:
-        user = await self.repository.get_by_username(request.username)
+        identifier = request.username.strip()
+        user = await self.repository.get_by_username(identifier)
+        if user is None and "@" in identifier:
+            user = await self.repository.get_by_email(identifier.lower())
         if user is None or not verify_password(request.password, user.password):
             raise InvalidCredentialsError
         return user, create_access_token(user.id, user.username)
@@ -264,4 +277,40 @@ class AuthService:
             raise PasswordChangeError("New password must differ from current password")
 
         user.password = hash_password(request.new_password)
+        await self.session.commit()
+
+    async def request_password_reset(self, email: str) -> tuple[User, str] | None:
+        normalized = email.strip().lower()
+        user = await self.repository.get_by_email(normalized)
+        if user is None:
+            return None
+
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        await reset_repo.invalidate_active_for_user(user.id, now)
+
+        raw_token = secrets.token_urlsafe(32)
+        reset_repo.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hashlib.sha256(raw_token.encode()).hexdigest(),
+                expiry_time=now + PASSWORD_RESET_TOKEN_TTL,
+            )
+        )
+        await self.session.commit()
+        return user, raw_token
+
+    async def reset_password(self, token: str, new_password: str) -> None:
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        row = await reset_repo.lock_by_hash(hashlib.sha256(token.encode()).hexdigest())
+        if row is None or row.used_at is not None or row.expiry_time <= now:
+            raise PasswordResetTokenError
+
+        user = await self.repository.get_by_id(row.user_id)
+        if user is None:
+            raise PasswordResetTokenError
+
+        user.password = hash_password(new_password)
+        row.used_at = now
         await self.session.commit()

@@ -4,6 +4,7 @@ import { isMockApiEnabled } from '@/api/dataMode'
 export interface AccountProfile {
   id: string
   username: string
+  email?: string | null
   first_name: string | null
   last_name: string | null
   dob: string | null

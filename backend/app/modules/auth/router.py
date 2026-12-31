@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,12 +21,15 @@ from app.modules.auth.schemas import (
     CurrentUserResponse,
     FacebookLoginRequest,
     FacebookLoginResponse,
+    ForgotPasswordRequest,
     GoogleLoginRequest,
     GoogleLoginResponse,
     LoginRequest,
     LoginResponse,
+    MessageResponse,
     RegisterRequest,
     RegisterResponse,
+    ResetPasswordRequest,
     UserResponse,
     VerifyEmailRequest,
 )
@@ -38,6 +41,7 @@ from app.modules.auth.service import (
     GoogleAccountConflict,
     InvalidCredentialsError,
     PasswordChangeError,
+    PasswordResetTokenError,
     VerificationTokenError,
 )
 from app.modules.chatbot.errors import ApiError
@@ -62,6 +66,7 @@ def _user_response(user: User) -> UserResponse:
     return UserResponse(
         id=user.id,
         username=user.username,
+        email=user.email,
         first_name=user.first_name,
         last_name=user.last_name,
         dob=user.dob,
@@ -118,7 +123,7 @@ async def register(
     except AuthConflictError:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
-            content={"message": "Username already exists"},
+            content={"message": "Tên đăng nhập đã tồn tại."},
         )
 
     if token:
@@ -274,3 +279,50 @@ async def me(
 ) -> CurrentUserResponse:
     roles = await UserRepository(session).list_roles(current_user.id)
     return CurrentUserResponse(**_user_response(current_user).model_dump(), roles=roles)
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session: Session,
+) -> MessageResponse:
+    rate_limiter = getattr(request.app.state, "rate_limiter", None)
+    if rate_limiter is not None:
+        client_ip = request.client.host if request.client else "unknown"
+        decision = await rate_limiter.check_password_reset(f"{client_ip}:{body.email.lower()}")
+        if not decision.allowed:
+            raise ApiError(
+                429,
+                "rate_limited",
+                "Bạn đã yêu cầu đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau.",
+            )
+
+    issued = await AuthService(session).request_password_reset(body.email)
+    if issued is not None:
+        user, raw_token = issued
+        if user.email:
+            background_tasks.add_task(
+                notify.enqueue_password_reset_email, user.id, user.email, raw_token
+            )
+
+    return MessageResponse(
+        message="Nếu email tồn tại trong hệ thống, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu."
+    )
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+async def reset_password(
+    body: ResetPasswordRequest,
+    session: Session,
+) -> MessageResponse:
+    try:
+        await AuthService(session).reset_password(body.token, body.new_password)
+    except PasswordResetTokenError:
+        raise ApiError(
+            400,
+            "invalid_reset_token",
+            "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+        ) from None
+    return MessageResponse(message="Đặt lại mật khẩu thành công.")

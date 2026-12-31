@@ -5,6 +5,7 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { AuthPage } from '@/features/auth/AuthPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
+import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
 import { CartPage } from '@/features/cart/CartPage'
 import { HomePage } from '@/features/catalog/HomePage'
 import { ProductDetailPage } from '@/features/catalog/ProductDetailPage'
@@ -69,6 +70,7 @@ export function StoreRoutes() {
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
         {placeholders.map(([path, title]) => (
           <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
         ))}

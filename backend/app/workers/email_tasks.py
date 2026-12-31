@@ -20,6 +20,7 @@ from app.core.config import Settings, get_settings
 from app.modules.notifications.email_service import EmailError, get_email_service
 from app.modules.notifications.mail import Mail
 from app.modules.notifications.order_mail import build_order_mail
+from app.modules.notifications.password_reset_mail import build_password_reset_mail
 from app.modules.notifications.verification_mail import build_verification_mail
 from app.modules.orders import notify
 from app.workers.celery_app import celery_app
@@ -27,6 +28,7 @@ from app.workers.celery_app import celery_app
 logger = logging.getLogger(__name__)
 
 VERIFICATION_TASK_NAME = "notifications.send_verification_email"
+PASSWORD_RESET_TASK_NAME = "notifications.send_password_reset_email"
 CLAIM_S = 600  # how long a claim lasts if the worker dies while sending
 SENT_S = 7 * 24 * 3600
 
@@ -121,4 +123,16 @@ def send_order_email_task(self, order_id: int, kind: str) -> str:
 def send_verification_email_task(self, user_id: str, email: str, token: str) -> str:
     return _send_or_retry(
         self, f"user {user_id}: verification mail", build_verification_mail, user_id, email, token
+    )
+
+
+@celery_app.task(name=PASSWORD_RESET_TASK_NAME, bind=True, max_retries=3, ignore_result=True)
+def send_password_reset_email_task(self, user_id: str, email: str, token: str) -> str:
+    return _send_or_retry(
+        self,
+        f"user {user_id}: password reset mail",
+        build_password_reset_mail,
+        user_id,
+        email,
+        token,
     )

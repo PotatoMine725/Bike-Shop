@@ -35,6 +35,7 @@ export interface FacebookLoginResponse {
 export interface AuthUser {
   id: string
   username: string
+  email?: string | null
   first_name: string | null
   last_name: string | null
   dob?: string | null
@@ -60,6 +61,7 @@ export interface RegisterRequest {
   first_name: string
   last_name: string
   dob: string
+  email?: string
 }
 
 export class AuthApiError extends Error {
@@ -101,12 +103,18 @@ async function postJson<T>(path: string, body: unknown, accessToken?: string): P
       detail?: unknown
       message?: unknown
     }
+    const detailMessage =
+      typeof payload.detail === 'string'
+        ? payload.detail
+        : Array.isArray(payload.detail) &&
+            payload.detail.length > 0 &&
+            typeof (payload.detail[0] as { msg?: unknown }).msg === 'string'
+          ? (payload.detail[0] as { msg: string }).msg
+          : null
     const message =
       typeof payload.message === 'string'
         ? payload.message
-        : typeof payload.detail === 'string'
-          ? payload.detail
-          : messages.authRequestFailure
+        : (detailMessage ?? messages.authRequestFailure)
     throw new AuthApiError(message, response.status)
   }
   return (await response.json()) as T

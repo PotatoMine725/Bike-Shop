@@ -92,6 +92,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [dob, setDob] = useState('')
+  const [email, setEmail] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -163,13 +164,14 @@ export function AuthPage({ mode }: AuthPageProps) {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
         dob,
+        ...(email.trim() ? { email: email.trim() } : {}),
       })
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (reason) {
       if (reason instanceof AuthApiError && mode === 'login' && reason.status === 401) {
         setError(messages.loginInvalid)
       } else if (reason instanceof AuthApiError && mode === 'register' && reason.status === 409) {
-        setError(messages.usernameExists)
+        setError(reason.message || messages.usernameExists)
       } else {
         setError(reason instanceof Error ? reason.message : messages.authRequestFailure)
       }
@@ -301,7 +303,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 htmlFor="auth-username"
                 className="block text-xs font-semibold text-neutral-700"
               >
-                {messages.username}
+                {isRegister ? messages.username : 'Tên đăng nhập hoặc email'}
               </label>
               <input
                 id="auth-username"
@@ -360,6 +362,23 @@ export function AuthPage({ mode }: AuthPageProps) {
                   {messages.dateOfBirth}
                 </label>
                 <StoreDatePicker id="auth-dob" required value={dob} onChange={setDob} />
+              </div>
+            )}
+
+            {isRegister && (
+              <div>
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-neutral-700">
+                  Email (tuỳ chọn)
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="an.nguyen@example.com"
+                  onChange={(event) => setEmail(event.target.value)}
+                  value={email}
+                  className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none"
+                />
               </div>
             )}
 
@@ -500,19 +519,15 @@ export function AuthPage({ mode }: AuthPageProps) {
             </button>
           </form>
 
-          {!isRegister && (
-            <>
-              <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400">
-                <span className="h-px flex-1 bg-neutral-200" />
-                {messages.orContinueWith}
-                <span className="h-px flex-1 bg-neutral-200" />
-              </div>
-              <div className="space-y-1.5">
-                <GoogleSignInButton busy={busy} onCredential={handleGoogleCredential} />
-                <FacebookSignInButton busy={busy} onAccessToken={handleFacebookAccessToken} />
-              </div>
-            </>
-          )}
+          <div className="my-5 flex items-center gap-3 text-xs font-medium text-neutral-400">
+            <span className="h-px flex-1 bg-neutral-200" />
+            {messages.orContinueWith}
+            <span className="h-px flex-1 bg-neutral-200" />
+          </div>
+          <div className="space-y-1.5">
+            <GoogleSignInButton busy={busy} onCredential={handleGoogleCredential} />
+            <FacebookSignInButton busy={busy} onAccessToken={handleFacebookAccessToken} />
+          </div>
 
           <p className="mt-6 border-t border-neutral-100 pt-5 text-center text-sm text-neutral-600">
             {isRegister ? messages.hasAccount : messages.noAccount}{' '}
