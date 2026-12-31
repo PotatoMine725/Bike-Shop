@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import {
@@ -92,22 +92,6 @@ export function ResetPasswordPage() {
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [precheckExpired, setPrecheckExpired] = useState(false)
-
-  useEffect(() => {
-    if (!token) return
-    let cancelled = false
-    fetch(`/api/auth/reset-password/validate?token=${encodeURIComponent(token)}`)
-      .then((res) => {
-        if (!cancelled && !res.ok) {
-          setPrecheckExpired(true)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [token])
 
   const { saveNewPassword, isSaving, completed, tokenExpired, errorMessage, setValidationError } =
     useResetPassword()
@@ -146,7 +130,7 @@ export function ResetPasswordPage() {
 
   return (
     <RecoveryShell activeStep={3}>
-      {!token || precheckExpired ? (
+      {!token ? (
         <div className="space-y-5">
           <h1 className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl">
             {messages.resetPassword}
@@ -155,9 +139,7 @@ export function ResetPasswordPage() {
             role="alert"
             className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm font-medium text-amber-900"
           >
-            {precheckExpired
-              ? messages.resetPasswordExpiredToken
-              : messages.resetPasswordMissingToken}
+            {messages.resetPasswordMissingToken}
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link

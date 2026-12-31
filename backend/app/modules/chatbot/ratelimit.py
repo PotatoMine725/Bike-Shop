@@ -86,7 +86,7 @@ class RateLimiter:
         return await self.check([(f"chat:rl:sess:{principal}", HOUR_MS, self.sessions_per_hour)])
 
     async def check_password_reset(self, key: str) -> Decision:
-        return await self._check([(f"auth:rl:pwd_reset:{key}", HOUR_MS, 5)])
+        return await self.check([(f"auth:rl:pwd_reset:{key}", HOUR_MS, 5)])
 
     async def release_message(self, session_id: str, principal: str) -> None:
         """Give back the slot of a turn that turned out to be an idempotent replay."""
