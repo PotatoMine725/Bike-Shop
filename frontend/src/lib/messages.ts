@@ -986,7 +986,7 @@ export const messages = {
   forgotPasswordSentTitle: 'Kiểm tra hộp thư của bạn',
   forgotPasswordSentDescriptionPrefix: 'Nếu tồn tại tài khoản Bike Shop gắn với',
   forgotPasswordSentDescriptionSuffix:
-    ', chúng tôi đã gửi liên kết đặt lại mật khẩu. Hãy kiểm tra cả thư mục Thư rác (Spam).',
+    ' và đã xác thực email, chúng tôi đã gửi liên kết đặt lại mật khẩu. Hãy kiểm tra cả thư mục Thư rác (Spam).',
   forgotPasswordTryAnotherEmail: 'Dùng email khác',
   forgotPasswordResend: 'Gửi lại liên kết',
   backToLogin: 'Quay lại đăng nhập',
