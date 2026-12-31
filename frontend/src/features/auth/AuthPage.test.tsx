@@ -91,7 +91,7 @@ describe('AuthPage', () => {
     })
   })
 
-  it('submits required registration fields and navigates to login', async () => {
+  it('submits required registration fields including email and navigates to login', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ message: 'Register successfully', data: {} }), {
         status: 201,
@@ -103,6 +103,7 @@ describe('AuthPage', () => {
     renderAuthPage('/register')
 
     await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText(messages.registerEmail), 'Bao.Pham@Example.com')
     await user.type(screen.getByLabelText(messages.firstName), 'Thai Bao')
     await user.type(screen.getByLabelText(messages.lastName), 'Pham')
     fireEvent.change(screen.getByLabelText(messages.dateOfBirth), {
@@ -123,9 +124,69 @@ describe('AuthPage', () => {
           first_name: 'Thai Bao',
           last_name: 'Pham',
           dob: '2003-01-01',
+          email: 'bao.pham@example.com',
         }),
       }),
     )
+  })
+
+  it('validates email format on register and distinguishes 409 email_taken from username conflict', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 'email_taken',
+            message: 'Email này đã được dùng cho một tài khoản khác.',
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Username already exists' }), {
+          status: 409,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderAuthPage('/register')
+
+    await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText(messages.registerEmail), 'a,b@example.com')
+    await user.type(screen.getByLabelText(messages.firstName), 'Thai Bao')
+    await user.type(screen.getByLabelText(messages.lastName), 'Pham')
+    fireEvent.change(screen.getByLabelText(messages.dateOfBirth), {
+      target: { value: '2003-01-01' },
+    })
+    await user.type(screen.getByLabelText(messages.password), 'secret123')
+    await user.type(screen.getByLabelText(messages.confirmPassword), 'secret123')
+    await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(messages.registerEmailInvalid)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(messages.registerEmail))
+    await user.type(screen.getByLabelText(messages.registerEmail), 'taken@example.com')
+    await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.emailTaken)
+
+    await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.usernameExists)
+  })
+
+  it('prevents register submission when required fields are empty', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderAuthPage('/register')
+
+    await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText(messages.registerEmail), 'an@example.com')
+    await user.click(screen.getByRole('button', { name: messages.registerSubmit }))
+
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('exchanges Facebook token, stores internal JWT and navigates home', async () => {
