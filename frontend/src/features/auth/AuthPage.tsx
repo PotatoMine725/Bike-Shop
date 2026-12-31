@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { isMockApiEnabled } from '@/api/dataMode'
+import authCoverImg from '@/assets/auth-cover.jpg'
 import { BrandLogo } from '@/components/BrandLogo'
 import { StoreDatePicker } from '@/components/StoreDatePicker'
 import { messages } from '@/lib/messages'
@@ -23,8 +24,7 @@ interface AuthPageProps {
   mode: 'login' | 'register'
 }
 
-const AUTH_SHOWCASE_IMAGE =
-  'https://images.unsplash.com/photo-1657124148766-b467e259eda6?auto=format&fit=crop&w=1000&q=85'
+const AUTH_SHOWCASE_IMAGE = authCoverImg
 
 const INPUT_CLASS =
   'mt-1.5 block min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-base text-neutral-900 transition-colors placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:outline-none sm:text-sm'

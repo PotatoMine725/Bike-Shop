@@ -15,6 +15,7 @@ import {
 } from '@/features/catalog/useProductList'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 const HERO_BACKDROP_IMAGE =
   'https://images.unsplash.com/photo-1789145349184-bb9032f6caa9?auto=format&fit=crop&w=1600&q=85'
@@ -743,13 +744,16 @@ export function ProductListPage() {
                     <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-neutral-100 bg-white">
                       {product.image_url ? (
                         <img
-                          src={product.image_url}
+                          src={formatProductImageUrl(product.image_url, {
+                            aspectRatio: '4:3',
+                            width: 640,
+                          })}
                           alt={product.name}
                           width={640}
                           height={480}
                           loading={index < 2 ? undefined : 'lazy'}
                           {...(index < 2 ? ({ fetchpriority: 'high' } as Record<string, string>) : {})}
-                          className="h-full w-full object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 sm:p-3.5"
+                          className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center p-4 sm:p-5">

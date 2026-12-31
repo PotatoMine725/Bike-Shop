@@ -5,6 +5,7 @@ import { MAX_CART_LINE_QUANTITY, type CartLineStatus } from '@/features/cart/car
 import { useCart } from '@/features/cart/useCart'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 const FREE_SHIPPING_THRESHOLD = 5_000_000
 
@@ -316,9 +317,12 @@ export function CartPage() {
                     >
                       {item.image_url ? (
                         <img
-                          src={item.image_url}
+                          src={formatProductImageUrl(item.image_url, {
+                            aspectRatio: '4:3',
+                            width: 320,
+                          })}
                           alt={item.product_name}
-                          className="h-full w-full object-contain p-1.5"
+                          className="h-full w-full object-contain"
                         />
                       ) : (
                         <BikeThumbPlaceholder />

@@ -16,6 +16,7 @@ import { ProductReviewsSection } from '@/features/catalog/ProductReviewsSection'
 import { useProductDetail } from '@/features/catalog/useProductDetail'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 function BikeDetailPlaceholder() {
   return (
@@ -181,12 +182,12 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
             {selectedImageUrl ? (
               <img
                 key={selectedImageUrl}
-                src={selectedImageUrl}
+                src={formatProductImageUrl(selectedImageUrl, { aspectRatio: '4:3', width: 960 })}
                 alt={product.name}
                 width={960}
                 height={720}
                 {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="media-fade-enter h-full w-full object-contain p-3 sm:p-5"
+                className="media-fade-enter h-full w-full object-contain"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-6">
@@ -215,10 +216,10 @@ function ProductDetailContent({ product }: { product: ProductDetailData }) {
                   }`}
                 >
                   <img
-                    src={image.url}
+                    src={formatProductImageUrl(image.url, { aspectRatio: '4:3', width: 240 })}
                     alt={`${product.name} ${idx + 1}`}
                     loading="lazy"
-                    className="h-full w-full bg-white object-contain p-1.5"
+                    className="h-full w-full bg-white object-contain"
                   />
                 </button>
               ))}

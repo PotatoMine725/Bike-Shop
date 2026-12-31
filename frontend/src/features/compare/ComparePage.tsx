@@ -9,6 +9,7 @@ import {
 import { useComparableCatalog, useComparedProducts } from '@/features/compare/useCompareBikes'
 import { formatVnd } from '@/lib/format'
 import { messages } from '@/lib/messages'
+import { formatProductImageUrl } from '@/lib/productImage'
 
 const HERO_BACKDROP_IMAGE =
   'https://images.pexels.com/photos/5807638/pexels-photo-5807638.jpeg?auto=compress&cs=tinysrgb&w=1600'
@@ -479,9 +480,12 @@ export function ComparePage() {
                           <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-100 bg-white">
                             {item.image_url ? (
                               <img
-                                src={item.image_url}
+                                src={formatProductImageUrl(item.image_url, {
+                                  aspectRatio: '4:3',
+                                  width: 200,
+                                })}
                                 alt=""
-                                className="h-full w-full object-contain p-1"
+                                className="h-full w-full object-contain"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
@@ -647,9 +651,12 @@ export function ComparePage() {
                         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-neutral-100 bg-white">
                           {thumbUrl ? (
                             <img
-                              src={thumbUrl}
+                              src={formatProductImageUrl(thumbUrl, {
+                                aspectRatio: '4:3',
+                                width: 480,
+                              })}
                               alt={product.name}
-                              className="h-full w-full object-contain p-2"
+                              className="h-full w-full object-contain"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center p-2">
@@ -807,9 +814,12 @@ export function ComparePage() {
                           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-neutral-100 bg-white">
                             {thumbUrl ? (
                               <img
-                                src={thumbUrl}
+                                src={formatProductImageUrl(thumbUrl, {
+                                  aspectRatio: '16:10',
+                                  width: 640,
+                                })}
                                 alt={product.name}
-                                className="h-full w-full object-contain p-2.5"
+                                className="h-full w-full object-contain"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center p-3">
