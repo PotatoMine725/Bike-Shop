@@ -26,7 +26,11 @@ def require_role(name: str) -> Callable[..., Awaitable[str]]:
             claims = await get_verified_token(session, credentials)
         except HTTPException:
             raise ApiError(401, "unauthorized", "Cần đăng nhập.") from None
-        if not await UserRepository(session).has_role(claims.subject, name):
+        repo = UserRepository(session)
+        user = await repo.get_by_id(claims.subject)
+        if user is None or not user.is_active:
+            raise ApiError(401, "unauthorized", "Cần đăng nhập.")
+        if not await repo.has_role(claims.subject, name):
             raise ApiError(403, "forbidden", "Bạn không có quyền thực hiện thao tác này.")
         return claims.subject
 

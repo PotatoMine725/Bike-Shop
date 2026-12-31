@@ -83,6 +83,10 @@ class FirstAdminError(Exception):
     """The first admin was not created; the message is safe to print."""
 
 
+class AccountLockedError(Exception):
+    pass
+
+
 class AuthService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -182,6 +186,8 @@ class AuthService:
             user = await self.repository.get_by_email(identifier.lower())
         if user is None or not verify_password(request.password, user.password):
             raise InvalidCredentialsError
+        if not user.is_active:
+            raise AccountLockedError
         return user, create_access_token(user.id, user.username)
 
     async def login_with_google(self, token: str) -> tuple[User, str]:
@@ -191,6 +197,8 @@ class AuthService:
         google_email = identity.email.strip().lower()
         user = await self.repository.get_by_google_sub(identity.subject)
         if user is not None:
+            if not user.is_active:
+                raise AccountLockedError
             return user, create_access_token(user.id, user.username)
 
         if await self.repository.get_by_email(google_email):
@@ -215,6 +223,8 @@ class AuthService:
             await self.session.rollback()
             user = await self.repository.get_by_google_sub(identity.subject)
             if user is not None:
+                if not user.is_active:
+                    raise AccountLockedError from None
                 return user, create_access_token(user.id, user.username)
             if await self.repository.get_by_email(google_email):
                 raise GoogleAccountConflict from None
@@ -230,6 +240,8 @@ class AuthService:
         facebook_email = identity.email.strip().lower() if identity.email else None
         user = await self.repository.get_by_facebook_id(identity.subject)
         if user is not None:
+            if not user.is_active:
+                raise AccountLockedError
             return user, create_access_token(user.id, user.username)
 
         if facebook_email and await self.repository.get_by_email(facebook_email):
@@ -251,6 +263,8 @@ class AuthService:
             await self.session.rollback()
             user = await self.repository.get_by_facebook_id(identity.subject)
             if user is not None:
+                if not user.is_active:
+                    raise AccountLockedError from None
                 return user, create_access_token(user.id, user.username)
             if facebook_email and await self.repository.get_by_email(facebook_email):
                 raise FacebookAccountConflict from None
