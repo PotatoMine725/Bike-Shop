@@ -13,6 +13,9 @@ import { CheckoutCancelPage } from '@/features/checkout/CheckoutCancelPage'
 import { CheckoutPage } from '@/features/checkout/CheckoutPage'
 import { CheckoutSuccessPage } from '@/features/checkout/CheckoutSuccessPage'
 import { ComparePage } from '@/features/compare/ComparePage'
+import { DataDeletionPage } from '@/features/legal/DataDeletionPage'
+import { PrivacyPolicyPage } from '@/features/legal/PrivacyPolicyPage'
+import { TermsOfServicePage } from '@/features/legal/TermsOfServicePage'
 import { MyOrdersPage } from '@/features/orders/MyOrdersPage'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { messages } from '@/lib/messages'
@@ -69,6 +72,9 @@ export function StoreRoutes() {
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="privacy" element={<PrivacyPolicyPage />} />
+        <Route path="data-deletion" element={<DataDeletionPage />} />
+        <Route path="terms" element={<TermsOfServicePage />} />
         {placeholders.map(([path, title]) => (
           <Route key={path} path={path} element={<PlaceholderPage title={title} />} />
         ))}

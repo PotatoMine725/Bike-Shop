@@ -5,13 +5,15 @@ import { messages } from '@/lib/messages'
 const footerLinkClass =
   'text-sm text-neutral-400 transition-colors hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
 
-const POLICY_ITEMS = [
-  messages.footerPolicyWarranty,
-  messages.footerPolicyReturn,
-  messages.footerPolicyShipping,
-  messages.footerPolicyPayment,
-  messages.footerPolicyPrivacy,
-] as const
+const POLICY_ITEMS: ReadonlyArray<{ label: string; to?: string }> = [
+  { label: messages.footerPolicyWarranty },
+  { label: messages.footerPolicyReturn },
+  { label: messages.footerPolicyShipping },
+  { label: messages.footerPolicyPayment },
+  { label: messages.footerPolicyPrivacy, to: '/privacy' },
+  { label: messages.termsOfService.title, to: '/terms' },
+  { label: messages.dataDeletion.title, to: '/data-deletion' },
+]
 
 export function StoreFooter() {
   const telHref = `tel:${messages.footerHotline.replace(/\s+/g, '')}`
@@ -123,8 +125,14 @@ export function StoreFooter() {
             </h2>
             <ul className="mt-4 space-y-2.5">
               {POLICY_ITEMS.map((policy) => (
-                <li key={policy} className="text-sm text-neutral-400">
-                  {policy}
+                <li key={policy.label} className="text-sm text-neutral-400">
+                  {policy.to ? (
+                    <Link to={policy.to} className={footerLinkClass}>
+                      {policy.label}
+                    </Link>
+                  ) : (
+                    policy.label
+                  )}
                 </li>
               ))}
             </ul>
