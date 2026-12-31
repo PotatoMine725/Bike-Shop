@@ -171,13 +171,15 @@ async def _search_products(args: SearchProductsArgs, ctx: ToolContext) -> dict[s
 
     found = await search(args.min_price, args.max_price, args.limit)
     # CHAT-069: slots the budget leaves free go to products up to 10% over it. A second
-    # search, so that over-budget items never push out in-budget ones.
+    # search, so that over-budget items never push out in-budget ones. The band is narrow: take
+    # all of it (100 is the catalog's page cap) and keep the items closest to the budget.
     if args.max_price is not None and len(found) < args.limit:
-        found += await search(
+        over = await search(
             max(args.min_price or 0, args.max_price + 1),
             args.max_price * (100 + OVER_BUDGET_PERCENT) // 100,
-            args.limit - len(found),
+            100,
         )
+        found += sorted(over, key=lambda p: p.min_price)[: args.limit - len(found)]
     return {
         "items": [
             {
