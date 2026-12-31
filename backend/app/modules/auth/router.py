@@ -312,6 +312,22 @@ async def forgot_password(
     )
 
 
+@router.get("/reset-password/validate", response_model=MessageResponse)
+async def validate_reset_password_token(
+    token: str,
+    session: Session,
+) -> MessageResponse:
+    try:
+        await AuthService(session).validate_reset_token(token)
+    except PasswordResetTokenError:
+        raise ApiError(
+            400,
+            "invalid_reset_token",
+            "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+        ) from None
+    return MessageResponse(message="Token hợp lệ.")
+
+
 @router.post("/reset-password", response_model=MessageResponse)
 async def reset_password(
     body: ResetPasswordRequest,

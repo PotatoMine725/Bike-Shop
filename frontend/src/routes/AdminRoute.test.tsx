@@ -167,7 +167,7 @@ test('redirects back to the requested admin route after signing in as an admin',
 
   renderApp('/admin/orders')
   expect(await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeInTheDocument()
-  await user.type(screen.getByLabelText('Tên đăng nhập'), 'admin')
+  await user.type(screen.getByLabelText('Tên đăng nhập hoặc email'), 'admin')
   await user.type(screen.getByLabelText('Mật khẩu'), 'Admin@123')
   await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 

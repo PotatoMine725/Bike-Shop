@@ -300,6 +300,13 @@ class AuthService:
         await self.session.commit()
         return user, raw_token
 
+    async def validate_reset_token(self, token: str) -> None:
+        now = datetime.now(UTC)
+        reset_repo = PasswordResetRepository(self.session)
+        row = await reset_repo.lock_by_hash(hashlib.sha256(token.encode()).hexdigest())
+        if row is None or row.used_at is not None or row.expiry_time <= now:
+            raise PasswordResetTokenError
+
     async def reset_password(self, token: str, new_password: str) -> None:
         now = datetime.now(UTC)
         reset_repo = PasswordResetRepository(self.session)

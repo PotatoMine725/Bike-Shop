@@ -78,7 +78,7 @@ describe('AuthPage', () => {
     const user = userEvent.setup()
     renderAuthPage('/login')
 
-    await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText('Tên đăng nhập hoặc email'), 'baopham')
     await user.type(screen.getByLabelText(messages.password), 'secret123')
     await user.click(screen.getByRole('button', { name: messages.loginSubmit }))
 
@@ -172,7 +172,7 @@ describe('AuthPage', () => {
 
   async function submitPasswordLogin() {
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText(messages.username), 'baopham')
+    await user.type(screen.getByLabelText('Tên đăng nhập hoặc email'), 'baopham')
     await user.type(screen.getByLabelText(messages.password), 'secret123')
     await user.click(screen.getByRole('button', { name: messages.loginSubmit }))
   }
