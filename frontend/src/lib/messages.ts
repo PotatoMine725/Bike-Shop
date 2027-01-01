@@ -1233,7 +1233,7 @@ export const messages = {
     sections: [
       {
         heading: '1. Thông tin chúng tôi thu thập',
-        body: 'Khi bạn tạo tài khoản, đăng nhập qua Facebook/Google hoặc đặt hàng, chúng tôi có thể thu thập các thông tin cần thiết gồm: họ và tên, địa chỉ email, ảnh đại diện công khai (nếu đăng nhập mạng xã hội), số điện thoại, địa chỉ giao hàng và lịch sử đơn hàng.',
+        body: 'Khi bạn tạo tài khoản, đăng nhập qua Facebook/Google hoặc đặt hàng, chúng tôi có thể thu thập các thông tin cần thiết gồm: họ và tên, địa chỉ email, số điện thoại, địa chỉ giao hàng và lịch sử đơn hàng.',
       },
       {
         heading: '2. Mục đích sử dụng thông tin',
@@ -1241,11 +1241,11 @@ export const messages = {
       },
       {
         heading: '3. Đăng nhập qua Facebook và Google',
-        body: 'Khi bạn chọn đăng nhập bằng Facebook hoặc Google, Bike Shop chỉ yêu cầu quyền truy cập thông tin cơ bản (tên, email, ảnh đại diện) nhằm tạo hoặc liên kết tài khoản của bạn. Chúng tôi không tự động đăng bài, không truy cập danh sách bạn bè hay dữ liệu riêng tư khác.',
+        body: 'Khi bạn chọn đăng nhập bằng Google, Bike Shop yêu cầu quyền truy cập họ tên và địa chỉ email. Khi đăng nhập bằng Facebook, Bike Shop chỉ yêu cầu quyền public_profile (họ tên và mã định danh), không yêu cầu quyền email. Chúng tôi không tự động đăng bài, không truy cập danh sách bạn bè hay dữ liệu riêng tư khác.',
       },
       {
         heading: '4. Lưu trữ, bảo mật và chia sẻ dữ liệu',
-        body: 'Dữ liệu của bạn được lưu trữ an toàn trên hệ thống máy chủ với các biện pháp mã hóa và kiểm soát truy cập phù hợp. Chúng tôi không bán, trao đổi hoặc cho thuê thông tin cá nhân cho bên thứ ba; thông tin chỉ được chia sẻ với đơn vị vận chuyển hoặc cổng thanh toán trong phạm vi cần thiết để hoàn tất đơn hàng.',
+        body: 'Dữ liệu của bạn được lưu trữ an toàn trên hệ thống máy chủ với các biện pháp mã hóa và kiểm soát truy cập phù hợp. Chúng tôi không bán, trao đổi hoặc cho thuê thông tin cá nhân cho bên thứ ba; thông tin chỉ được chia sẻ với đơn vị vận chuyển, cổng thanh toán (Stripe), dịch vụ gửi email và nhà cung cấp AI (đối với nội dung hội thoại chatbot) trong phạm vi cần thiết để vận hành dịch vụ và hoàn tất đơn hàng.',
       },
       {
         heading: '5. Cookie và lưu trữ cục bộ',
@@ -1265,11 +1265,11 @@ export const messages = {
     steps: [
       {
         heading: 'Cách 1: Gỡ quyền truy cập từ Facebook',
-        body: 'Vào Cài đặt & quyền riêng tư → Cài đặt → Ứng dụng và trang web trên Facebook, tìm Bike Shop và chọn Gỡ để thu hồi quyền truy cập.',
+        body: 'Vào Cài đặt & quyền riêng tư → Cài đặt → Ứng dụng và trang web trên Facebook, tìm Bike Shop và chọn Gỡ để thu hồi quyền truy cập. Lưu ý: thao tác này chỉ ngắt kết nối đăng nhập Facebook và không xóa dữ liệu đã lưu trên hệ thống Bike Shop.',
       },
       {
-        heading: 'Cách 2: Yêu cầu xóa hoàn toàn dữ liệu trên Bike Shop',
-        body: 'Gửi email yêu cầu xóa tài khoản từ địa chỉ email đã đăng ký tới bộ phận hỗ trợ của Bike Shop. Chúng tôi sẽ xác minh và xóa toàn bộ thông tin tài khoản của bạn trong vòng 7 ngày làm việc.',
+        heading: 'Cách 2: Yêu cầu xóa dữ liệu tài khoản trên Bike Shop',
+        body: 'Gửi email yêu cầu xóa tài khoản từ địa chỉ email đã đăng ký tới bộ phận hỗ trợ của Bike Shop. Trong vòng 7 ngày làm việc sau khi xác minh, thông tin tài khoản của bạn sẽ được xóa hoặc ẩn danh; riêng hồ sơ đơn hàng (bao gồm thông tin giao nhận) vẫn được lưu giữ để phục vụ đối soát và nghĩa vụ pháp lý.',
       },
     ],
   },
@@ -1285,7 +1285,7 @@ export const messages = {
       },
       {
         heading: '2. Đặt hàng và thanh toán',
-        body: 'Mọi đơn hàng trên Bike Shop cần cung cấp thông tin người nhận chính xác. Giá sản phẩm được hiển thị bằng VND; đơn hàng chỉ được xác nhận sau khi hệ thống kiểm tra tồn kho và hoàn tất bước thanh toán hoặc xác nhận COD.',
+        body: 'Mọi đơn hàng trên Bike Shop cần cung cấp thông tin người nhận chính xác. Giá sản phẩm được hiển thị bằng VND; đơn hàng chỉ được xác nhận sau khi hệ thống kiểm tra tồn kho và hoàn tất bước thanh toán qua Stripe.',
       },
       {
         heading: '3. Giao hàng, đổi trả và bảo hành',
