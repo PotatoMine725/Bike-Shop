@@ -27,19 +27,25 @@ class AdminUserRepository:
         )
         filters = []
         if q and q.strip():
-            pattern = f"%{q.strip()}%"
-            full_name = func.concat(
+            term = q.strip()
+            first_last = func.concat(
                 func.coalesce(User.first_name, ""),
                 " ",
                 func.coalesce(User.last_name, ""),
             )
+            last_first = func.concat(
+                func.coalesce(User.last_name, ""),
+                " ",
+                func.coalesce(User.first_name, ""),
+            )
             filters.append(
                 or_(
-                    User.username.ilike(pattern),
-                    User.email.ilike(pattern),
-                    User.first_name.ilike(pattern),
-                    User.last_name.ilike(pattern),
-                    full_name.ilike(pattern),
+                    User.username.icontains(term, autoescape=True),
+                    User.email.icontains(term, autoescape=True),
+                    User.first_name.icontains(term, autoescape=True),
+                    User.last_name.icontains(term, autoescape=True),
+                    first_last.icontains(term, autoescape=True),
+                    last_first.icontains(term, autoescape=True),
                 )
             )
         if role == "admin":

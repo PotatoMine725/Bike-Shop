@@ -28,7 +28,7 @@ async def list_users(
     q: str | None = None,
     role: RoleFilter = "all",
     status: StatusFilter = "all",
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> AdminUserPage:
     return await AdminUserService(session).list_users(

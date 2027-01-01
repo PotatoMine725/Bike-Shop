@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isMockApiEnabled } from '@/api/dataMode'
 import { useAuthStore } from '@/stores/authStore'
 import { listAdminUsers, updateAdminUser } from './api'
 import { demoAdminId, getMockAdminUsers, updateMockAdminUser } from './mock'
@@ -7,7 +8,7 @@ import type { AdminUserPatch, AdminUserQuery } from './types'
 export const adminUserListKey = (query: AdminUserQuery) => ['admin', 'users', query] as const
 
 export function useAdminUsers(query: AdminUserQuery) {
-  const isDemo = import.meta.env.VITE_USE_MOCK_API === 'true'
+  const isDemo = isMockApiEnabled()
   const currentUserId = useAuthStore((state) => state.user?.id)
   const result = useQuery({
     queryKey: adminUserListKey(query),
@@ -21,7 +22,7 @@ export function useAdminUsers(query: AdminUserQuery) {
 }
 
 export function useAdminUserActions() {
-  const isDemo = import.meta.env.VITE_USE_MOCK_API === 'true'
+  const isDemo = isMockApiEnabled()
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: AdminUserPatch }) =>

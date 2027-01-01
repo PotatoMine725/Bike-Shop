@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.security import create_access_token, hash_password
 from app.db.session import SessionLocal, engine
@@ -145,6 +145,15 @@ async def test_list_users_filters_pagination_and_hides_sensitive_fields() -> Non
 
         res_name = await client.get("/api/admin/users?q=An Nguyen", headers=headers)
         assert any(u["id"] == active_cust.id for u in res_name.json()["items"])
+
+        res_display_name = await client.get("/api/admin/users?q=Nguyen An", headers=headers)
+        assert any(u["id"] == active_cust.id for u in res_display_name.json()["items"])
+
+        res_wildcard = await client.get("/api/admin/users?q=%", headers=headers)
+        assert res_wildcard.json()["total"] == 0
+
+        res_page_limit = await client.get("/api/admin/users?page=10001", headers=headers)
+        assert res_page_limit.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -304,19 +313,56 @@ async def test_role_change_preserves_other_roles_and_enforces_constraints() -> N
         )
         assert roles == [CUSTOMER_ROLE]
 
-    # Concurrent demote of the last two admins: one succeeds, one must get 409 last_admin
+    # Concurrent demote of the last two admins: isolate so only admin1 & admin2 are active admins
+    async with SessionLocal() as session:
+        other_active_admin_ids = list(
+            await session.scalars(
+                select(User.id)
+                .join(UserRole, UserRole.user_id == User.id)
+                .where(
+                    UserRole.role_name == ADMIN_ROLE,
+                    User.is_active.is_(True),
+                    User.id.notin_([admin1.id, admin2.id]),
+                )
+            )
+        )
+        if other_active_admin_ids:
+            await session.execute(
+                update(User).where(User.id.in_(other_active_admin_ids)).values(is_active=False)
+            )
+            await session.commit()
+
     token2 = create_access_token(admin2.id, admin2.username)
     headers2 = {"Authorization": f"Bearer {token2}"}
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        res_a, res_b = await asyncio.gather(
-            client.patch(
-                f"/api/admin/users/{admin2.id}", json={"role": "customer"}, headers=headers1
-            ),
-            client.patch(
-                f"/api/admin/users/{admin1.id}", json={"role": "customer"}, headers=headers2
-            ),
-        )
-        statuses = sorted([res_a.status_code, res_b.status_code])
-        assert statuses in ([200, 409], [200, 403])
-        failed = res_a if res_a.status_code != 200 else res_b
-        assert failed.json()["code"] in ("last_admin", "forbidden")
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            res_a, res_b = await asyncio.gather(
+                client.patch(
+                    f"/api/admin/users/{admin2.id}", json={"role": "customer"}, headers=headers1
+                ),
+                client.patch(
+                    f"/api/admin/users/{admin1.id}", json={"role": "customer"}, headers=headers2
+                ),
+            )
+            statuses = sorted([res_a.status_code, res_b.status_code])
+            assert statuses in ([200, 409], [200, 403])
+            failed = res_a if res_a.status_code != 200 else res_b
+            assert failed.json()["code"] in ("last_admin", "forbidden")
+
+        async with SessionLocal() as session:
+            remaining_admins = list(
+                await session.scalars(
+                    select(UserRole.user_id).where(
+                        UserRole.role_name == ADMIN_ROLE,
+                        UserRole.user_id.in_([admin1.id, admin2.id]),
+                    )
+                )
+            )
+            assert len(remaining_admins) == 1
+    finally:
+        if other_active_admin_ids:
+            async with SessionLocal() as session:
+                await session.execute(
+                    update(User).where(User.id.in_(other_active_admin_ids)).values(is_active=True)
+                )
+                await session.commit()

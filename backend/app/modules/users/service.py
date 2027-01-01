@@ -1,3 +1,4 @@
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import ADMIN_ROLE, CUSTOMER_ROLE, User
@@ -59,6 +60,7 @@ class AdminUserService:
         target_id: str,
         patch: AdminUserPatch,
     ) -> AdminUserOut:
+        await self.session.execute(select(func.pg_advisory_xact_lock(1930)))
         user = await self.repo.get_user_for_update(target_id)
         if user is None:
             raise ApiError(404, "user_not_found", "Không tìm thấy người dùng.")
