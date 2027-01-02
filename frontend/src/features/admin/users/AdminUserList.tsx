@@ -104,7 +104,7 @@ export function AdminUserList() {
           </span>
         )}
       </div>
-      {isDemo && feedback && (
+      {feedback && (
         <p
           role="status"
           className="mt-4 rounded-sm border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
@@ -113,18 +113,12 @@ export function AdminUserList() {
         </p>
       )}
       <div className="mt-5 min-w-0 overflow-hidden rounded-sm border border-[color:var(--admin-color-border)] bg-[var(--admin-color-surface)]">
-        {!isDemo ? (
-          <p role="status" className="px-4 py-5 text-sm text-[color:var(--admin-color-muted)]">
-            {m.unavailable}
-          </p>
-        ) : (
-          <>
-            <UserListFilters
-              filters={filters}
-              onChange={setFilters}
-              onApply={apply}
-              onReset={reset}
-            />
+        <UserListFilters
+          filters={filters}
+          onChange={setFilters}
+          onApply={apply}
+          onReset={reset}
+        />
             {users.isPending && (
               <p role="status" className="px-4 py-8 text-sm text-[color:var(--admin-color-muted)]">
                 {m.loading}
@@ -170,8 +164,6 @@ export function AdminUserList() {
                 />
               </>
             )}
-          </>
-        )}
       </div>
       {action && (
         <UserActionDialog action={action} onConfirm={confirm} onClose={() => setAction(null)} />

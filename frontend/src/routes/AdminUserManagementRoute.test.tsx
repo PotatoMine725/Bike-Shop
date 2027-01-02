@@ -7,6 +7,7 @@ import * as authApi from '@/features/auth/api'
 import { clearAccessToken, setAccessToken } from '@/features/auth/session'
 
 beforeEach(() => {
+  vi.stubEnv('VITE_USE_MOCK_API', 'true')
   setAccessToken('test-admin-token')
   vi.spyOn(authApi, 'fetchCurrentUser').mockResolvedValue({
     id: 'admin-test',
@@ -19,6 +20,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   clearAccessToken()
   vi.restoreAllMocks()
 })

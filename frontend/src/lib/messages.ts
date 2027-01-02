@@ -166,6 +166,7 @@ export const messages = {
   googleLoginUnavailable: 'Không thể tải đăng nhập Google.',
   googleLoginConnectionError: 'Không thể kết nối Google Identity Services.',
   googleLoginFailure: 'Đăng nhập Google thất bại. Vui lòng thử lại.',
+  accountLocked: 'Tài khoản đã bị khoá.',
   googleTokenInvalid: 'Google ID Token không hợp lệ hoặc email chưa được xác minh.',
   googleEmailConflict:
     'Email này đã có tài khoản. Hãy đăng nhập tài khoản đó trước khi liên kết Google.',

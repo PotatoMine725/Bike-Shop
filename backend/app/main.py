@@ -31,6 +31,7 @@ from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payments.startup import warn_if_frontend_is_local
+from app.modules.users.router import router as admin_users_router
 
 
 @asynccontextmanager
@@ -132,4 +133,5 @@ api.include_router(admin_stats_router)
 api.include_router(admin_catalog_router)
 api.include_router(admin_variant_router)
 api.include_router(admin_image_router)
+api.include_router(admin_users_router)
 app.include_router(api)

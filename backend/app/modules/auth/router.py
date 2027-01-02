@@ -35,6 +35,7 @@ from app.modules.auth.schemas import (
     VerifyEmailRequest,
 )
 from app.modules.auth.service import (
+    AccountLockedError,
     AuthConflictError,
     AuthService,
     EmailTakenError,
@@ -49,6 +50,7 @@ from app.modules.chatbot.deps import client_ip
 from app.modules.chatbot.errors import ApiError
 
 logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 Session = Annotated[AsyncSession, Depends(get_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -107,7 +109,7 @@ async def get_current_user(
     claims: Annotated[AccessTokenClaims, Depends(get_verified_token)],
 ) -> User:
     user = await UserRepository(session).get_by_id(claims.subject)
-    if user is None:
+    if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -177,6 +179,8 @@ async def login(request: LoginRequest, session: Session) -> LoginResponse:
             status_code=status.HTTP_401_UNAUTHORIZED,
             content={"message": "Invalid username or password"},
         )
+    except AccountLockedError:
+        raise ApiError(403, "account_locked", "Tài khoản đã bị khoá.") from None
 
     return LoginResponse(
         message="Login successfully",
@@ -210,6 +214,8 @@ async def google_login(request: GoogleLoginRequest, session: Session) -> GoogleL
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Google login is not configured",
         ) from None
+    except AccountLockedError:
+        raise ApiError(403, "account_locked", "Tài khoản đã bị khoá.") from None
 
     return GoogleLoginResponse(
         message="Google login successfully",
@@ -249,6 +255,8 @@ async def facebook_login(request: FacebookLoginRequest, session: Session) -> Fac
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Facebook login is not configured",
         ) from None
+    except AccountLockedError:
+        raise ApiError(403, "account_locked", "Tài khoản đã bị khoá.") from None
     except FacebookAPIUnavailable:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,

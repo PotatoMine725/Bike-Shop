@@ -185,6 +185,7 @@ export async function exchangeGoogleIdToken(idToken: string): Promise<GoogleLogi
   } catch (error) {
     if (!(error instanceof AuthApiError)) throw error
     if (error.status === 401) throw new GoogleLoginError(messages.googleTokenInvalid, 401)
+    if (error.status === 403) throw new GoogleLoginError(messages.accountLocked, 403)
     if (error.status === 409) throw new GoogleLoginError(messages.googleEmailConflict, 409)
     throw new GoogleLoginError(messages.googleLoginFailure, error.status)
   }
@@ -199,6 +200,9 @@ export async function exchangeFacebookAccessToken(
     if (!(error instanceof AuthApiError)) throw error
     if (error.status === 401) {
       throw new FacebookLoginError(messages.facebookTokenInvalid, 401)
+    }
+    if (error.status === 403) {
+      throw new FacebookLoginError(messages.accountLocked, 403)
     }
     if (error.status === 409) {
       throw new FacebookLoginError(messages.facebookEmailConflict, 409)
