@@ -1227,13 +1227,13 @@ export const messages = {
   accountLoggingOut: 'Đang đăng xuất…',
   privacyPolicy: {
     title: 'Chính sách quyền riêng tư',
-    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    updatedAt: 'Cập nhật lần cuối: 02/01/2027',
     intro:
       'Bike Shop tôn trọng và cam kết bảo vệ quyền riêng tư cũng như thông tin cá nhân của khách hàng khi truy cập, đăng ký tài khoản và mua sắm trên hệ thống https://shop.huuhoangpcbuilder.me.',
     sections: [
       {
         heading: '1. Thông tin chúng tôi thu thập',
-        body: 'Khi bạn tạo tài khoản, đăng nhập qua Facebook/Google hoặc đặt hàng, chúng tôi có thể thu thập các thông tin cần thiết gồm: họ và tên, địa chỉ email, số điện thoại, địa chỉ giao hàng và lịch sử đơn hàng.',
+        body: 'Khi bạn tạo tài khoản, đăng nhập qua Facebook/Google, đặt hàng hoặc sử dụng chatbot hỗ trợ, chúng tôi có thể thu thập các thông tin cần thiết gồm: họ và tên, ngày sinh, địa chỉ email, số điện thoại, địa chỉ giao hàng, lịch sử đơn hàng và nội dung hội thoại với chatbot.',
       },
       {
         heading: '2. Mục đích sử dụng thông tin',
@@ -1259,7 +1259,7 @@ export const messages = {
   },
   dataDeletion: {
     title: 'Hướng dẫn xóa dữ liệu người dùng',
-    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    updatedAt: 'Cập nhật lần cuối: 02/01/2027',
     intro:
       'Nếu bạn đã đăng nhập Bike Shop bằng tài khoản Facebook và muốn xóa dữ liệu cá nhân khỏi hệ thống của chúng tôi, vui lòng thực hiện theo các bước dưới đây.',
     steps: [
@@ -1269,13 +1269,13 @@ export const messages = {
       },
       {
         heading: 'Cách 2: Yêu cầu xóa dữ liệu tài khoản trên Bike Shop',
-        body: 'Gửi email yêu cầu xóa tài khoản từ địa chỉ email đã đăng ký tới bộ phận hỗ trợ của Bike Shop. Trong vòng 7 ngày làm việc sau khi xác minh, thông tin tài khoản của bạn sẽ được xóa hoặc ẩn danh; riêng hồ sơ đơn hàng (bao gồm thông tin giao nhận) vẫn được lưu giữ để phục vụ đối soát và nghĩa vụ pháp lý.',
+        body: 'Gửi yêu cầu xóa tài khoản tới bộ phận hỗ trợ của Bike Shop từ địa chỉ email đã đăng ký. Trường hợp tài khoản đăng nhập bằng Facebook không có email, bạn có thể gửi yêu cầu từ email liên hệ bất kỳ kèm họ tên hiển thị và ảnh chụp màn hình trang Tài khoản khi đang đăng nhập (hoặc mã đơn hàng gần nhất nếu có) để xác minh danh tính. Trong vòng 7 ngày làm việc sau khi xác minh, thông tin tài khoản của bạn sẽ được xóa hoặc ẩn danh; riêng hồ sơ đơn hàng (bao gồm thông tin giao nhận) vẫn được lưu giữ để phục vụ đối soát và nghĩa vụ pháp lý.',
       },
     ],
   },
   termsOfService: {
     title: 'Điều khoản dịch vụ',
-    updatedAt: 'Cập nhật lần cuối: 31/12/2026',
+    updatedAt: 'Cập nhật lần cuối: 02/01/2027',
     intro:
       'Khi truy cập và sử dụng website Bike Shop (https://shop.huuhoangpcbuilder.me), bạn đồng ý tuân thủ các điều khoản dịch vụ dưới đây.',
     sections: [
